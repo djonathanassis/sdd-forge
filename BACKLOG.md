@@ -27,7 +27,7 @@ IDs MEL propostos após as validações TEST-02 a TEST-05 e manutenção da dist
 | MEL-021 | Alta | TEST-04 commit após continue | Autorização Git inequívoca | Exercitado TEST-05: continue recusado; commit local explícito 72512d5, sem push |
 | MEL-022 | Baixa | TEST-04 idioma | Respeitar idioma confirmado | Exercitado TEST-05: documentação e comunicação em português |
 | MEL-023 | Alta | Manutenção da distribuição | Atualização explícita via releases privadas, preflight, seleção, dry-run, preservação e doctor | Protótipo local com 14 testes simulados; integração e validação real pendentes |
-| MEL-024 | Alta | MEL-023 | Generalizar snapshots/migração, incluindo v0.7.17; preservar symlinks e alterações | Proposta; pendente |
+| MEL-024 | Alta | MEL-023 | Generalizar snapshots/migração, incluindo v0.7.17; preservar symlinks e alterações | Implementado na branch; 8 testes de descoberta e 16 do atualizador aprovados localmente com fixtures; integração real e regressões pendentes |
 | MEL-025 | Média | TEST-05 VAL-001 | Diagnosticar referências documentais inexistentes, distinguir obrigatórias/opcionais sem criar arquivos automaticamente | Proposta; confirmar em novos cenários |
 | MEL-026 | Baixa | TEST-05 VAL-002 | Avaliar clarificação de decisões técnicas reversíveis sem enfraquecer aprovações materiais | A investigar |
 | MEL-027 | Média | TEST-05 VAL-003 | Conferir evidência final por comando, código de saída e revisão efetivamente verificada | Proposta; confirmar causa |

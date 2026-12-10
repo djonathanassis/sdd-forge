@@ -166,8 +166,8 @@ def preflight(package, dest, tag):
             # Migration snapshots are the trusted content baseline, not marker text alone.
             matches = []
             for snapshot in sorted((package/'migration').glob('v*')):
-                m = re.fullmatch(r'(v\d+\.\d+\.\d+)(?:-[\w-]+)?', snapshot.name)
-                if m and version(m[1]) < version(tag) and (snapshot/n).is_dir():
+                m = re.fullmatch(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?(?:-[a-zA-Z0-9_-]+)?', snapshot.name)
+                if m and tuple(int(x or '0') for x in m.groups()) < version(tag) and not snapshot.is_symlink() and (snapshot/n).is_dir():
                     if actual == tree(snapshot/n):
                         matches.append(snapshot.name)
             if matches:

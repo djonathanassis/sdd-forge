@@ -10,7 +10,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.15 | Docker obrigatório e estrutura proporcional | Exercitado na v0.7.16 |
 | v0.7.16 | Confiabilidade | TEST-03/04 reportados, limitações registradas |
 | v0.7.17 | Autonomia, autorização e reprodutibilidade | Publicada; TEST-05 reportado como aprovado com ressalvas |
-| v0.7.18 (proposta) | Atualizador de versões e migração segura | Pendente de integração, regressões offline e validação de atualização real |
+| v0.7.18 (proposta) | Atualizador de versões e migração segura | Migração generalizada e snapshot v0.7.17 preparados; integração completa, regressões offline e validação real pendentes |
 | v0.7.19 (proposta) | Ajustes comprovados e avaliação de arquitetura/domínio | Escopo condicionado a TEST-06/07 e revisão de MEL-025–028 |
 | v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |

@@ -2,6 +2,8 @@
 set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 RELEASE="$(cat "$ROOT/VERSION")"
+# Discover migration snapshots without editing this installer per release.
+source "$ROOT/scripts/migrations.sh"
 AGENT=opencode
 SCOPE=global
 PROJECT=""
@@ -67,7 +69,7 @@ MATT=(grill-with-docs grilling domain-modeling tdd codebase-design setup-matt-po
 printf 'SDD Forge v%s\nAgente: %s\nEscopo: %s\nSkills: %s\n' "$RELEASE" "$AGENT" "$SCOPE" "$DEST"
 if ((DRY)); then
   printf 'Módulos próprios: %s\n' "${OWN[*]}"
-  printf 'Migração: versões v0.6 intactas e módulos conhecidos v0.7, v0.7.1, v0.7.2, v0.7.3, v0.7.4, v0.7.5, v0.7.6, v0.7.7, v0.7.8, v0.7.9, v0.7.10, v0.7.11, v0.7.12 , variantes Claude/Codex da v0.7.13 e v0.7.14/v0.7.15/v0.7.16 intactos serão arquivadas; alterações locais preservadas.\n'
+  printf 'Migração: snapshots anteriores reconhecidos automaticamente; alterações locais preservadas.\n'
   if ((!NO_MATT)); then printf 'Matt Pocock: %s (ref %s)\n' "${MATT[*]}" "$MATT_REF"; else printf 'Matt Pocock: ignorado por opção.\n'; fi
   if ((!NO_EGM)); then printf 'EGM: instalação nativa ou candidato experimental (conforme agente)\n'; else printf 'EGM: ignorado por opção.\n'; fi
   if ((DOCTOR)); then printf 'Doctor: seria executado após instalação (não executado em dry-run).\n'; else printf 'Doctor: desativado.\n'; fi
@@ -89,7 +91,7 @@ install_skill(){
   local src="$1" name="$2" target="$DEST/$2" stage
   [[ -f "$src/SKILL.md" ]] || fail "Skill sem SKILL.md: $src"
   if [[ -e "$target" || -L "$target" ]]; then
-    if [[ -f "$target/SKILL.md" ]] && diff -qr "$src" "$target" >/dev/null 2>&1; then
+    if [[ ! -L "$target" && -d "$target" && -f "$target/SKILL.md" ]] && [[ -z "$(find "$target" -type l -print -quit)" ]] && diff -qr "$src" "$target" >/dev/null 2>&1; then
       printf 'Já instalado: %s\n' "$name"
     else
       warn "Conflito preservado: $target (revise versão e compatibilidade)"
@@ -110,8 +112,8 @@ install_skill(){
 archive_legacy(){
   local name="$1" target="$DEST/$1" snapshot="$ROOT/migration/v0.6/$1" backup
   [[ -e "$target" || -L "$target" ]] || return 0
-  if [[ "$name" == sdd-workflow && ! -L "$target" ]] && diff -qr "$ROOT/skills/$name" "$target" >/dev/null 2>&1; then return 0; fi
-  if [[ ! -L "$target" && -d "$target" && -d "$snapshot" ]] && [[ -z "$(find "$target" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then
+  if [[ "$name" == sdd-workflow && ! -L "$target" && -d "$target" ]] && [[ -z "$(find "$target" -type l -print -quit)" ]] && diff -qr "$ROOT/skills/$name" "$target" >/dev/null 2>&1; then return 0; fi
+  if [[ ! -L "$target" && -d "$target" && -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$target" -type l -print -quit)" && -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then
     mkdir -p -- "$BASE/modular-sdd-backups"
     backup="$(mktemp -d "$BASE/modular-sdd-backups/v0.6.XXXXXXXX")"
     mv -- "$target" "$backup/$name"
@@ -125,55 +127,18 @@ archive_legacy(){
 upgrade_known(){
   local name="$1" ver="$2" target="$DEST/$1" snapshot="$ROOT/migration/$2/$1" backup
   [[ -e "$target" || -L "$target" ]] || return 0
-  if [[ ! -L "$target" && -d "$target" && -d "$snapshot" ]] && [[ -z "$(find "$target" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then
+  if [[ ! -L "$target" && -d "$target" && -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$target" -type l -print -quit)" && -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then
     mkdir -p -- "$BASE/modular-sdd-backups"
     backup="$(mktemp -d "$BASE/modular-sdd-backups/$ver.XXXXXXXX")"
     mv -- "$target" "$backup/$name"
     printf 'Módulo %s arquivado: %s\n' "$ver" "$backup/$name"
   fi
 }
-for name in "${OWN[@]:1}"; do
-  upgrade_known "$name" v0.7.16
-  upgrade_known "$name" v0.7.15
-  upgrade_known "$name" v0.7.14
-  upgrade_known "$name" v0.7.13-codex
-  upgrade_known "$name" v0.7.13-claude
-  upgrade_known "$name" v0.7.12
-  upgrade_known "$name" v0.7.11
-done
-upgrade_known sdd-setup v0.7.10
-upgrade_known sdd-doctor v0.7.10
-upgrade_known sdd-implement v0.7.10
-upgrade_known sdd-setup v0.7.9
-upgrade_known sdd-plan-task v0.7.6
-upgrade_known sdd-tasks v0.7.5
-upgrade_known sdd-spec v0.7.4
-upgrade_known sdd-prd v0.7.3
-upgrade_known sdd-roadmap v0.7.2
-upgrade_known sdd-hld v0.7.1
-upgrade_known sdd-hld v0.7
-upgrade_known sdd-lld v0.7
+for name in "${OWN[@]:1}"; do migrate_skill "$name"; done
 # Instale os novos módulos primeiro; só retire o módulo antigo se todos estiverem disponíveis.
 for name in "${OWN[@]:1}"; do install_skill "$ROOT/skills/$name" "$name"; done
 if ((PENDING == 0)); then
-  upgrade_known sdd-workflow v0.7.16
-  upgrade_known sdd-workflow v0.7.15
-  upgrade_known sdd-workflow v0.7.14
-  upgrade_known sdd-workflow v0.7.13-codex
-  upgrade_known sdd-workflow v0.7.13-claude
-  upgrade_known sdd-workflow v0.7.12
-  upgrade_known sdd-workflow v0.7.11
-  upgrade_known sdd-workflow v0.7.10
-  upgrade_known sdd-workflow v0.7.9
-  upgrade_known sdd-workflow v0.7.8
-  upgrade_known sdd-workflow v0.7.7
-  upgrade_known sdd-workflow v0.7.6
-  upgrade_known sdd-workflow v0.7.5
-  upgrade_known sdd-workflow v0.7.4
-  upgrade_known sdd-workflow v0.7.3
-  upgrade_known sdd-workflow v0.7.2
-  upgrade_known sdd-workflow v0.7.1
-  upgrade_known sdd-workflow v0.7
+  migrate_skill sdd-workflow
   archive_legacy sdd-workflow
 fi
 install_skill "$ROOT/skills/sdd-workflow" sdd-workflow

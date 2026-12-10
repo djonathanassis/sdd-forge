@@ -21,4 +21,14 @@ Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou
 
 ## Validação e pendências
 
-`python3 -m unittest discover -s tests -p test_update.py -v` executa 14 casos offline com fixtures, gh simulado e instalador de teste. `bash -n update.sh` valida a sintaxe do wrapper. Ambos passaram no ambiente de elaboração. Não houve execução contra a release privada real, Docker, agente real ou instalador completo. A integração MEL-024 (snapshot v0.7.17 e migração na próxima distribuição), as regressões da suíte original, a atualização real em cópia isolada e a publicação continuam pendentes. Não use a candidata para atualizar o projeto original antes dessas validações.
+`python3 -m unittest discover -s tests -p test_update.py -v` executa 14 casos offline com fixtures, gh simulado e instalador de teste. `bash -n update.sh` valida a sintaxe do wrapper. Ambos passaram no ambiente de elaboração. Não houve execução contra a release privada real, Docker, agente real ou instalador completo. MEL-024: o instalador descobre snapshots anteriores automaticamente, com ordenação numérica e compatibilidade legada v0.7; v0.6 continua com tratamento especial. O snapshot v0.7.17 reproduz a árvore da tag original. Foram executados 8 testes de descoberta e 16 testes do atualizador com fixtures (24/24). Foram adicionados 3 testes de integração com o instalador real, a executar em checkout completo. As regressões da suíte original, a atualização real em cópia isolada e a publicação continuam pendentes. Não use a candidata para atualizar o projeto original antes dessas validações.
+
+## Preparação de futuras versões
+
+Antes de sincronizar VERSION e marcadores, preserve a árvore intacta de `skills/` da tag anterior em `migration/vX.Y.Z/`. Não é mais necessário enumerar versões no instalador. Não crie snapshots a partir de instalações personalizadas. `v0.6` mantém o fluxo especial de remoção legada; o atualizador continua bloqueando `sdd-design` ativo para revisão manual. Não há rollback transacional.
+
+```bash
+python3 -m unittest discover -s tests -p 'test_migration*.py' -v
+python3 -m unittest discover -s tests -p test_update.py -v
+python3 -m unittest discover -s tests -v
+```
