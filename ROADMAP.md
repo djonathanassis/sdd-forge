@@ -1,26 +1,56 @@
 # Roadmap — SDD Forge
 
-| Versão | Objetivo | Estado |
+Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Modular SDD é a metodologia. Preserve os três perfis (Light, Standard e Strict), as 11 skills e os contratos vigentes até evidência que justifique mudança.
+
+## 1. Versões e critérios de avanço
+
+| Versão | Objetivo | Estado / condição de avanço |
 | --- | --- | --- |
 | v0.7.14 | Consolidação | TEST-02 reportado |
 | v0.7.15 | Docker obrigatório e estrutura proporcional | Exercitado na v0.7.16 |
 | v0.7.16 | Confiabilidade | TEST-03/04 reportados, limitações registradas |
-| v0.7.17 | Autonomia, autorização e reprodutibilidade | Regras incorporadas; validação real pendente |
-| v0.7.18 (proposta) | Arquitetura e domínio | Depende de TEST-06/07 |
-| v0.8.0 (proposta) | Estabilização multiplataforma | Depende das validações |
+| v0.7.17 | Autonomia, autorização e reprodutibilidade | Publicada; TEST-05 reportado como aprovado com ressalvas |
+| v0.7.18 (proposta) | Atualizador de versões e migração segura | Pendente de integração, regressões offline e validação de atualização real |
+| v0.7.19 (proposta) | Ajustes comprovados e avaliação de arquitetura/domínio | Escopo condicionado a TEST-06/07 e revisão de MEL-025–028 |
+| v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |
 
-| ID | Cenário | Estado |
+A numeração futura é proposta, não autorização de release. Não altere `VERSION` apenas por planejar uma entrega. Registre escopo, resultados e limitações em CHANGELOG.md e VALIDATION.md antes de publicar.
+
+## 2. Validação comportamental
+
+| ID | Cenário | Estado / evidência |
 | --- | --- | --- |
 | TEST-01 | Python CLI Greenfield Strict | Reportado v0.7.11 |
 | TEST-02 | Hello World Full Stack Greenfield Strict | Reportado v0.7.14 |
 | TEST-03 | Docker modular Brownfield Standard | Reportado v0.7.16; commit df54f24 |
 | TEST-04 | API Laravel Greenfield Light | Reportado v0.7.16; commit 1f06191 (autorização ambígua, MEL-021) |
-| TEST-05 | Evolução API Brownfield Light com prompt curto | Próximo, v0.7.17 |
-| TEST-06 | Encurtador Greenfield Standard, HLD, roadmap, paralelismo | Pendente |
+| TEST-05 | Evolução API Brownfield Light com prompt curto | Reportado v0.7.17; F003, commit local 72512d5; backend 6/6, frontend 6/6, build e lint OK; autorização Git explícita; ressalvas MEL-025–028 |
+| TEST-06 | Encurtador Greenfield Standard, HLD, roadmap, paralelismo | Pendente após TEST-UPD-01 |
 | TEST-07 | PIX simulado Greenfield Strict, domínio, ADR, LLD, G2 | Pendente |
 | TEST-08 | Evolução PIX Brownfield Strict | Pendente |
 | TEST-09 | OpenCode, retomada, alternativas G2 | Pendente |
 
-Preserve projetos originais. TEST-05 deve verificar autonomia sem repetir políticas, autorização inequívoca do commit, instruções duráveis e regressões. Configure Matt quando necessário; não declare handoff ou G2 comprovados sem execução. Valide portabilidade, autorização por feature, retomada e PR autorizado. Sem novas skills ou gates por rotina. Não confunda testes offline com validação de agentes.
+TEST-05 usa evidências reportadas pelo agente, não reexecução independente. G2 foi dispensado no Light; houve revisão de código nos eixos Standards e Spec, sem revisão humana. A referência inexistente a `docs/roadmap.md` foi registrada, sem criar documentação fora do escopo. Não extrapolar o resultado para todos os perfis/agentes.
+
+## 3. Próxima entrega — atualização da distribuição
+
+| Etapa | Escopo | Critério de conclusão |
+| --- | --- | --- |
+| UPD-01 | MEL-023: atualizador de releases | Seleção de tag/estável/pre-release, autenticação gh, inventário, dry-run, bloqueio de conflitos e downgrade, validação do pacote, delegação ao instalador e doctor |
+| UPD-02 | MEL-024: migração e snapshots | Reconhecer snapshots intactos, preservar alterações e symlinks, arquivar versões anteriores fora de skills, manter compatibilidade com migrações antigas |
+| UPD-03 | Testes de distribuição | Rodar os 59 casos históricos aplicáveis e novos testes do atualizador/migração; registrar resultados reais, inclusive falhas |
+| UPD-04 | Release candidata v0.7.18 | Documentação, VERSION e marcadores sincronizados; tag e publicação somente com autorização explícita |
+| TEST-UPD-01 | Atualização real v0.7.17 → v0.7.18 | Cópia isolada de projeto Claude Code; dry-run, atualização, doctor, recarga da sessão, verificação da versão efetivamente carregada e repetição idempotente; confirmar backups e skills externas preservadas |
+
+TEST-UPD-01 não substitui os testes de comportamento. Repetir em OpenCode e escopo global quando houver ambiente isolado disponível. Se houver falha, registrar o delta e corrigir antes de avançar a validação sobre a versão afetada.
+
+## 4. Critérios dos próximos testes
+
+- TEST-06: verificar escolha Standard, proporcionalidade de HLD/roadmap, decomposição e dependências reais; ondas não autorizam execução paralela por si mesmas.
+- TEST-07: verificar Strict, modelagem de domínio, ADR/LLD, revisão G2 e confirmação de Major/Blocker no alvo final; PIX simulado sem credenciais ou transações reais.
+- TEST-08: verificar evolução Brownfield Strict, compatibilidade, regressões e revalidação de aprovações afetadas.
+- TEST-09: verificar OpenCode real, retomada por gate comprovado, integração Matt/EGM ou alternativa autorizada, sem simular revisores.
+
+Preserve projetos originais e volumes. Configure Matt quando necessário; não declare handoff ou G2 comprovados sem execução. Valide portabilidade, autorização por feature, retomada e PR autorizado. Sem novas skills ou gates por rotina. Não confunda testes offline com validação de agentes.

@@ -1,6 +1,6 @@
 # Backlog — SDD Forge
 
-IDs MEL propostos após as validações TEST-02 a TEST-04. Implementado significa regra incorporada, não comportamento confirmado em sessão real. VAL refere-se ao projeto de validação, não a IDs globais.
+IDs MEL propostos após as validações TEST-02 a TEST-05 e manutenção da distribuição. Implementado significa regra incorporada, não comportamento confirmado em sessão real. VAL refere-se ao projeto de validação, não a IDs globais.
 
 | ID | Prioridade | Origem | Melhoria e critério de validação | Estado |
 | --- | --- | --- | --- | --- |
@@ -12,19 +12,25 @@ IDs MEL propostos após as validações TEST-02 a TEST-04. Implementado signific
 | MEL-006 | Média | VAL-011, escapes Unicode recorrentes | Reler documento gravado e conferir literais após escrita/correção | Exercitado TEST-03 |
 | MEL-007 | Média | VAL-024 | Isolar e tratar saídas temporárias sem perder trabalho alheio ou evidência | Exercitado TEST-03/04 |
 | MEL-008 | Baixa | Duplicação de instruções | Remover repetição específica Matt, referenciar fonte dona; revisar outras duplicações quando demonstradas | Parcial; revisão ampla pendente |
-| MEL-009 | Média | TEST-03 VAL-027/028 | Confirmar release carregado, não apenas instalado | Implementado; revalidação v0.7.17 pendente |
+| MEL-009 | Média | TEST-03 VAL-027/028 | Confirmar release carregado, não apenas instalado | Exercitado TEST-05: versão carregada declarada pelo agente |
 | MEL-010 | Alta | TEST-03 VAL-033/035 | Repetir bootstrap limpo após correção | Implementado; revalidação v0.7.17 pendente |
 | MEL-011 | Média | TEST-03 VAL-028 | Distinguir configuração e planejamento | Implementado; revalidação v0.7.17 pendente |
 | MEL-012 | Média | TEST-03/04 limitações | Portabilidade: registrar plataforma/cache; matriz real pendente | Parcial; teste de portabilidade pendente |
 | MEL-013 | Média | TEST-03 VAL-033 | --no-deps somente quando independente | Implementado; revalidação v0.7.17 pendente |
 | MEL-014 | Alta | TEST-03 VAL-033 | Descarte autorizado de recursos exclusivos e descartáveis | Implementado; revalidação v0.7.17 pendente |
 | MEL-015 | Média | TEST-03 VAL-033 | Ambiente isolado para validação | Implementado; revalidação v0.7.17 pendente |
-| MEL-016 | Alta | Discussão pós TEST-03 | Prompt mínimo, políticas recuperadas automaticamente | Implementado; revalidação v0.7.17 pendente |
+| MEL-016 | Alta | Discussão pós TEST-03 | Prompt mínimo, políticas recuperadas automaticamente | Exercitado TEST-05: prompt curto, classificação Light e continuidade |
 | MEL-017 | Alta | TEST-04 relato final | AGENTS.md sem estado transitório | Implementado; revalidação v0.7.17 pendente |
 | MEL-018 | Alta | TEST-04 revisão Spec | Inspecionar efeitos extras de scaffolds | Implementado; revalidação v0.7.17 pendente |
-| MEL-019 | Alta | TEST-04 correção sem efeito | Verificar resultado observado de cada correção | Implementado; revalidação v0.7.17 pendente |
+| MEL-019 | Alta | TEST-04 correção sem efeito | Verificar resultado observado de cada correção | Parcial: TEST-05 registrou correção e reexecução; saídas parcialmente ocultadas |
 | MEL-020 | Média | TEST-04 Context7 | Fontes alternativas compatíveis com a versão | Implementado; revalidação v0.7.17 pendente |
-| MEL-021 | Alta | TEST-04 commit após continue | Autorização Git inequívoca | Implementado; revalidação v0.7.17 pendente |
-| MEL-022 | Baixa | TEST-04 idioma | Respeitar idioma confirmado | Implementado; revalidação v0.7.17 pendente |
+| MEL-021 | Alta | TEST-04 commit após continue | Autorização Git inequívoca | Exercitado TEST-05: continue recusado; commit local explícito 72512d5, sem push |
+| MEL-022 | Baixa | TEST-04 idioma | Respeitar idioma confirmado | Exercitado TEST-05: documentação e comunicação em português |
+| MEL-023 | Alta | Manutenção da distribuição | Atualização explícita via releases privadas, preflight, seleção, dry-run, preservação e doctor | Protótipo local com 14 testes simulados; integração e validação real pendentes |
+| MEL-024 | Alta | MEL-023 | Generalizar snapshots/migração, incluindo v0.7.17; preservar symlinks e alterações | Proposta; pendente |
+| MEL-025 | Média | TEST-05 VAL-001 | Diagnosticar referências documentais inexistentes, distinguir obrigatórias/opcionais sem criar arquivos automaticamente | Proposta; confirmar em novos cenários |
+| MEL-026 | Baixa | TEST-05 VAL-002 | Avaliar clarificação de decisões técnicas reversíveis sem enfraquecer aprovações materiais | A investigar |
+| MEL-027 | Média | TEST-05 VAL-003 | Conferir evidência final por comando, código de saída e revisão efetivamente verificada | Proposta; confirmar causa |
+| MEL-028 | A investigar | TEST-05 VAL-004 | Medir custo e benefício de revisão/clarificação no Light; preservar eixos até evidência suficiente | A investigar |
 
 VAL-026 (string vazia) é decisão de produto, não correção automática da metodologia. Confirme causas e resultados em novos testes antes de expandir regras.
