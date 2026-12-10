@@ -1,0 +1,71 @@
+# Changelog — SDD Forge
+
+## v0.7.17 — Autonomia, autorização e reprodutibilidade
+
+- Identidade pública SDD Forge (repositório `sdd-forge`); Modular SDD permanece o nome da metodologia e dos identificadores internos. Edição de apresentação da mesma versão, sem mudanças nas skills ou snapshots.
+
+- MEL-009/011/017: versão carregada comprovada e AGENTS.md sem estado transitório.
+- MEL-010/012/013/014/015: bootstrap limpo após correções, isolamento e descarte autorizado, --no-deps condicional, limites de portabilidade.
+- MEL-016: entrada mínima e políticas recuperadas sem contornar aprovações materiais.
+- MEL-018/019: efeitos de scaffolds e resultados reais de correções conferidos.
+- MEL-020/022: fontes alternativas e idioma configurado.
+- MEL-021: autorização Git inequívoca e escopo real.
+- Snapshot v0.7.16, migração segura, backlog e roadmap atualizados. Arquitetura e domínio passam à proposta v0.7.18.
+
+## v0.7.16 — Confiabilidade e backlog
+
+- MEL-001: evidência vinculada à revisão final do alvo e confirmação independente/humana dos Major/Blocker resolvidos; G2 pendente sem prova.
+- MEL-002/007: inventário focalizado, conflitos de instruções de scaffolds, limpeza autorizada de artefatos próprios e verificação antes de G4/commit.
+- MEL-003/004: evidência contextual de capacidades e handoff por dependências reais do setup Matt.
+- MEL-005: orientação explícita de encerramento Stage 7, preservando relatórios e registrando desvios.
+- MEL-006: releitura literal do documento gravado antes de G1 e após correções.
+- MEL-008: remoção de duplicação específica de orientação Matt; referência ao contrato proprietário; deduplicação ampla permanece em avaliação.
+- BACKLOG.md, ROADMAP.md, snapshot v0.7.15 e testes de regressão. Nenhuma skill, gate ou perfil novo.
+
+## v0.7.15 — Ambiente Docker e monorepo proporcional
+
+- Docker/Compose obrigatórios em todos os perfis para a aplicação, sem runtimes no host e sem fallback nativo.
+- Setup define estrutura conforme arquitetura: aplicação única na raiz, Full Stack independente em monorepo, serviços sem frontend fictício. Compose raiz direto ou `include` por módulo; Brownfield preserva equivalentes e migração autorizada.
+- Doctor inventaria Docker/Compose e arquivos raiz, distinguindo pendência de execução de erro de instalação; daemon e configuração exigem validação contextual.
+- Workflow, spec, plano e implementação verificam a política, bootstrap containerizado, dependências, testes e G4. Nenhum gate ou skill novo; HLD, LLD e roadmap preservados funcionalmente.
+- Migração segura desde v0.7.14 com snapshots integrais, mantendo as migrações anteriores e cópias locais modificadas.
+
+## v0.7.14 — Consolidação e estabilização
+
+Base Codex v0.7.13; referência Claude v0.7.13, conforme DEBATE.md.
+
+- C-08: doctor lê versão explícita em cabeçalhos legados quando não há marcador; mantém UNKNOWN sem declaração.
+- C-13: autorização local por feature com registro canônico em tasks.md, escopo, data, evidência, revogação e checagem após G4.
+- X-10: separa re-auditorias nativas de execuções por gate; mantém bloqueios e checagem final focalizada.
+- X-12: valida referências literais a arquivos internos nas skills, com teste negativo.
+- C-14: informa comando namespaced e opção local; compara diretórios completos, sem assumir precedência.
+- X-11: diretiva EGM em linha própria quando confirmada. Terminologia Light/Standard/Strict consistente no workflow.
+- Migração: snapshots integrais das duas variantes v0.7.13, sem metadados macOS do ZIP. Preserva v0.7.11/v0.7.12, arquivos modificados e symlinks.
+- Mantém 11 skills, templates canônicos, gates e versões externas; HLD/LLD/roadmap só atualizam release.
+- Testes: 18 originais e 10 novos; veja VALIDATION.md.
+
+
+## v0.7.13 — Simplificação e integração
+
+Base: distribuição v0.7.12, com snapshots intactos v0.7.11 (versão exercitada no projeto de validação) e v0.7.12. Alterações fundamentadas na proposta consolidada revisão 2 e nos VAL-001–VAL-023 fornecidos pelo autor. O pacote não é uma alteração direta ao projeto `sdd-test-claude`.
+
+| Módulo | Alteração | Registros relacionados |
+| --- | --- | --- |
+| sdd-workflow | Seleção proporcional sem subperfis; handoff/retomada; verificação versus aprovação; agrupamento de decisões; integração EGM/Matt, limite de revisão, materialidade e defeitos de outra tarefa; política opcional de commits | 002, 006, 008, 011, 013–015, 018–023 |
+| sdd-setup | Configuração durável, comandos/respostas para invocação manual, tracker Other, EGM artifact directory, opção de política Git local | 002, 005, 006, 023 |
+| sdd-doctor | Inventário de manifestos/configuração Claude e caminhos candidatos por agente; versões, origem e metadados de invocação; avisos de estado transitório | 001–004 |
+| sdd-prd | Reutilização de decisões de produto por ID, PRD equivalente na spec, aprovação agrupada | 008, 013, 023 |
+| sdd-spec | Checklist de contratos proporcional, rastreabilidade por ID, patches conferidos, aprovação agrupada | 010, 012–014 |
+| sdd-tasks | Condições externas, distinção novos/regressão, índice enxuto, primeiro plano condicional à decomposição | 016, 021–023 |
+| sdd-plan-task | Plano proporcional, regressões verdes, refatoração conforme tdd, exceções de outro dono | 017, 018, 021–023 |
+| sdd-implement | Filtro de arquivos do code-review, nova revisão por materialidade, evidência TDD fiel, política explícita de commit | 018–020, 022, 023 |
+| sdd-hld, sdd-lld, sdd-roadmap | Apenas atualização dos marcadores de versão; referências e templates preservados byte a byte | 001 |
+| Pacote | VERSION, DEPENDENCIES, sincronização de versão, migração das onze skills v0.7.11/v0.7.12, testes offline, README e relatório de validação | 001, 003, 004 |
+
+### Invariantes
+
+Sem novas skills, perfis, gates ou caminhos canônicos de produto. Strict continua exigindo G2, tarefas individuais e G3 explícito por tarefa; sem implementação antecipada. `task.md` e `plan.md` separados e `tasks.md` canônico. Nenhuma skill externa modificada. Relatórios EGM nativos preservados. Nenhum commit/push/merge da distribuição realizado.
+
+### Validação
+
+Ver VALIDATION.md. A versão não foi exercitada em sessões reais de Claude Code/OpenCode. Não confundir verificação estática e testes de instalação com validação comportamental das skills. Compatibilidade nativa de EGM em OpenCode V2 não presumida.

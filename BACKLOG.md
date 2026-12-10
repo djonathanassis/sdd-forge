@@ -1,0 +1,30 @@
+# Backlog — SDD Forge
+
+IDs MEL propostos após as validações TEST-02 a TEST-04. Implementado significa regra incorporada, não comportamento confirmado em sessão real. VAL refere-se ao projeto de validação, não a IDs globais.
+
+| ID | Prioridade | Origem | Melhoria e critério de validação | Estado |
+| --- | --- | --- | --- | --- |
+| MEL-001 | Alta | Relato G2: confirmação final não demonstrada | G2 pendente até revisão independente/humana confirmar Major/Blocker resolvidos na revisão final; reaprovar mudanças materiais | Implementado; validação real pendente |
+| MEL-002 | Alta | VAL-021 | Detectar instruções geradas, conflitos antes de seguir, alteração/remoção autorizada | Exercitado TEST-04: preservação de instruções |
+| MEL-003 | Alta | VAL-002 | Consultar documentação instalada; distinguir confirmado, não suportado, não verificado | Parcial: diretiva EGM confirmada TEST-03 |
+| MEL-004 | Média | Setup Matt interrompido | Retomar dependências necessárias sem bloquear etapas independentes | Parcial: handoff manual pendente |
+| MEL-005 | Média | Stage 8 por escolha manual | Orientar resolução/pausa conforme achados, preservar relatórios e distinguir desvio manual | Implementado; validação real pendente |
+| MEL-006 | Média | VAL-011, escapes Unicode recorrentes | Reler documento gravado e conferir literais após escrita/correção | Exercitado TEST-03 |
+| MEL-007 | Média | VAL-024 | Isolar e tratar saídas temporárias sem perder trabalho alheio ou evidência | Exercitado TEST-03/04 |
+| MEL-008 | Baixa | Duplicação de instruções | Remover repetição específica Matt, referenciar fonte dona; revisar outras duplicações quando demonstradas | Parcial; revisão ampla pendente |
+| MEL-009 | Média | TEST-03 VAL-027/028 | Confirmar release carregado, não apenas instalado | Implementado; revalidação v0.7.17 pendente |
+| MEL-010 | Alta | TEST-03 VAL-033/035 | Repetir bootstrap limpo após correção | Implementado; revalidação v0.7.17 pendente |
+| MEL-011 | Média | TEST-03 VAL-028 | Distinguir configuração e planejamento | Implementado; revalidação v0.7.17 pendente |
+| MEL-012 | Média | TEST-03/04 limitações | Portabilidade: registrar plataforma/cache; matriz real pendente | Parcial; teste de portabilidade pendente |
+| MEL-013 | Média | TEST-03 VAL-033 | --no-deps somente quando independente | Implementado; revalidação v0.7.17 pendente |
+| MEL-014 | Alta | TEST-03 VAL-033 | Descarte autorizado de recursos exclusivos e descartáveis | Implementado; revalidação v0.7.17 pendente |
+| MEL-015 | Média | TEST-03 VAL-033 | Ambiente isolado para validação | Implementado; revalidação v0.7.17 pendente |
+| MEL-016 | Alta | Discussão pós TEST-03 | Prompt mínimo, políticas recuperadas automaticamente | Implementado; revalidação v0.7.17 pendente |
+| MEL-017 | Alta | TEST-04 relato final | AGENTS.md sem estado transitório | Implementado; revalidação v0.7.17 pendente |
+| MEL-018 | Alta | TEST-04 revisão Spec | Inspecionar efeitos extras de scaffolds | Implementado; revalidação v0.7.17 pendente |
+| MEL-019 | Alta | TEST-04 correção sem efeito | Verificar resultado observado de cada correção | Implementado; revalidação v0.7.17 pendente |
+| MEL-020 | Média | TEST-04 Context7 | Fontes alternativas compatíveis com a versão | Implementado; revalidação v0.7.17 pendente |
+| MEL-021 | Alta | TEST-04 commit após continue | Autorização Git inequívoca | Implementado; revalidação v0.7.17 pendente |
+| MEL-022 | Baixa | TEST-04 idioma | Respeitar idioma confirmado | Implementado; revalidação v0.7.17 pendente |
+
+VAL-026 (string vazia) é decisão de produto, não correção automática da metodologia. Confirme causas e resultados em novos testes antes de expandir regras.

@@ -1,0 +1,22 @@
+# Conferência da tarefa e G4
+
+Carregue após implementação e revisão, e reutilize para a verificação final. Não substitui a revisão de código nem G2. Use critérios e contrato do plano atual autorizado; em Light ou Standard use o registro proporcional existente. Não invente novas exigências nem evidências.
+
+## Conferência focalizada
+
+1. Compare escopo e diff com a tarefa, spec e plano. Separe mudanças alheias, divergências, alterações previstas e decisões novas. Verifique que dependências e decisões compartilhadas foram respeitadas. Divergência material retorna ao workflow, não é corrigida alterando a aprovação retroativamente.
+2. Para cada ID de critério, confira cenário e resultado real. Registre no artefato canônico o método (teste automatizado, revisão humana ou documento), referência ao teste/evidência, comando e resultado quando pertinente: passou, falhou, pendente ou não executado com motivo. A previsão de teste não é prova. Revisão humana exigida só passa com confirmação humana registrada. Não marque a caixa antes da evidência.
+3. Para cada contrato novo, alterado ou removido, compare a forma real com o plano: API/BFF (método, rota, autenticação, campos, respostas e erros); eventos (direção, payload, autorização, idempotência); dados (schema, tipos, índices, chaves, restrições e migrations); outras interfaces aplicáveis. Confira a cobertura por critérios e os artefatos donos existentes (OpenAPI, schema, migrations, testes). Contrato planejado não prova implementação. Se o projeto gera snapshots, use seu comando autorizado, não edite à mão. Se não houver contrato afetado, registre não aplicável.
+4. Valide, quando pertinente, regressões, autorização, concorrência, idempotência, tratamento de erros, compatibilidade, migração/rollback, seed/backfill e riscos. Testes de produção ou operações destrutivas não são presumidamente autorizados. Registre verificações que não podem ocorrer com segurança.
+5. Confira achados da revisão e seus resultados. Corrija problemas no escopo, reexecute testes e revise o delta quando ele afetar comportamento ou contrato; para renomeação ou formatação sem efeito na saída, registre que a suíte completa bastou. Achados bloqueantes ou critérios sem prova mantêm G4 pendente.
+
+## Sincronização documental
+
+- Confira os documentos afetados com os respectivos donos. Atualize situação de itens somente após evidência; diferencie previsto e existente. Referencie contratos canônicos e ADRs, sem duplicar fatos. Se houver mudança material, reabra aprovações necessárias; não reescreva plano aprovado nem documentos para mascarar falha.
+- Registre evidências e status em task.md ou entrada canônica equivalente, sem duplicar no tasks.md Strict. A aprovação do G4 não significa que merge obrigatório já aconteceu.
+
+## Verificação completa e conclusão
+
+Execute os comandos completos definidos no AGENTS.md/README/CI conforme escopo e perfil (por exemplo suíte de testes, lint, análise estática, build e verificações documentais aplicáveis). Não imponha comandos inexistentes. Em tarefa simples sem suíte definida, use verificações proporcionais justificadas. Registre comando, resultado observado, falhas preexistentes, data e referência ao log quando útil, sem segredos. Se houver falha, corrija ou escale e repita as verificações afetadas e a completa aplicável. Testes não executados ou revisão obrigatória pendente não equivalem a sucesso; se uma verificação exigida não puder ser feita, mantenha G4 pendente.
+
+Checklist de saída (não crie documento separado por padrão): critérios comprovados; contratos conferidos; revisão aplicável concluída; regressão/compatibilidade/dados verificadas quando pertinentes; documentos sincronizados; verificação completa aplicável concluída; sem bloqueios materiais. Só após G4 e condição de entrega efetivamente satisfeita marque Concluída. Se merge for obrigatório e ainda não ocorreu, registre a pendência. O workflow valida o conjunto da feature antes de concluir o roadmap.

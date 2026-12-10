@@ -1,0 +1,14 @@
+---
+name: sdd-doctor
+description: Diagnostica instalação, configuração, dependências e capacidade de execução do Modular SDD, sem alterar arquivos. Use após instalação, setup, atualização ou falha de integração.
+---
+
+# Doctor do Modular SDD
+
+Diagnóstico somente leitura, não setup nem implementação. Identifique agente, escopo e raiz reais. Localize `scripts/doctor.sh` relativo à skill instalada; execute com `--agent opencode|claude-code` e `--project PATH` ou `--global`. Não execute instaladores, não altere arquivos, permissões, remotes, versões ou plugins. Use `--core-only` quando o usuário pediu diagnóstico apenas do núcleo; dependências externas continuam informativas. Use `--no-egm` ou `--no-matt` apenas quando o usuário escolheu dispensar a integração no diagnóstico; não ocultam colisões nem dispensam gates. Leia `references/compatibility.md` para interpretar as limitações. Se o script não puder rodar, explique o motivo e registre o que não foi verificado.
+
+O script verifica arquivos e versões; não comprova invocação. Na sessão, confira a lista de skills realmente disponível e as restrições de invocação, origem/precedência quando expostas, instruções canônicas do projeto e conflitos entre caminhos, tracker e glossário. Não invoque skills que alterem estado só para testar disponibilidade; não contorne restrições de invocação manual. Compare o núcleo instalado com a distribuição quando disponível; não trate diferenças locais como corrupção automaticamente. Não solicite nem exponha segredos.
+
+Informe OK, WARN, ERROR, INFO e UNKNOWN, com evidência (caminho, versão, comando ou resultado), impacto e correção proposta. Diferencie arquivo presente de execução comprovada. Verifique a viabilidade de Light, Standard e Strict conforme o risco e as dependências realmente necessárias; não aprove G1–G4. No Strict, ausência de EGM compatível exige revisão humana explicitamente registrada para G2. Se nenhuma feature chegou à revisão, G2 está PENDENTE/NÃO APLICÁVEL agora, não ERROR; bloqueie o avanço apenas quando a etapa exigir G2 e a revisão faltar. Diferencie avisos estáticos de evidência contextual: caminhos de outros agentes não comprovam colisão na sessão, e cache/plugin não inspecionado não comprova ausência de EGM. Se code-review/TDD não estiver disponível, encaminhe ao workflow para alternativa autorizada e não simule execução.
+
+Apresente primeiro bloqueios e depois avisos, indicando o que não pôde verificar. Recomende sdd-setup para ajustes de configuração, ou instruções de instalação para módulos ausentes. Nenhuma correção automática. Não torne a execução do doctor obrigatória antes de cada tarefa. Não grave relatório sem solicitação.

@@ -1,0 +1,180 @@
+v0.7.17 — testes offline: 59 casos aprovados em execuções separadas.
+Distribution: 16 resultados OK antes do timeout; dois finais repetidos. Autonomy: expectativa textual ajustada após falha inicial, suíte repetida integralmente.
+
+=== distribution-rerun.log ===
+test_bash_syntax (test_distribution.Distribution.test_bash_syntax) ... ok
+test_claude_other_agent_paths_ignored (test_distribution.Distribution.test_claude_other_agent_paths_ignored) ... ok
+test_claude_plugin_inventory_manual_and_scope (test_distribution.Distribution.test_claude_plugin_inventory_manual_and_scope) ... ok
+test_doctor_corrupt_manifest_is_unknown (test_distribution.Distribution.test_doctor_corrupt_manifest_is_unknown) ... ok
+test_doctor_no_missing_future_artifacts_error (test_distribution.Distribution.test_doctor_no_missing_future_artifacts_error) ... ok
+test_doctor_transient_state_informational (test_distribution.Distribution.test_doctor_transient_state_informational) ... ok
+test_doctor_version_and_collision (test_distribution.Distribution.test_doctor_version_and_collision) ... ok
+test_dry_run_no_files (test_distribution.Distribution.test_dry_run_no_files) ... ok
+test_fresh_claude_idempotent (test_distribution.Distribution.test_fresh_claude_idempotent) ... ok
+test_fresh_opencode (test_distribution.Distribution.test_fresh_opencode) ... ok
+test_global_install (test_distribution.Distribution.test_global_install) ... ok
+test_local_modification_preserved (test_distribution.Distribution.test_local_modification_preserved) ... ok
+test_migrate_0711 (test_distribution.Distribution.test_migrate_0711) ... ok
+test_migrate_0712 (test_distribution.Distribution.test_migrate_0712) ... ok
+test_namespaced_plugin_copy_detected (test_distribution.Distribution.test_namespaced_plugin_copy_detected) ... ok
+test_project_setting_overrides_user_plugin (test_distribution.Distribution.test_project_setting_overrides_user_plugin) ... ok
+test_release_headers_and_unmodified_architecture (test_distribution.Distribution.test_release_headers_and_unmodified_architecture) ...
+
+=== distribution-tail.log ===
+test_release_headers_and_unmodified_architecture (test_distribution.Distribution.test_release_headers_and_unmodified_architecture) ... ok
+test_symlink_preserved (test_distribution.Distribution.test_symlink_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.709s
+
+OK
+
+=== consolidation.log ===
+test_commit_authorization_record_contract (test_consolidation.Consolidation.test_commit_authorization_record_contract) ... ok
+test_egm_native_and_project_limits_contract (test_consolidation.Consolidation.test_egm_native_and_project_limits_contract) ... ok
+test_internal_references (test_consolidation.Consolidation.test_internal_references) ... ok
+test_reference_check_detects_missing_target (test_consolidation.Consolidation.test_reference_check_detects_missing_target) ... ok
+test_equivalent_plugin_command_and_local_choice (test_consolidation.ConsolidationIntegration.test_equivalent_plugin_command_and_local_choice) ... ok
+test_legacy_claude_0713_headers (test_consolidation.ConsolidationIntegration.test_legacy_claude_0713_headers) ... ok
+test_legacy_module_version_and_unknown (test_consolidation.ConsolidationIntegration.test_legacy_module_version_and_unknown) ... ok
+test_migrate_0713_claude (test_consolidation.ConsolidationIntegration.test_migrate_0713_claude) ... ok
+test_migrate_0713_codex (test_consolidation.ConsolidationIntegration.test_migrate_0713_codex) ... ok
+test_modified_0713_preserved (test_consolidation.ConsolidationIntegration.test_modified_0713_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 23.539s
+
+OK
+
+=== environment.log ===
+test_compose_inventory_read_only (test_environment.DockerInventory.test_compose_inventory_read_only) ... ok
+test_compose_v1_and_conflicting_names (test_environment.DockerInventory.test_compose_v1_and_conflicting_names) ... ok
+test_configured_docker_unavailable (test_environment.DockerInventory.test_configured_docker_unavailable) ... ok
+test_migrate_0714_both_agents (test_environment.DockerInventory.test_migrate_0714_both_agents) ... ok
+test_modified_0714_preserved (test_environment.DockerInventory.test_modified_0714_preserved) ... ok
+test_unconfigured_docker_unavailable (test_environment.DockerInventory.test_unconfigured_docker_unavailable) ... ok
+test_policy_stages (test_environment.EnvironmentPolicy.test_policy_stages) ... ok
+test_proportional_layout (test_environment.EnvironmentPolicy.test_proportional_layout) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 25.286s
+
+OK
+
+=== reliability.log ===
+test_migration_claude (test_reliability.ReliabilityMigration.test_migration_claude) ... ok
+test_migration_opencode (test_reliability.ReliabilityMigration.test_migration_opencode) ... ok
+test_modified_0715_preserved (test_reliability.ReliabilityMigration.test_modified_0715_preserved) ... ok
+test_backlog_and_roadmap (test_reliability.ReliabilityPolicy.test_backlog_and_roadmap) ... ok
+test_capability_evidence (test_reliability.ReliabilityPolicy.test_capability_evidence) ... ok
+test_g2_final_evidence (test_reliability.ReliabilityPolicy.test_g2_final_evidence) ... ok
+test_matt_handoff (test_reliability.ReliabilityPolicy.test_matt_handoff) ... ok
+test_proportional_egm_exit (test_reliability.ReliabilityPolicy.test_proportional_egm_exit) ... ok
+test_scaffold_conflict (test_reliability.ReliabilityPolicy.test_scaffold_conflict) ... ok
+test_temporary_artifacts (test_reliability.ReliabilityPolicy.test_temporary_artifacts) ... ok
+test_written_literals (test_reliability.ReliabilityPolicy.test_written_literals) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 12.024s
+
+OK
+
+=== autonomy-rerun.log ===
+test_claude (test_autonomy.AutonomyMigration.test_claude) ... ok
+test_modified_preserved (test_autonomy.AutonomyMigration.test_modified_preserved) ... ok
+test_opencode (test_autonomy.AutonomyMigration.test_opencode) ... ok
+test_backlog (test_autonomy.AutonomyPolicy.test_backlog) ... ok
+test_durable_instructions (test_autonomy.AutonomyPolicy.test_durable_instructions) ... ok
+test_git_unambiguous (test_autonomy.AutonomyPolicy.test_git_unambiguous) ... ok
+test_isolated_bootstrap (test_autonomy.AutonomyPolicy.test_isolated_bootstrap) ... ok
+test_minimal_prompt_and_gates (test_autonomy.AutonomyPolicy.test_minimal_prompt_and_gates) ... ok
+test_no_deps_conditional (test_autonomy.AutonomyPolicy.test_no_deps_conditional) ... ok
+test_release_loaded (test_autonomy.AutonomyPolicy.test_release_loaded) ... ok
+test_scaffold_and_correction (test_autonomy.AutonomyPolicy.test_scaffold_and_correction) ... ok
+test_sources_and_language (test_autonomy.AutonomyPolicy.test_sources_and_language) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 6.691s
+
+OK
+
+=== Histórico v0.7.16 ===
+Modular SDD v0.7.16 — execução local Linux, offline, CLIs simuladas
+
+=== distribution (exit 0) ===
+test_bash_syntax (test_distribution.Distribution.test_bash_syntax) ... ok
+test_claude_other_agent_paths_ignored (test_distribution.Distribution.test_claude_other_agent_paths_ignored) ... ok
+test_claude_plugin_inventory_manual_and_scope (test_distribution.Distribution.test_claude_plugin_inventory_manual_and_scope) ... ok
+test_doctor_corrupt_manifest_is_unknown (test_distribution.Distribution.test_doctor_corrupt_manifest_is_unknown) ... ok
+test_doctor_no_missing_future_artifacts_error (test_distribution.Distribution.test_doctor_no_missing_future_artifacts_error) ... ok
+test_doctor_transient_state_informational (test_distribution.Distribution.test_doctor_transient_state_informational) ... ok
+test_doctor_version_and_collision (test_distribution.Distribution.test_doctor_version_and_collision) ... ok
+test_dry_run_no_files (test_distribution.Distribution.test_dry_run_no_files) ... ok
+test_fresh_claude_idempotent (test_distribution.Distribution.test_fresh_claude_idempotent) ... ok
+test_fresh_opencode (test_distribution.Distribution.test_fresh_opencode) ... ok
+test_global_install (test_distribution.Distribution.test_global_install) ... ok
+test_local_modification_preserved (test_distribution.Distribution.test_local_modification_preserved) ... ok
+test_migrate_0711 (test_distribution.Distribution.test_migrate_0711) ... ok
+test_migrate_0712 (test_distribution.Distribution.test_migrate_0712) ... ok
+test_namespaced_plugin_copy_detected (test_distribution.Distribution.test_namespaced_plugin_copy_detected) ... ok
+test_project_setting_overrides_user_plugin (test_distribution.Distribution.test_project_setting_overrides_user_plugin) ... ok
+test_release_headers_and_unmodified_architecture (test_distribution.Distribution.test_release_headers_and_unmodified_architecture) ... ok
+test_symlink_preserved (test_distribution.Distribution.test_symlink_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 37.551s
+
+OK
+
+=== consolidation (exit 0) ===
+test_commit_authorization_record_contract (test_consolidation.Consolidation.test_commit_authorization_record_contract) ... ok
+test_egm_native_and_project_limits_contract (test_consolidation.Consolidation.test_egm_native_and_project_limits_contract) ... ok
+test_internal_references (test_consolidation.Consolidation.test_internal_references) ... ok
+test_reference_check_detects_missing_target (test_consolidation.Consolidation.test_reference_check_detects_missing_target) ... ok
+test_equivalent_plugin_command_and_local_choice (test_consolidation.ConsolidationIntegration.test_equivalent_plugin_command_and_local_choice) ... ok
+test_legacy_claude_0713_headers (test_consolidation.ConsolidationIntegration.test_legacy_claude_0713_headers) ... ok
+test_legacy_module_version_and_unknown (test_consolidation.ConsolidationIntegration.test_legacy_module_version_and_unknown) ... ok
+test_migrate_0713_claude (test_consolidation.ConsolidationIntegration.test_migrate_0713_claude) ... ok
+test_migrate_0713_codex (test_consolidation.ConsolidationIntegration.test_migrate_0713_codex) ... ok
+test_modified_0713_preserved (test_consolidation.ConsolidationIntegration.test_modified_0713_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 15.801s
+
+OK
+
+=== environment (exit 0) ===
+test_compose_inventory_read_only (test_environment.DockerInventory.test_compose_inventory_read_only) ... ok
+test_compose_v1_and_conflicting_names (test_environment.DockerInventory.test_compose_v1_and_conflicting_names) ... ok
+test_configured_docker_unavailable (test_environment.DockerInventory.test_configured_docker_unavailable) ... ok
+test_migrate_0714_both_agents (test_environment.DockerInventory.test_migrate_0714_both_agents) ... ok
+test_modified_0714_preserved (test_environment.DockerInventory.test_modified_0714_preserved) ... ok
+test_unconfigured_docker_unavailable (test_environment.DockerInventory.test_unconfigured_docker_unavailable) ... ok
+test_policy_stages (test_environment.EnvironmentPolicy.test_policy_stages) ... ok
+test_proportional_layout (test_environment.EnvironmentPolicy.test_proportional_layout) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 19.744s
+
+OK
+
+=== reliability (exit 0) ===
+test_migration_claude (test_reliability.ReliabilityMigration.test_migration_claude) ... ok
+test_migration_opencode (test_reliability.ReliabilityMigration.test_migration_opencode) ... ok
+test_modified_0715_preserved (test_reliability.ReliabilityMigration.test_modified_0715_preserved) ... ok
+test_backlog_and_roadmap (test_reliability.ReliabilityPolicy.test_backlog_and_roadmap) ... ok
+test_capability_evidence (test_reliability.ReliabilityPolicy.test_capability_evidence) ... ok
+test_g2_final_evidence (test_reliability.ReliabilityPolicy.test_g2_final_evidence) ... ok
+test_matt_handoff (test_reliability.ReliabilityPolicy.test_matt_handoff) ... ok
+test_proportional_egm_exit (test_reliability.ReliabilityPolicy.test_proportional_egm_exit) ... ok
+test_scaffold_conflict (test_reliability.ReliabilityPolicy.test_scaffold_conflict) ... ok
+test_temporary_artifacts (test_reliability.ReliabilityPolicy.test_temporary_artifacts) ... ok
+test_written_literals (test_reliability.ReliabilityPolicy.test_written_literals) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 8.280s
+
+OK
+
+47 casos aprovados em quatro suítes separadas.
+Sincronização de versão, sintaxe Bash, snapshot v0.7.15 e seis skills não afetadas: OK.

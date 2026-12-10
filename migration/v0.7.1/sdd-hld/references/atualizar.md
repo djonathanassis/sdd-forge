@@ -1,0 +1,8 @@
+# Atualizar pontualmente o HLD
+
+Use durante uma feature, tarefa ou correção quando mudar um fato do desenho. Não use para reformar o documento inteiro. Se não há HLD e a mudança o justifica, encaminhe ao modo criar; caso contrário mantenha a informação na fonte existente.
+
+1. Leia a decisão/mudança, HLD atual, ADRs e evidências afetadas. Identifique a seção proprietária e impactos em integrações, qualidade, dados, segurança, operação, riscos e LLD. Distinga mudança aprovada de descoberta do estado atual ou proposta. Não transforme código divergente em arquitetura aprovada automaticamente.
+2. Mostre antes/depois, impactos e novas decisões. Reutilize aprovações já registradas no workflow; peça aprovação explícita das decisões novas ou alterações de escopo. Questão sem resposta é pendência, não fato. Se a mudança invalida gate ou plano aprovado, encaminhe ao sdd-workflow para revalidação antes de prosseguir.
+3. Atualize somente fatos autorizados e referências mecanicamente afetadas, preservando caminho, estrutura e histórico. Se ADR for substituído, crie novo conforme regra compartilhada; mantenha o anterior com vínculo. Se a mudança alcançar o LLD, encaminhe a sdd-lld com escopo restrito de atualização, conforme as instruções da versão instalada, indicando a origem e evitando ciclos de encaminhamento; demais documentos pelo módulo responsável. Não crie duplicação nem remova a última fonte de informação.
+4. Confira consistência e pendências; informe diff, referências afetadas, status e revalidação necessária. Se detectar problemas amplos fora do escopo, registre e recomende revisão explícita em vez de alterá-los silenciosamente.

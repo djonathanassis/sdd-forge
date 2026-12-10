@@ -1,0 +1,105 @@
+# Validação — SDD Forge v0.7.17
+
+Base: ZIP v0.7.16 preservado; mudanças motivadas pelos relatos TEST-03 (VAL-027 a VAL-035) e TEST-04 (VAL-001 a VAL-015, numeração local). O TEST-03 reportou commit df54f24 e validação Docker real no OrbStack; TEST-04 reportou commit 1f06191, bootstrap em cópia limpa, conflito de scaffolds evitado, Context7 indisponível, instruções transitórias e autorização ambígua por `continue`. Esses relatos não são uma execução independente nesta distribuição.
+
+## Edição de identidade SDD Forge
+
+Mesma versão 0.7.17; skills e snapshots de migração comparados byte a byte com o ZIP original, sem diferenças. Atualizados títulos públicos, README, banner do instalador e sincronização do título; adicionado `.gitignore`. Reexecutados 14 casos offline (5 Distribution e 9 AutonomyPolicy), todos aprovados, além da sintaxe Bash e sincronização de versão. Os 59 casos abaixo são o histórico da distribuição original, não uma nova execução integral. Nenhum agente real, Docker ou repositório remoto foi executado nesta edição. Licença de distribuição ainda não definida.
+
+## Resultados offline
+
+59/59 casos passaram: Distribution 18, Consolidation 10, Environment 8, Reliability 11 e Autonomy 12. As suítes foram executadas separadamente; Distribution foi interrompida por timeout após 16 casos OK e os dois finais passaram em execução separada. Autonomy inicialmente falhou por uma expectativa textual imprecisa (`não gravar` versus `nem gravar`), corrigida antes da repetição integral de 12 casos OK. Consulte TEST-RESULTS.txt. Os novos casos incluem 9 contratos textuais e 3 casos de migração real de arquivos em ambiente simulado, não testes comportamentais de modelos.
+
+## Escopo e limites
+
+MEL-009 a MEL-022: regras incorporadas, MEL-012 parcial (portabilidade depende de execução real). MEL-001/005 e handoff manual Matt ainda pendentes de prova real; MEL-008 parcialmente tratado anteriormente. A autorização Git é política instrucional, não um bloqueio técnico. Docker real, macOS/Linux/Docker Desktop, HLD/LLD/roadmap, OpenCode e revisão independente não foram executados nesta atualização. Nenhum projeto original, plugin externo, dependência ou integração foi alterado. Não se afirma que um agente obedecerá às regras até teste de sessão real. O plano de validação segue TEST-05 com prompt curto; arquitetura/domínio foram deslocados para proposta v0.7.18, condicionada a evidências de TEST-06/07.
+
+## Reproduzir
+
+```bash
+python3 scripts/sync-version.py --check
+python3 -m unittest discover -s tests -v
+```
+
+---
+
+## Histórico v0.7.16
+
+# Validação da distribuição v0.7.16
+
+Base: ZIP v0.7.15 extraído em diretório de trabalho separado. Snapshot integral das 11 skills v0.7.15 conferido byte a byte. Nenhum projeto do usuário, pacote original ou integração externa foi alterado. Escopo: MEL-001 a MEL-007 e redução pontual da duplicação MEL-008; BACKLOG.md e ROADMAP.md na raiz da distribuição.
+
+## Resultados desta versão
+
+- 47/47 casos passaram em quatro suítes offline executadas separadamente em paralelo: Distribution 18, Consolidation 10, Environment 8, Reliability 11. Consulte TEST-RESULTS.txt.
+- Reliability: oito verificações textuais dos contratos de confiabilidade/backlog e três testes de migração (Claude Code, OpenCode, preservação de cópia modificada). Estes testes textuais não comprovam execução real das regras por modelos.
+- Sincronização de versão, referências internas, sintaxe Bash e preservação funcional das seis skills não afetadas (HLD, LLD, roadmap, PRD, tasks e plan-task), além de DEPENDENCIES idêntico: OK.
+- Nenhuma skill, gate ou perfil novo. Docker obrigatório e monorepo proporcional preservados.
+
+## Limitações
+
+Não houve execução real de Claude Code, OpenCode, EGM, Matt Pocock ou Docker nem revisão independente por outro agente. Testes de agentes e Docker usam simuladores; o reforço do G2 e demais regras é instrucional, não um bloqueio técnico do runtime. O Doctor contextual examina capacidades; o script estático não certifica suporte da interface. MEL-008 foi tratado pontualmente, não por auditoria completa. G2 corrigido, setup interrompido, scaffolds e saídas temporárias exigem teste real; Docker, Brownfield, paralelismo, HLD/LLD/roadmap e perfis não exercitados também permanecem pendentes. Não extrapole o relato Hello World para todos os projetos.
+
+## Reproduzir
+
+```bash
+python3 scripts/sync-version.py --check
+python3 -m unittest discover -s tests -v
+```
+
+---
+
+## Histórico da validação v0.7.15 (registro anterior)
+
+# Validação da distribuição v0.7.15
+
+Base: ZIP v0.7.14 preservado. Escopo: ambiente Docker obrigatório, estrutura proporcional, Compose modular, migração e diagnóstico. Nenhum projeto do usuário nem skill externa foi alterado.
+
+## Resultados locais
+
+- 36 casos aprovados: 28 regressões da v0.7.14 e 8 novos. A execução paralela inicial atingiu o limite de tempo após 15 casos da suíte Distribution terem concluído com OK; os 3 restantes foram executados separadamente e passaram. Consolidation (10) e Environment (8) terminaram integralmente com OK. Não se afirma uma única execução completa sem timeout. Consulte TEST-RESULTS.txt.
+- Novos casos: política presente nas etapas, estrutura proporcional, Docker indisponível antes/depois da configuração, Compose moderno e inventário somente leitura, Compose v1/nomes concorrentes, migração v0.7.14 nos dois agentes simulados (com idempotência e backups íntegros), preservação de alterações locais.
+- Verificações: sincronização de release, referências internas, sintaxe Bash e preservação funcional de HLD/LLD/roadmap. Snapshot v0.7.14 comparado byte a byte com o ZIP de origem.
+
+## Limitações
+
+Linux, CLIs de agentes e Docker simulados, sem daemon Docker neste ambiente. Os testes não comprovam que o agente seguirá as instruções em sessão real, nem build, rede, volumes, hot reload ou resolução real de `include`. A política é instrucional; não é um sandbox que impede comandos nativos. O Doctor apenas inventaria CLI/Compose e nomes de arquivos, não executa containers nem consulta daemon remoto. Contexto autorizado, daemon e configuração devem ser verificados durante o trabalho. A validação real Brownfield Docker e OpenCode continua pendente. Não houve revisão independente por outro agente. Sem mudanças nos projetos originais.
+
+## Reproduzir
+
+```bash
+python3 scripts/sync-version.py --check
+python3 -m unittest discover -s tests -v
+```
+
+---
+
+## Histórico da validação v0.7.14 (registro anterior)
+
+# Validação da distribuição v0.7.14
+
+## Origem e escopo
+
+Base: ZIP v0.7.13 com `DEPENDENCIES`, `scripts/sync-version.py`, `VALIDATION.md` e 18 testes (variante Codex). Referência: ZIP recém-enviado v0.7.13 com `scripts/verify.sh` (variante Claude). As duas distribuições foram inspecionadas diretamente em cópias temporárias; não foram modificadas. O pacote v0.7.12 original também foi comparado com seu snapshot, sem diferenças de conteúdo. Nenhum projeto do usuário, plugin instalado, commit ou push foi alterado.
+
+## Resultados locais
+
+- 28 casos automatizados passaram: os 18 testes originais (um texto esperado atualizado para refletir comparação do diretório completo) e os 10 novos. A execução conjunta atingiu o timeout do ambiente após 20 casos concluídos com OK; os 8 restantes foram executados separadamente e passaram. Não se afirma uma única execução completa sem timeout.
+- Novos casos: referências internas e detecção de referência ausente; consistência textual da autorização de commits e dos limites EGM; cabeçalhos legados v0.7.11 e v0.7.13 Claude; comandos namespaced e distinção de diretórios com conteúdo diferente; migração das duas variantes v0.7.13 com confirmação dos backups e idempotência; preservação de cópia local modificada.
+- Casos originais: instalação em projeto Claude/OpenCode e global Claude, dry-run, idempotência, migrações v0.7.11/v0.7.12, preservação de cópia alterada/symlink, inventário de paths/plugins/versões, escopo de plugins e override do projeto, manifesto corrompido, estado transitório e artefatos futuros ausentes.
+- `sync-version.py --check`, sintaxe Bash e comparação de HLD/LLD/roadmap com v0.7.12 (exceto versão): OK. Os dois novos snapshots são cópias dos 11 módulos de cada variante, excluindo metadados de empacotamento macOS.
+
+## Limitações
+
+Testes executados em Linux, em diretórios temporários, com CLIs Claude/OpenCode simuladas. Não houve instalação externa pela rede nem execução real de agentes, TDD, EGM, gates ou revisão LLM independente. As regras de autorização de commits e revisão EGM foram verificadas textualmente, não como comportamento de agentes. O inventário de plugins é baseado em configuração/manifesto e não comprova carregamento, precedência ou isolamento real. Cabeçalho de módulo legado não prova a versão do pacote inteiro; módulos sem marcador ou cabeçalho de versão continuam UNKNOWN. O detector de referências cobre caminhos literais `references/`, `templates/`, `scripts/` com extensões md/sh/py, não caminhos dinâmicos. O teste v0.7.13 Claude foi executado com Claude simulado, e o v0.7.13 Codex com OpenCode simulado; não foi exercitada toda a matriz de migração. A migração preserva por segurança cópias com diferenças locais, inclusive arquivos adicionais.
+
+EGM 0.1.1: suporte a `Step: 7` foi reportado na validação anterior; confirme na versão instalada e preserve relatórios nativos. OpenCode V2 não validado. A política Git por feature exige autorização explícita registrada, não decorre da instalação ou setup. Ganho de produtividade e redução de pausas continuam pendentes de teste real. Brownfield, risco alto, paralelismo, HLD, LLD e roadmap ainda precisam de validação funcional.
+
+## Reproduzir
+
+```bash
+python3 scripts/sync-version.py --check
+python3 -m unittest discover -s tests -v
+```
+
+Use um novo projeto para validar o mesmo CLI Strict da v0.7.11, depois Brownfield Standard e OpenCode. Compare volume documental, aprovações, chamadas manuais, defeitos e critérios verificados; preserve o projeto original como evidência.

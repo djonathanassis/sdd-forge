@@ -1,0 +1,21 @@
+# Compatibilidade e limites do diagnóstico
+
+- O instalador da distribuição suporta OpenCode e Claude Code, Linux/macOS/WSL. O script usa Bash 3.2+ e comandos comuns. Versão e presença do executável não comprovam a capacidade da sessão de carregar skills.
+- O adaptador EGM experimental **desta distribuição** exige OpenCode 1.18.29, Python 3.10+ e SHA explicitamente escolhido. Isso não é uma matriz atual da upstream: não conclua que outras versões são incompatíveis apenas por esse requisito. Nenhum downgrade automático. O candidato em diretório separado não comprova ativação ou isolamento.
+- O instalador anterior documenta Claude Code 2.1.271+ para EGM. Verifique a documentação da versão efetivamente instalada e o estado real do plugin; arquivos de cache não comprovam ativação.
+- `setup-matt-pocock-skills` e `grill-with-docs` podem exigir invocação manual. Examine o metadado da versão instalada; não remova a restrição. Matt Pocock local usa `.scratch/` por padrão; não duplique fontes canônicas em `docs/features/`. Preserve CONTEXT.md e GLOSSARY.md. Triagem só é necessária quando configurada. Simplify é opcional.
+- Caminhos por agente (v0.7.13): OpenCode carrega `~/.config/opencode/skills`, `~/.claude/skills`, `~/.agents/skills` e, no projeto, `.opencode/skills`, `.claude/skills` e `.agents/skills` (https://opencode.ai/docs/skills/, consultada em 2026-12-10; precedência crescente: `.claude`, `.agents`, global OpenCode, projeto `.opencode`). Claude Code carrega `~/.claude/skills`, `.claude/skills` do projeto e skills de plugins ativos com namespace (`plugin:skill`). Caminhos que o agente não carrega não geram aviso de colisão. Configurações personalizadas (`skills` no `opencode.json`), symlinks e precedência entre plugin e skill local continuam UNKNOWN quando não confirmados. Não use comandos debug não comprovados.
+- Plugins do Claude Code: o doctor lê `~/.claude/plugins/installed_plugins.json`, considera ativos os plugins com `enabledPlugins` verdadeiro em `~/.claude/settings.json` ou `.claude/settings(.local).json` do projeto e usa a lista `skills` do `.claude-plugin/plugin.json` quando existe. Requer `python3`; sem ele, reporta UNKNOWN. Uma skill local com o mesmo nome de uma skill de plugin ativo gera WARN: as instruções do projeto devem dizer qual invocar.
+- Versões: a versão do pacote vem do arquivo `VERSION` da distribuição e é repetida no cabeçalho de cada SKILL.md próprio (conferido pelo `verify.sh` na raiz da distribuição). O doctor instalado usa o próprio cabeçalho como referência. Versões das dependências externas (plugin EGM, plugin ou commit Matt) são listadas à parte e não precisam coincidir com a do pacote.
+- Ausência de documentos de produto em Greenfield é normal. O doctor não os cria. Não invente requisitos, testes, aprovadores ou execução de skills.
+- Códigos do script: 0 sem erros/avisos detectados; 1 erro impeditivo; 2 avisos/diagnóstico parcial. UNKNOWN informativo não implica erro automaticamente; verificação real no agente continua necessária. `--core-only` torna a ausência de dependências externas informativa, mas não ignora conflitos encontrados.
+
+## Revisão de integração (2026-12-10)
+
+- Matt Pocock: ref padrão `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`, consultada no GitHub. A descoberta de arquivos não comprova a invocação. `grilling` vive em `skills/productivity/`; as seis outras skills selecionadas em `skills/engineering/`.
+- OpenCode V2: issue upstream #282 e PRs #644/#661 ainda abertos na consulta. Não instale PR experimental de V2 automaticamente. A opção `--no-egm` dispensa a instalação/aviso de ausência, não a revisão G2. Veja https://github.com/google/elephant-goldfish-model/issues/282 e https://github.com/google/elephant-goldfish-model/issues/660.
+- `--no-matt` torna ausência de skills/configuração Matt informativa; nenhuma opção desinstala cópias. Colisões e erros do núcleo permanecem visíveis.
+
+## Revisão v0.7.13 (2026-12-10)
+
+- Corrigido: EGM instalado como plugin era informado como ausente; cópias em `~/.agents/skills` geravam aviso de colisão no Claude Code, que não carrega esse caminho; a colisão real entre skills locais e o plugin `mattpocock-skills` não era apontada; versões divergentes entre módulos não eram comparadas. Origem: registros VAL-001, VAL-003 e VAL-004 do projeto de validação `sdd-test-claude`.

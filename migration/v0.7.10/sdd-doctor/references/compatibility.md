@@ -1,0 +1,9 @@
+# Compatibilidade e limites do diagnóstico
+
+- O instalador da distribuição suporta OpenCode e Claude Code, Linux/macOS/WSL. O script usa Bash 3.2+ e comandos comuns. Versão e presença do executável não comprovam a capacidade da sessão de carregar skills.
+- O adaptador EGM experimental **desta distribuição** exige OpenCode 1.18.29, Python 3.10+ e SHA explicitamente escolhido. Isso não é uma matriz atual da upstream: não conclua que outras versões são incompatíveis apenas por esse requisito. Nenhum downgrade automático. O candidato em diretório separado não comprova ativação ou isolamento.
+- O instalador anterior documenta Claude Code 2.1.271+ para EGM. Verifique a documentação da versão efetivamente instalada e o estado real do plugin; arquivos de cache não comprovam ativação.
+- `setup-matt-pocock-skills` e `grill-with-docs` podem exigir invocação manual. Examine o metadado da versão instalada; não remova a restrição. Matt Pocock local usa `.scratch/` por padrão; não duplique fontes canônicas em `docs/features/`. Preserve CONTEXT.md e GLOSSARY.md. Triagem só é necessária quando configurada. Simplify é opcional.
+- A lista de caminhos inspecionados é uma lista de candidatos, não de caminhos garantidamente carregados. Configurações personalizadas, plugins, symlinks e precedência dependem do agente; marque UNKNOWN quando não confirmados. Não use comandos debug não comprovados.
+- Ausência de documentos de produto em Greenfield é normal. O doctor não os cria. Não invente requisitos, testes, aprovadores ou execução de skills.
+- Códigos do script: 0 sem erros/avisos detectados; 1 erro impeditivo; 2 avisos/diagnóstico parcial. UNKNOWN informativo não implica erro automaticamente; verificação real no agente continua necessária. `--core-only` torna a ausência de dependências externas informativa, mas não ignora conflitos encontrados.

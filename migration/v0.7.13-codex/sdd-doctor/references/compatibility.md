@@ -1,0 +1,22 @@
+# Compatibilidade e limites do diagnóstico
+
+- O instalador da distribuição suporta OpenCode e Claude Code, Linux/macOS/WSL. O script usa Bash 3.2+ e comandos comuns. Versão e presença do executável não comprovam a capacidade da sessão de carregar skills.
+- O adaptador EGM experimental **desta distribuição** exige OpenCode 1.18.29, Python 3.10+ e SHA explicitamente escolhido. Isso não é uma matriz atual da upstream: não conclua que outras versões são incompatíveis apenas por esse requisito. Nenhum downgrade automático. O candidato em diretório separado não comprova ativação ou isolamento.
+- O instalador anterior documenta Claude Code 2.1.271+ para EGM. Verifique a documentação da versão efetivamente instalada e o estado real do plugin; arquivos de cache não comprovam ativação.
+- `setup-matt-pocock-skills` e `grill-with-docs` podem exigir invocação manual. Examine o metadado da versão instalada; não remova a restrição. Matt Pocock local usa `.scratch/` por padrão; não duplique fontes canônicas em `docs/features/`. Preserve CONTEXT.md e GLOSSARY.md. Triagem só é necessária quando configurada. Simplify é opcional.
+- A lista de caminhos inspecionados é uma lista de candidatos, não de caminhos garantidamente carregados. Configurações personalizadas, plugins, symlinks e precedência dependem do agente; marque UNKNOWN quando não confirmados. Não use comandos debug não comprovados.
+- Ausência de documentos de produto em Greenfield é normal. O doctor não os cria. Não invente requisitos, testes, aprovadores ou execução de skills.
+- Códigos do script: 0 sem erros/avisos detectados; 1 erro impeditivo; 2 avisos/diagnóstico parcial. UNKNOWN informativo não implica erro automaticamente; verificação real no agente continua necessária. `--core-only` torna a ausência de dependências externas informativa, mas não ignora conflitos encontrados.
+
+## Revisão de integração (2026-12-10)
+
+- Matt Pocock: ref padrão `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`, consultada no GitHub. A descoberta de arquivos não comprova a invocação. `grilling` vive em `skills/productivity/`; as seis outras skills selecionadas em `skills/engineering/`.
+- OpenCode V2: issue upstream #282 e PRs #644/#661 ainda abertos na consulta. Não instale PR experimental de V2 automaticamente. A opção `--no-egm` dispensa a instalação/aviso de ausência, não a revisão G2. Veja https://github.com/google/elephant-goldfish-model/issues/282 e https://github.com/google/elephant-goldfish-model/issues/660.
+- `--no-matt` torna ausência de skills/configuração Matt informativa; nenhuma opção desinstala cópias. Colisões e erros do núcleo permanecem visíveis.
+
+## Inventário v0.7.13
+
+- Claude: diretório `CLAUDE_CONFIG_DIR` ou `~/.claude`, skills globais e `.claude/skills` do projeto; não examina caminhos exclusivos de OpenCode. Com Python 3, lê `plugins/installed_plugins.json` e `enabledPlugins` dos settings de usuário/projeto/local; não executa plugins. Entradas de outro projeto e configurações explicitamente desabilitadas não contam como habilitadas. Cache desacompanhado de manifestos/configuração não comprova disponibilidade. Configuração habilitada não prova carregamento em sessão (políticas gerenciadas, flags, outros diretórios e precedência não são inferidos).
+- OpenCode: inventaria roots candidatos de OpenCode e de compatibilidade; configuração personalizada e precedência exigem confirmação na sessão. Cópias idênticas são informativas; conteúdo divergente exige confirmar origem. Plugin namespaced não equivale a colisão de nome; informe a origem distinta e eventual risco de seleção.
+- Núcleo: `VERSION` da distribuição gera os marcadores de versão e a cópia instalada do doctor; versões divergentes geram WARN. `DEPENDENCIES` contém a ref Matt padrão e a versão EGM exercitada anteriormente, não versões garantidas em execução. O registro opcional `modular-sdd-matt-ref` no diretório do agente indica origem da última instalação compatível, não integridade atual.
+- A verificação de estado transitório em AGENTS.md é informativa; o workflow confronta estado real do Git e dos artefatos. Doctor permanece somente leitura.

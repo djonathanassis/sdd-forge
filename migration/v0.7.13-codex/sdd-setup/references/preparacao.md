@@ -1,0 +1,24 @@
+# Preparação Git e verificação final
+
+## Git e segurança
+
+1. Confirme raiz real (`git rev-parse --show-toplevel`), status, branch e HEAD. Não inicialize Git dentro de outro repositório sem decisão explícita. Leia os ignores e arquivos já rastreados; não exponha valores de credenciais nem dados pessoais. Não configure identidade Git ou remotes automaticamente.
+2. Para projeto novo proponha `.gitignore` mínimo ajustado ao agente e ao ambiente. Exemplo macOS/Claude: `.DS_Store` e `.claude/settings.local.json`. Preserve regras existentes; identifique caches e backups do instalador (`.claude/modular-sdd-backups/` ou `.opencode/modular-sdd-backups/`) para evitar versioná-los quando presentes. Não ignore documentação ou código necessário. Não imponha arquivos de tecnologia ainda indefinida.
+3. Discuta se skills locais serão versionadas ou reinstaladas a partir de refs fixas. Se versionar terceiros, confira licença original e avisos de copyright, origem e revisão real; se não puder comprovar licença/ref, mantenha a pendência e não inclua a cópia sem resolver. Não copie configurações pessoais, caches, plugins de usuário ou credenciais. A instalação de plugins externos pode continuar necessária; não prometa reprodução integral.
+4. Proponha ações Git, diff e lista exata de arquivos; inspecione conteúdo, symlinks, arquivos binários e padrões de segredos. Uma busca por padrões não garante ausência de segredos. Preserve mudanças e staging preexistentes; se houver mudanças alheias staged, não faça commit até resolver com o usuário. Nunca use `git add .` indiscriminadamente.
+5. Se aprovado, aplique somente ações autorizadas, stage explicitamente os caminhos escolhidos, revise `git diff --cached --stat` e `git diff --cached` sem imprimir segredos; confirme conteúdo, ausência de mudanças concorrentes e escopo autorizado. Se houver divergência, pare e solicite nova aprovação. Commit apenas com autorização explícita para o conteúdo e mensagem; informe hash, branch e status final. Não faça push nem PR automaticamente.
+6. Se baseline existente for válido, não crie novo commit apenas para setup. Se baseline for recusado ou adiado, registre pendência para a etapa de code-review, não como falha de descoberta. O workflow deve reavaliá-lo antes da revisão por diff. Não grave o estado transitório do baseline em AGENTS.md; use o resumo da sessão ou registro canônico existente. Nenhum commit equivale a aprovação de gate.
+
+## Checklist de saída
+
+| Etapa | Evidência mínima |
+|---|---|
+| Diagnóstico | Origem dos resultados, presença vs reconhecimento vs execução |
+| Núcleo | Perfil e instruções canônicas coerentes, caminhos, política de entrega |
+| Matt | Tracker e domínio verificados ou dispensa/pendência registrada |
+| EGM | Plugin/adaptador e comandos reconhecidos quando possível; isolamento não presumido |
+| Git | Baseline válido ou pendência explícita, sem mudanças não autorizadas |
+| Verificação | Arquivos relidos, sem contradições, placeholders ou artefatos de produto vazios |
+
+Estado da preparação: PREPARADO, PREPARADO COM PENDÊNCIAS FUTURAS ou BLOQUEADO.
+Indique o que impede o próximo passo real, não gates ainda não exigíveis. Em uma pausa manual, forneça comando e retomada. Em nova sessão, reconstitua o checklist pelos arquivos/estado real, sem depender de memória da conversa.

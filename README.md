@@ -1,0 +1,217 @@
+# SDD Forge v0.7.17
+
+**From specification to software.**
+
+A modular and adaptive Spec-Driven Development framework for AI coding agents, with quality gates and container-first development.
+
+SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode (validação real no OpenCode ainda pendente).
+
+**Compatibilidade:** esta edição altera a identidade pública da distribuição v0.7.17, sem alterar o conteúdo das skills. Os nomes `sdd-*`, o bloco `## Modular SDD` em AGENTS.md, os marcadores de release e os caminhos internos `modular-sdd` / `modular-sdd-backups` permanecem estáveis. Não é necessário reinstalar skills v0.7.17 intactas apenas pela mudança de nome.
+
+
+Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
+
+```bash
+./install.sh --agent opencode --global --dry-run
+./install.sh --agent opencode --global
+./install.sh --agent claude-code --global
+./install.sh --agent opencode --project /caminho/projeto
+./install.sh --agent opencode --global --core-only
+```
+
+`--core-only` instala apenas sdd-workflow e dez módulos próprios, sem rede. A instalação padrão baixa as skills selecionadas de Matt Pocock (incluindo dependências e setup) com Git. A referência padrão é o SHA `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; use `--matt-ref REF` para selecionar outra revisão. O commit é mostrado no terminal. Os módulos sdd-hld, sdd-lld, sdd-roadmap, sdd-prd, sdd-spec, sdd-tasks e sdd-plan-task são próprios e inspirados na Full Cycle; substituem sdd-design, sem instalar as skills originais. sdd-implement coordena a execução de uma tarefa autorizada. Preserve a configuração do agente e reinicie a sessão para descobrir os módulos.
+
+## EGM
+
+Claude Code global usa os comandos nativos de marketplace, instalação e ativação; estes alteram a configuração de plugins do Claude. No modo local, instale o EGM pelo `/plugin` no projeto escolhendo o escopo desejado. Use Claude Code 2.1.271 ou posterior e verifique permissões/isolamento. Skills EGM podem exigir invocação explícita pelo usuário. Não simule revisores.
+
+OpenCode: a documentação do EGM descreve um adaptador experimental para **1.18.29**, não para V2. Não há downgrade automático. Se desejar testar esse candidato, revise e selecione o commit completo no repositório oficial e execute:
+
+```bash
+./install.sh --agent opencode --global --experimental-egm --egm-ref SHA_COMPLETO_DE_40_CARACTERES
+```
+
+Requer Python 3.10+. O pacote é criado em um diretório separado e o script imprime o comando de inicialização específico. Inspecione os manifests antes de iniciar. Não integra configurações automaticamente; a existência dos arquivos não demonstra isolamento nem compatibilidade do bootstrap. Use a alternativa manual ou revisão humana registrada se a integração não estiver disponível. Não trate uma revisão manual como EGM.
+
+## Segurança e manutenção
+
+O script preserva destinos existentes, informa conflitos e migra cópias intactas dos onze módulos próprios da v0.7.11, v0.7.12, v0.7.14, v0.7.15, v0.7.16 e das duas variantes v0.7.13 (Claude e Codex), além de cópias intactas da v0.6 (sdd-workflow e sdd-design) da v0.7 (sdd-hld, sdd-lld e sdd-workflow) da v0.7.1 (sdd-hld e sdd-workflow) e da v0.7.2 (sdd-roadmap e sdd-workflow; a mesma versão anterior do roadmap é reconhecida na v0.7 e v0.7.1), e da v0.7.3 (sdd-prd e sdd-workflow; PRD inicial idêntico nas versões v0.7–v0.7.3), e da v0.7.4 (sdd-spec e sdd-workflow; spec inicial idêntica nas versões v0.7–v0.7.4), e da v0.7.5 (sdd-tasks e sdd-workflow; tarefas iniciais idênticas nas versões v0.7–v0.7.5), e da v0.7.6 (sdd-plan-task e sdd-workflow; plano inicial idêntico nas versões v0.7–v0.7.6), arquivando esses módulos em modular-sdd-backups fora da pasta skills. Cópias alteradas, symlinks e conflitos são preservados e exigem revisão manual. Nenhuma configuração do projeto é migrada automaticamente. O diagnóstico roda por padrão após a instalação; use `--no-doctor` para pular. Não há update/uninstall automáticos. O script só copia arquivos e chama instaladores oficiais quando pertinente; não executa chamadas a modelos. Código de saída: 0 sem pendências detectadas; 1 erro impeditivo de instalação ou diagnóstico; 2 instalação parcial, integração pendente ou avisos do diagnóstico. Não é uma validação ponta a ponta.
+
+Fontes: https://opencode.ai/docs/skills/ ; https://github.com/mattpocock/skills ; https://github.com/devfullcycle/imersao-ia1 ; https://github.com/google/elephant-goldfish-model/blob/main/docs/opencode.md ; https://github.com/google/elephant-goldfish-model/blob/main/docs/claude.md
+
+## Atualização v0.7.17 — Autonomia e reprodutibilidade
+
+MEL-009 a MEL-022: prompt de produto sem repetir políticas, confirmação da versão carregada, instruções duráveis, alternativas de consulta, idioma, inventário de scaffolds, correções verificadas, bootstrap limpo isolado e Git inequivocamente autorizado. Portabilidade ainda requer testes reais. Mantém três perfis, 11 skills e Docker obrigatório.
+
+Atualize com `./install.sh --agent claude-code --project /caminho/projeto --core-only` (ou `--agent opencode`). Cópias intactas v0.7.16 são arquivadas; modificadas preservadas. Confirme o release carregado, reinicie se necessário, execute `/sdd-setup` quando precisar revisar configuração. Próximo: TEST-05 com prompt curto. Não interprete `continue` como autorização Git.
+
+## Histórico: atualização v0.7.16 — Confiabilidade
+
+Reforça a evidência final do G2, o encerramento proporcional EGM, a verificação contextual de capacidades externas, o handoff do setup Matt, a releitura de documentos e o tratamento de instruções e artefatos de geradores/testes. Mantém Docker obrigatório, os três perfis, as 11 skills e a estrutura proporcional da v0.7.15. Veja `BACKLOG.md`, `ROADMAP.md` e `VALIDATION.md`. Nenhuma revisão externa é modificada.
+
+Para atualizar, extraia o pacote e execute `./install.sh --agent claude-code --project /caminho/projeto --core-only` (ou `--agent opencode`). Reinicie o agente e use `/sdd-setup` para conferir configuração, depois `/sdd-workflow`. Cópias intactas da v0.7.15 são arquivadas; cópias modificadas ficam preservadas. Prefira uma cópia do projeto de validação anterior.
+
+## Histórico de versões
+
+As seções abaixo descrevem lançamentos anteriores; as instruções atuais estão no início e na seção v0.7.17; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
+
+## Migração v0.6 → v0.7
+
+```bash
+./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only
+```
+
+Reinicie o agente. Verifique as oito skills próprias instaladas. Não é necessário reinstalar Matt Pocock para migrar o núcleo. Se o instalador indicar conflito, revise as cópias locais antes de desativar manualmente a antiga skill. O EGM e o setup Matt Pocock permanecem inalterados nesta versão.
+
+## Atualização v0.7.1 — somente HLD
+
+A sdd-hld foi reescrita com três modos: criar por entrevista, revisar sob solicitação e atualizar mudanças pontuais. As referências e templates são carregados conforme o modo. A adaptação mantém os perfis, fontes de verdade, caminhos existentes e gates do Modular SDD. O workflow foi alinhado; as outras seis skills permanecem idênticas à v0.7. Naquela versão, a sdd-lld ainda não possuía modos formais.
+
+Referência: https://github.com/devfullcycle/imersao-ia1/tree/main/.claude/skills/hld (SKILL.md blob 10c8827157987825becf2a937bedaec49a2a1ddc). Adaptação própria inspirada na referência, não instalação da skill original.
+
+Atualize com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. Cópias intactas são arquivadas em modular-sdd-backups; alterações locais preservadas. Em caso de falha após arquivamento, recupere o backup indicado. Reinicie o agente. EGM, setup Matt e validação real no agente continuam pendentes.
+
+## Atualização v0.7.2 — LLD
+
+A sdd-lld possui criar, revisar e atualizar, com mapa de fontes proprietárias, situações de itens, diagramas e ADRs compatíveis com HLD. O LLD é global; PRD/spec continuam donos das regras e design da feature. HLD e workflow foram alinhados para encaminhamento bilateral sem ciclos. As outras cinco skills próprias permanecem intactas. Referência: https://github.com/devfullcycle/imersao-ia1/tree/main/.claude/skills/lld (SKILL.md blob 2c694440ebe6a607e130dfe8fc21040d8f0e94d4). Adaptação original, não instalação da skill upstream.
+
+Atualize com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. Reinicie o agente. Backups de versões reconhecidas são mantidos fora de skills. Conflitos locais não são sobrescritos; uma instalação parcial pode misturar versões e deve ser reconciliada antes de usar o workflow. EGM, setup Matt e validação real no agente permanecem fora desta atualização.
+
+## Atualização v0.7.3 — Roadmap
+
+A sdd-roadmap usa como base os dois arquivos fornecidos pelo usuário (`SKILL(8).md` e `roadmap(2).md`). A fonte padrão passou a ser `docs/concepts_brief.md` (Concepts Brief), com reaproveitamento de documentos equivalentes existentes. O template fica em `templates/roadmap.md`, conforme os demais módulos. Mantém entrevista por seção, criar/revisar/atualizar, fases, critérios de avanço, riscos e questões em aberto. Acrescenta a tabela de funcionalidades com IDs, valor, prioridade, dependências, status e documentação, alinhada ao workflow. Gates de produto não substituem G1–G4.
+
+Apenas sdd-roadmap e sdd-workflow foram modificados entre os módulos; HLD, LLD e demais skills permanecem intactos. Atualize com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. O instalador arquiva módulos reconhecidos e preserva modificações locais. Reinicie o agente. EGM, setup Matt e validação real no agente permanecem fora do escopo.
+
+## Atualização v0.7.4 — PRD
+
+A sdd-prd incorpora descoberta, personas, histórias, critérios verificáveis, riscos de produto e avaliação de IA quando aplicável. Usa `docs/concepts_brief.md`, roadmap/backlog e glossário existentes; mantém PRD por feature como fonte de verdade padrão. Inclui criar, revisar e atualizar com referências por modo e template próprio. Publicação no tracker é opcional; aprovação do PRD não substitui G1–G4. Preserva os perfis e o escopo técnico da spec.
+
+Referência: https://github.com/devfullcycle/imersao-ia1/tree/main/.claude/skills/prd (SKILL.md blob 8b2e2ccc6a19c58e100d3a9e1046c8efeb35f063). Adaptação própria; não instalação literal da skill original.
+
+Somente sdd-prd e sdd-workflow foram alterados entre os módulos; os outros seis permanecem idênticos. Migração com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. Reinicie o agente. EGM e setup Matt permanecem fora do escopo.
+
+## Atualização v0.7.5 — Spec
+
+A sdd-spec sintetiza requisitos e decisões existentes, sem reiniciar descoberta; inspeciona código e testes, propõe e confirma Test Seams e registra design técnico e rastreabilidade. Possui criar, revisar e atualizar com referências por modo. Quando houver PRD, referencia seus IDs; sem PRD, guarda os requisitos verificáveis. O arquivo spec.md permanece fonte padrão, tracker opcional. Não copia o `disable-model-invocation` da upstream: a skill continua orquestrável. Preserva G1–G4, revisão independente/humana registrada no Strict e aprovação do plano individual.
+
+Referência: https://github.com/devfullcycle/imersao-ia1/tree/main/.claude/skills/to-spec (SKILL.md blob 21e6987ff64eba0c4d857d9b31193372460d4d26). Adaptação própria, não instalação literal da skill original.
+
+Somente sdd-spec e sdd-workflow foram alterados entre os módulos. Migração com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. Reinicie o agente; conflitos locais são preservados. EGM, setup Matt e validação real no agente continuam fora do escopo.
+
+## Atualização v0.7.6 — Tasks
+
+A sdd-tasks passa a decompor specs aprovadas em fatias verticais tracer bullet, com prefactoring justificado, expandir–migrar–contrair para refatorações amplas, dependências explícitas, decisões compartilhadas com uma proprietária, ondas topológicas e critérios estáveis. Inclui criar, revisar e atualizar, com referências e templates próprios. A decomposição requer confirmação humana; no Strict ocorre depois de G2 e não substitui G3. O tracker é opcional e não recebe ready-for-agent automaticamente. O Standard conserva tasks.md como fonte de tarefas não individualizadas; o Strict conserva task.md individuais e índice derivado. Planos continuam sendo elaborados somente para a tarefa selecionada.
+
+Referência: https://github.com/devfullcycle/imersao-ia1/tree/main/.claude/skills/to-tasks (SKILL.md blob 6aafa9d03eb26a5d71d6f517a64046d7a8fe5429). Adaptação própria, não instalação literal da skill original.
+
+Somente sdd-tasks e sdd-workflow mudaram entre os módulos. Atualize com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. Reinicie o agente. Conflitos locais são preservados; EGM, setup Matt e execução real nos agentes ficam fora do escopo.
+
+## Atualização v0.7.7 — Plan Task
+
+A sdd-plan-task planeja apenas uma tarefa elegível, com método de prova por critério estável, cenário Dado/Quando/Então, test seams, contratos de API/BFF/eventos/tabelas e verificação de cobertura, arquivos/interfaces previstos, TDD, mudanças de dados, riscos e documentos afetados. O contrato é planejamento, não implementação. Mantém aprovação explícita da revisão atual no Strict; commit não equivale a aprovação e só é feito com autorização específica. Status Aguardando aprovação até liberação. Não cria planos futuros nem impõe arquivo separado no Light.
+
+Referência: https://github.com/devfullcycle/imersao-ia1/tree/main/.claude/skills/plan-task (SKILL.md blob ebe313e1a89f102c926e00ebafb6a5e0f3a08742; formatos/plano.md db89c6e6e829e065935c0b99f2cf7f413151e477; formatos/contrato.md 72b42aa0d567f666504170efb087a6a9cfadaa5e). Adaptação própria.
+
+Somente sdd-plan-task e sdd-workflow mudaram entre as skills. Atualize com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. Reinicie o agente. Conflitos locais são preservados; EGM, setup Matt Pocock e execução real nos agentes seguem pendentes.
+
+## Atualização v0.7.8 — Implement
+
+Nova skill sdd-implement com SKILL.md, references/verificacao.md e templates/pull-request.md. Delega TDD, simplify opcional e code-review, confere critérios/contratos, sincroniza documentos, executa verificações e entrega somente após G4 e as regras do projeto. O workflow mantém seleção de perfil/tarefa, gates e convergência da feature. Não exige commit de plano, não impõe PR, não faz commit/push/merge sem autorização. Se merge for obrigatório, tarefa permanece não concluída até confirmação. Ausência de skill ou baseline de revisão deve ser tratada explicitamente; nenhum resultado é simulado.
+
+Referência: https://github.com/devfullcycle/imersao-ia1/blob/main/.claude/skills/implement/SKILL.md (blob 1f7619a73e99eac082c80e30767bbda09197af24). Adaptação própria.
+
+O instalador passa a distribuir nove skills próprias e arquiva sdd-workflow v0.7.7 intacto; as sete outras skills ficam idênticas. Atualize com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. Reinicie o agente. Se houver conflito, preserve/reconcilie a instalação parcial antes de usar o fluxo. Simplify não é instalada; EGM, setup Matt e testes reais nos agentes continuam fora do escopo.
+
+## Atualização v0.7.9 — Setup
+
+Nova `sdd-setup` com `SKILL.md` e `templates/agents-section.md`. Configura apenas a adoção do Modular SDD, por inspeção e confirmação; delega a configuração de tracker/triagem/domínio de Matt Pocock respeitando a invocação manual. Não duplica `.scratch/` e `docs/features/`, não renomeia CONTEXT.md automaticamente, não cria documentos vazios. Em projetos com instruções existentes, reutiliza o arquivo canônico e preserva `## Agent skills`. Sem EGM compatível, G2 Strict continua exigindo revisão humana registrada. O setup não instala dependências, não autoriza implementação e pode ficar parcialmente configurado. `sdd-doctor` ainda não existe.
+
+Referência consultada: https://github.com/mattpocock/skills/tree/main/skills/engineering/setup-matt-pocock-skills (SKILL.md blob 200b2da1d7b759971d3c2fa9a2f4aabfe671c9e0). Templates upstream de tracker local, domínio e triagem foram consultados, não copiados. A configuração personalizada do tracker precisa ser verificada com as skills consumidoras no agente real.
+
+Atualize com `./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only`. Reinicie o agente; peça "Utilize sdd-setup para configurar este projeto, preservando os arquivos existentes". São dez skills próprias; o instalador também reconhece sdd-workflow v0.7.8 intacto. Conflitos locais permanecem preservados. O setup no projeto real, compatibilidade operacional com Matt Pocock/EGM e testes comportamentais ainda precisam de validação.
+
+## Atualização v0.7.10 — Doctor
+
+Nova `sdd-doctor` com `SKILL.md`, `scripts/doctor.sh` e `references/compatibility.md`. O instalador executa o mesmo script do pacote ao fim, por padrão, inclusive quando a instalação retorna parcial. `--no-doctor` desativa; `--dry-run` apenas informa o que faria. Falhas fatais anteriores interrompem a instalação. O código final preserva pendências de instalação e erros/avisos do diagnóstico (erro 1 prevalece sobre parcial 2). `--core-only` não baixa dependências e torna ausência de externas informativa, mas ainda identifica conflitos e configuração pendente. O script é somente leitura e não prova disponibilidade em sessão, nem fecha Quality Gates.
+
+```bash
+./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only
+./install.sh --agent opencode --project "$HOME/code/sdd-test" --core-only --no-doctor
+./skills/sdd-doctor/scripts/doctor.sh --agent opencode --project "$HOME/code/sdd-test"
+```
+
+Também pode pedir ao agente: "Utilize sdd-doctor para diagnosticar este projeto". O setup e o workflow encaminham diagnósticos para a skill quando apropriado. Onze skills próprias. Migração arquiva apenas setup e workflow v0.7.9 intactos; alterações locais preservadas. O EGM e a execução real dos agentes continuam pendentes de validação.
+
+## Atualização v0.7.11 — integração independente
+
+```bash
+./install.sh --agent opencode --project "$HOME/code/sdd-test" --no-egm
+./install.sh --agent opencode --project "$HOME/code/sdd-test" --no-matt
+./install.sh --agent opencode --project "$HOME/code/sdd-test" --no-egm --no-matt
+```
+
+`--no-egm` e `--no-matt` pulam somente a instalação selecionada; não removem skills/plugins existentes. `--core-only` equivale a ambos e não usa rede. Doctor continua padrão; `--no-doctor` desativa. As opções de exclusão tornam ausência de integrações informativa no doctor; avisos de configuração do projeto ou conflitos continuam possíveis (código 2). `--experimental-egm` é incompatível com `--no-egm`/`--core-only`. A revisão Matt fixada acima foi identificada em https://github.com/mattpocock/skills/commit/1fffdf0c54d934d4cde43044cdf7477ec5284dfd. Falha no clone/checkout Matt é parcial e preserva o núcleo.
+
+No agente, execute `sdd-setup`; quando solicitado, invoque explicitamente `setup-matt-pocock-skills` e escolha tracker Other/personalizado para `docs/features/`. Preserve CONTEXT.md e GLOSSARY.md. A integração exige validação em sessão, incluindo TDD com seams confirmados e code-review com spec canônica, baseline e dois subagentes. `sdd-doctor` não aprova gates. Não faça downgrade do OpenCode. Suporte EGM V2 permanece não validado (https://github.com/google/elephant-goldfish-model/issues/282). Sem EGM compatível, G2 Strict exige revisão humana documentada. Migração reconhece as quatro skills alteradas da v0.7.10 e preserva alterações locais.
+
+## Atualização v0.7.12 — preparação centralizada
+
+Após instalar ou atualizar, reinicie o agente. A experiência padrão é: `install.sh` (doctor automático), `/sdd-setup` (preparação inteira) e `/sdd-workflow` (desenvolvimento). Quando o agente não oferecer slash command, peça explicitamente a skill pelo nome. A setup coordena diagnóstico contextual, configuração, Matt, EGM, Git e verificação final. Skills manual-only exigem ação do usuário; retome a setup depois da execução. Não há execução automática de commits ou de workflow. Baseline pode ser adiado até a revisão de código; gates futuros não são erros de setup. Não há alteração automática das instruções do projeto pelo instalador.
+
+Atualizar somente o núcleo instalado no projeto de teste, sem rede nem reinstalar plugins/skills Matt:
+
+```bash
+./install.sh --agent claude-code --project "$HOME/code/sdd-test-claude" --core-only
+```
+
+`--core-only` não desinstala dependências externas. Depois de reiniciar, `/sdd-setup` para revisar/retomar a preparação existente; não repita configuração já válida. Use `/sdd-workflow` para começar ou continuar a demanda. O instalador arquiva as cópias intactas de setup, doctor e workflow v0.7.11 fora da pasta skills e preserva conflitos locais. Confira o diff Git antes de versionar atualizações ou backups.
+
+Alterações: setup, template de instruções, referência de preparação, classificação contextual de gates no doctor, cabeçalho/encaminhamento do workflow e versão/migração do instalador. As demais oito skills permanecem idênticas. O inventário estático do doctor ainda não identifica todos os plugins ativos ou a precedência real entre agentes; essa análise continua contextual. EGM OpenCode V2 não está validado. O novo fluxo de setup ainda requer teste em agentes reais.
+
+## Atualização v0.7.13 — menos cerimônia, mesmo rigor
+
+Mantém 11 skills próprias, Light/Standard/Strict, G0–G4 e caminhos canônicos. Seleciona módulos e detalhamento por impacto, reversibilidade, dependências, criticidade e complexidade, sem subperfis. No Strict, requisitos aprovados (PRD ou seção equivalente na spec), G2 independente ou humano registrado, índice tasks.md, task.md e plan.md separados e G3 explícito por tarefa continuam obrigatórios. Agrupa aprovações relacionadas sem inferi-las. G4 exige evidências, não uma aprovação humana redundante. O workflow retoma automaticamente a próxima etapa própria elegível.
+
+EGM: use parâmetros oficiais da versão instalada; em Claude Code 0.1.1 a validação anterior relatou suporte a `Step: 7` isolado. Confira os pré-requisitos antes de usar, preserve relatórios nativos, consolide review.md; G2 não é decidido pelo EGM. Na v0.7.14, limite do projeto de 2 execuções de revisão por gate (padrão), preservando o limite nativo de re-auditoria dentro de cada execução, e uma única checagem final focalizada; bloqueio restante exige decisão humana sem dispensar requisito obrigatório. Matt: preserve as skills upstream e restrições de invocação, Red → Green com refatoração na revisão conforme versão instalada, regressões nascidas verdes sem simulação e diff de code-review filtrado pelo plano.
+
+Setup registra políticas duráveis e prepara comandos manuais completos. Commits locais por feature são opção explícita, desligada por padrão; push, PR e merge exigem autorização específica. Doctor lê versão, paths por agente e manifestos Claude quando Python 3 estiver disponível, distinguindo configuração de execução real. HLD, LLD e roadmap preservam comportamento. Veja CHANGELOG.md e VALIDATION.md para escopo e limitações.
+
+### Testar sem alterar o projeto anterior
+
+Crie um projeto separado de teste (o instalador exige que o diretório exista):
+
+```bash
+mkdir -p "$HOME/code/sdd-test-v014"
+./install.sh --agent claude-code --project "$HOME/code/sdd-test-v014" --core-only --dry-run
+./install.sh --agent claude-code --project "$HOME/code/sdd-test-v014" --core-only
+```
+
+`--core-only` não instala Matt nem EGM; use instalação padrão se desejar instalá-los e configure plugin manualmente quando exigido. Abra nova sessão no projeto e execute `/sdd-setup`, depois `/sdd-workflow`. Para OpenCode use `--agent opencode`; EGM V2 não é presumido. Não execute sobre o projeto antigo se quiser preservar sua evidência. A migração arquiva somente cópias intactas reconhecidas, preservando alterações locais e plugins.
+
+Manutenção: `VERSION` é a fonte do release; execute `python3 scripts/sync-version.py` ao alterá-la e `python3 scripts/sync-version.py --check` para verificar. `DEPENDENCIES` guarda referências externas separadas. Testes locais da distribuição: `python3 -m unittest discover -s tests -v`.
+
+## Atualização v0.7.14 — consolidação Claude + Codex
+
+Base: variante Codex da v0.7.13. Incorpora os cinco pontos do relatório DEBATE.md: leitura de cabeçalhos legados pelo doctor, registro de autorização Git por feature no tasks.md, limites nativo/projeto do EGM separados, teste de referências internas e comando namespaced para cópias equivalentes. O doctor compara o conteúdo dos diretórios e informa as opções de origem sem mudar a preferência definida no projeto. Versão do módulo legado não é versão do pacote; ausência de declaração continua UNKNOWN.
+
+A política Git permanece desligada por padrão. Quando habilitada, a autorização explícita fica no tasks.md da feature com ID, escopo, data, evidência e eventual revogação. Não autoriza G3, push, publicação de PR ou merge. Em Light sem tasks.md, peça autorização específica por commit.
+
+Migração: os snapshots completos em migration/v0.7.13-codex e migration/v0.7.13-claude permitem arquivar módulos idênticos de ambas as variantes. Não sobrescreva alterações locais nem symlinks. Módulos com arquivos adicionais, inclusive metadados locais, podem gerar conflito conservador; revise manualmente. A v0.7.12 permanece reconhecida integralmente.
+
+Para teste ou migração somente do núcleo, sem downloads de dependências externas:
+
+```bash
+./install.sh --agent claude-code --project "$HOME/code/sdd-test-v014" --core-only --dry-run
+./install.sh --agent claude-code --project "$HOME/code/sdd-test-v014" --core-only
+```
+
+Crie o diretório antes de instalar. Use `--agent opencode` para o outro agente. Para instalar também integrações externas, retire `--core-only` após revisar as opções e autorizar as mudanças; confirme plugins e origem em sessão real.
+
+Verificação offline: `python3 scripts/sync-version.py --check` e `python3 -m unittest discover -s tests -v`. Veja VALIDATION.md: testes de instalação não equivalem a validação das skills em agentes reais.
+
+## Atualização v0.7.15 — Docker obrigatório e estrutura proporcional
+
+Todos os perfis executam runtimes, geradores, dependências, testes, lint e build da aplicação dentro de containers. O host mantém Docker, Compose, Git e ferramentas do agente. Aplicação única na raiz com Compose direto; Full Stack independente ou múltiplos serviços em monorepo com `docker-compose.yml` raiz e `include` dos arquivos locais. Brownfield preserva equivalentes existentes e requer migração aprovada quando necessário. Não se cria frontend fictício, novos serviços ou documentos apenas por convenção. Consulte a referência `skills/sdd-setup/references/ambiente.md` para a política completa.
+
+Migração v0.7.14: snapshots integrais das 11 skills; apenas cópias idênticas são arquivadas/atualizadas. Execute o instalador e depois `sdd-setup` para revisar a política canônica. Não se alteram aplicações, configurações ou plugins automaticamente; uma aplicação existente sem Docker requer demanda de migração aprovada. Sem daemon funcional, planejamento pode continuar, mas execução e G4 dependentes ficam pendentes.

@@ -1,0 +1,19 @@
+# Metadados locais e caches de testes
+.DS_Store
+__MACOSX/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Configuração local e credenciais
+.env
+.env.*
+!.env.example
+/.idea/
+/.vscode/
+/.claude/
+/.opencode/
+
+# Pacotes de distribuição gerados
+/*.zip
