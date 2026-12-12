@@ -1,6 +1,6 @@
 # Atualizador de versões — v0.7.18 (candidata, MEL-023/024)
 
-A distribuição candidata está sincronizada para v0.7.18. Publicação e validação real pendentes. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A pre-release v0.7.18 está publicada e a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
@@ -21,7 +21,7 @@ Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou
 
 ## Validação e pendências
 
-UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. UPD-04: revalidação da candidata sincronizada aprovada (86/86, 100,396 s, commit 57b69c4). TEST-UPD-01 real pendente. Não atualize projetos originais antes do teste em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
+UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. UPD-04: revalidação da candidata sincronizada aprovada (86/86, 100,396 s, commit 57b69c4). TEST-UPD-01: migração real v0.7.17 → v0.7.18 aprovada por projeto Claude Code, 11 skills e 11 backups íntegros, dry-run reproduzido duas vezes sem alterações, Doctor core-only sem erros/avisos, preservação da skill externa e configuração, repetição idempotente e Doctor carregado na sessão. OpenCode, escopo global e carregamento efetivo das demais skills permanecem pendentes. Para outros ambientes, valide primeiro em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
 
 ## Preparação de futuras versões
 
