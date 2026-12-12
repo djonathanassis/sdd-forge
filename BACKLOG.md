@@ -62,3 +62,10 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-047 | Alta | TEST-0719-01B | Inventário de efeitos ativos do scaffold, sem ampliar critérios. | Implementado; validação real pendente |
 | MEL-048 | Média | TEST-0719-01B | Referências de implementação somente na etapa pertinente. | Implementado; medir contexto real |
 | MEL-049 | Média | TEST-0719-01B | Avisos de preparação/origem namespaced não interrompem instalação íntegra; preservar falhas e diagnóstico normal. | Implementado; validação pendente |
+
+| MEL-050 | Crítica | TEST-0719-01C | Journal incremental privado, comandos capturados e histórico sem reconstrução. | Implementado; validação pendente |
+| MEL-051 | Crítica | TEST-0719-01C | Handoff explícito com journal e retorno ao workflow na mesma sessão. | Implementado; validação real pendente |
+| MEL-052 | Crítica | TEST-0719-01C | Decisão G4 ATENDIDO/PENDENTE/BLOQUEADO; fechamento separado do check. | Implementado; validação real pendente |
+| MEL-053 | Alta | TEST-0719-01C | Captura de argv, cwd, exit e log; passos separados e falhas não mascaradas. | Implementado; validação pendente |
+| MEL-054 | Alta | TEST-0719-01C | Pareceres Standards/Spec e reinvocação code-review no delta material. | Implementado; validação real pendente |
+| MEL-055 | Alta | TEST-0719-01C | Referências antes da etapa correspondente, journal antes do scaffold. | Implementado; validação real pendente |
