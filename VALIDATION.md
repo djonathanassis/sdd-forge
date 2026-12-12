@@ -22,7 +22,7 @@ Integração: instalador Bash real em diretório temporário, candidato sintetiz
 
 ## UPD-04 — preparação da candidata
 
-VERSION, metadados do doctor, README e marcadores das 11 skills sincronizados para v0.7.18. Snapshot v0.7.17: árvore Git 76701f2565771b127f1489489e9165a64e58040e (50 arquivos). Conteúdo metodológico preservado. Os 86 resultados anteriores não são atribuídos ao commit sincronizado; reexecução pendente.
+VERSION, metadados do doctor, README e marcadores das 11 skills sincronizados para v0.7.18. Snapshot v0.7.17: árvore Git 76701f2565771b127f1489489e9165a64e58040e (50 arquivos). Conteúdo metodológico preservado. Os 86 resultados anteriores não são atribuídos ao commit sincronizado. A reexecução final reportada está registrada abaixo.
 
 ```bash
 python3 scripts/sync-version.py --check
@@ -32,7 +32,16 @@ bash -n scripts/migrations.sh
 python3 -m unittest discover -s tests -v
 ```
 
-Antes de publicar, registrar a revalidação e obter autorização para merge/tag/release. Depois da publicação como pre-release, TEST-UPD-01 em cópia isolada: baseline v0.7.17, consulta, dry-run, atualização, backups, preservação de integrações/configuração, doctor, reinício, versão carregada e repetição idempotente. Não extrapolar testes offline para agentes reais.
+### Resultado final — aprovado offline
+
+- Commit testado: `57b69c416ae624fabe1b85294101bb99bc55a743`.
+- Branch: `feature/generalize-migrations`; `git status --short` sem saída antes da suíte.
+- VERSION: `0.7.18`; `python3 scripts/sync-version.py --check`: consistente.
+- Comando: `python3 -m unittest discover -s tests -v`.
+- Resultado: `Ran 86 tests in 100.396s` — `OK`. Zero falhas reportadas. O conflito de sdd-spec é esperado no teste de preservação.
+- Evidência: log fornecido pelo autor, não reexecução independente. Três execuções completas de 86 casos aprovadas; não representam 258 casos distintos.
+
+A atualização documental posterior não altera código, snapshots, testes ou skills. O SHA testado é o acima. Depois da publicação como pre-release, TEST-UPD-01 em cópia isolada: baseline v0.7.17, consulta, dry-run, atualização, backups, preservação de integrações/configuração, doctor, reinício, versão carregada e repetição idempotente. Não extrapolar testes offline para agentes reais.
 
 ---
 

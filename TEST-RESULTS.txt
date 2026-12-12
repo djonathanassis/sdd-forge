@@ -15,7 +15,20 @@ Autonomy 12; Update 16; Migration Discovery 8; Migration Integration 3.
 86 casos distintos por execução, sem falhas reportadas.
 CONFLITO de sdd-spec: saída esperada de test_modified_module_blocks_updater (ok).
 Fixtures, CLIs simulados, instalação isolada. Atualização real via GitHub
-e revalidação após sincronização final pendentes.
+permanece pendente; revalidação final reportada abaixo.
+
+=== UPD-04 — validação final ===
+Commit: 57b69c416ae624fabe1b85294101bb99bc55a743
+Branch: feature/generalize-migrations
+Working tree: git status --short sem saída antes da suíte
+VERSION: 0.7.18
+python3 scripts/sync-version.py --check
+Marcadores, README e metadados do doctor consistentes.
+python3 -m unittest discover -s tests -v
+Ran 86 tests in 100.396s
+OK
+86/86 aprovados; zero falhas reportadas.
+TEST-UPD-01 real pendente.
 
 === Histórico v0.7.17 ===
 v0.7.17 — testes offline: 59 casos aprovados em execuções separadas.

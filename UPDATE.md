@@ -21,7 +21,7 @@ Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou
 
 ## Validação e pendências
 
-UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. Revalidação da candidata e TEST-UPD-01 real pendentes. Não atualize projetos originais antes do teste em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
+UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. UPD-04: revalidação da candidata sincronizada aprovada (86/86, 100,396 s, commit 57b69c4). TEST-UPD-01 real pendente. Não atualize projetos originais antes do teste em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
 
 ## Preparação de futuras versões
 
