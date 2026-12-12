@@ -27,7 +27,7 @@ Leia `templates/spec.md` e somente a referência do modo aplicável. Se já exis
 
 ## Design e verificação
 
-Leia `references/contratos-e-testes.md` para definir/revisar o delta técnico, contratos, Docker quando afetado, seams, rastreabilidade e conferência do arquivo. Aplique somente os itens pertinentes ao perfil e interfaces reais; preserve G1, cobertura e aprovações. Não crie documento adicional por checklist. Quando útil, use Mermaid dentro da spec para fluxos, sequência ou estados, sem duplicar requisitos.
+Docker é obrigatório em todos os perfis: execute sondagens de runtime da aplicação somente em containers autorizados, nunca no host. Leia `references/contratos-e-testes.md` para definir/revisar o delta técnico, contratos, ambiente quando afetado, seams, rastreabilidade e conferência do arquivo. Aplique somente os itens pertinentes ao perfil e interfaces reais; preserve G1, cobertura e aprovações. Não crie documento adicional por checklist. Quando útil, use Mermaid dentro da spec para fluxos, sequência ou estados, sem duplicar requisitos.
 
 ## Saída e gates
 
