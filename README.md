@@ -6,7 +6,7 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode (validação real no OpenCode ainda pendente).
 
-**Compatibilidade:** v0.7.18 é uma candidata de manutenção da distribuição. As 11 skills, os três perfis, gates, dependências externas e identificadores internos permanecem funcionalmente inalterados.
+**Compatibilidade:** v0.7.19 é uma candidata em desenvolvimento; preserva 11 skills, três perfis, G0–G4 e identificadores. A integração Untangle Codebase é preferencial quando compatível, com fallback nativo. Validação em agentes e migração real pendentes. A última release publicada é v0.7.18.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -69,7 +69,7 @@ Para atualizar, extraia o pacote e execute `./install.sh --agent claude-code --p
 
 ## Histórico de versões
 
-As seções abaixo descrevem lançamentos anteriores; as instruções atuais estão no início e na seção v0.7.18; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
+As seções abaixo descrevem lançamentos anteriores; as instruções da última release publicada estão na seção v0.7.18; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
 
 ## Migração v0.6 → v0.7
 

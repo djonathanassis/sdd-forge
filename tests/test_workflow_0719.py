@@ -25,6 +25,24 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertIn('prepare o plano da próxima tarefa elegível', core)
         self.assertIn('não a implemente antes de G3', core)
 
+    def test_module_references_and_canonical_review(self):
+        for skill, names in (
+            ('sdd-spec', ('contratos-e-testes.md',)),
+            ('sdd-implement', ('scaffolds.md', 'revisao.md')),
+            ('sdd-setup', ('integracoes.md',)),
+        ):
+            root = SKILLS / skill
+            core = (root / 'SKILL.md').read_text()
+            for name in names:
+                self.assertIn('references/' + name, core)
+                self.assertTrue((root / 'references' / name).is_file())
+            self.assertLess((root / 'SKILL.md').stat().st_size,
+                            (ROOT / 'migration/v0.7.18' / skill / 'SKILL.md').stat().st_size)
+        setup = (SKILLS / 'sdd-setup/references/integracoes.md').read_text()
+        self.assertIn('diretório temporário exclusivo', setup)
+        self.assertIn('único review.md', setup)
+        self.assertNotIn('docs/features/<feature>/review/', setup)
+
 class Migration0718(unittest.TestCase):
     setUp = baseline.Distribution.setUp
     run_cmd = baseline.Distribution.run_cmd

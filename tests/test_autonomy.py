@@ -26,7 +26,8 @@ class AutonomyPolicy(unittest.TestCase):
         self.check('sdd-setup/references/ambiente.md','--no-deps se precisar de banco')
         self.check('sdd-implement/SKILL.md','`--no-deps` somente se independentes')
     def test_scaffold_and_correction(self):
-        self.check('sdd-implement/SKILL.md','rotas e endpoints registrados (inclusive implícitos)','não importe instruções conflitantes','comando com exit 0 não prova alteração')
+        self.check('sdd-implement/references/scaffolds.md','rotas e endpoints registrados (inclusive implícitos)','não importe instruções conflitantes')
+        self.check('sdd-implement/references/revisao.md','comando com exit 0 não prova alteração')
     def test_sources_and_language(self):
         self.check('sdd-workflow/SKILL.md','Context7 se disponível','código-fonte instalado','Português por padrão','não alegue ter consultado fonte inacessível')
     def test_backlog(self):

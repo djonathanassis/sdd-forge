@@ -84,3 +84,5 @@ Ver VALIDATION.md. A versão não foi exercitada em sessões reais de Claude Cod
 - Brownfield: análise obrigatória com Untangle Codebase preferencial quando compatível, fallback mínimo sem escrita.
 - Revisão: política de automação suportada, registro único, temporários e verificação focalizada sem reduzir os gates.
 - Migração: snapshot íntegro da v0.7.18. Validação offline e em agentes reais ainda pendente.
+
+- Segunda etapa: instruções de design/contratos, scaffolds/revisão de código e integrações do setup carregadas por necessidade. Contratos de regressão apontam para os novos donos; setup não recomenda mais pasta permanente de relatórios EGM. Testes offline adicionados, execução pendente.
