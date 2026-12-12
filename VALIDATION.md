@@ -41,7 +41,28 @@ python3 -m unittest discover -s tests -v
 - Resultado: `Ran 86 tests in 100.396s` — `OK`. Zero falhas reportadas. O conflito de sdd-spec é esperado no teste de preservação.
 - Evidência: log fornecido pelo autor, não reexecução independente. Três execuções completas de 86 casos aprovadas; não representam 258 casos distintos.
 
-A atualização documental posterior não altera código, snapshots, testes ou skills. O SHA testado é o acima. Depois da publicação como pre-release, TEST-UPD-01 em cópia isolada: baseline v0.7.17, consulta, dry-run, atualização, backups, preservação de integrações/configuração, doctor, reinício, versão carregada e repetição idempotente. Não extrapolar testes offline para agentes reais.
+A atualização documental posterior não altera código, snapshots, testes ou skills. O SHA testado é o acima. A pre-release foi publicada e o resultado de TEST-UPD-01 está na seção seguinte. Não extrapolar testes offline para agentes reais.
+
+## TEST-UPD-01 — atualização real aprovada no escopo de projeto Claude Code
+
+Evidências reportadas pelo autor, não execução independente. Release v0.7.18 publicada como pre-release, tag apontando para `d0f5766be77fa89ff6df64fccfece135fa4e57f1`. Ambiente macOS/OrbStack 29.8.2; Git 2.48.1, Claude Code 2.1.345 na migração e 2.1.346 na repetição, Compose 5.5.0, plugins Matt 1.3.1 e EGM 0.1.1 inventariados. Instalação por projeto isolado com --core-only.
+
+| Critério | Evidência reportada | Resultado |
+| --- | --- | --- |
+| Seleção e download reais | v0.7.17 detectada; pre-release v0.7.18 selecionada; SHA da release resolvido | Aprovado |
+| Dry-run | Duas reproduções controladas a partir da cópia da baseline v0.7.17, 11 MIGRÁVEL, código 0 em ambas; 3,5 s e 3,4 s no prompt | Aprovado |
+| Preservação no dry-run | diff -qr da árvore .claude e diff do CLAUDE.md contra a baseline: 0 após as duas simulações | Aprovado |
+| Migração real | 11 MIGRÁVEL, 11 módulos arquivados, instalação concluída com código 0 | Aprovado |
+| Integridade da instalação | Comparação recursiva das 11 skills contra checkout da tag v0.7.18: 11 OK | Aprovado |
+| Integridade dos backups | 11 diretórios de backup comparados recursivamente contra a distribuição v0.7.17: 11 OK | Aprovado |
+| Preservação | Skill externa de teste e CLAUDE.md comparados com baseline: diff retorna 0 | Aprovado |
+| Doctor durante atualização | 0 erros, 0 avisos, código 0, com Matt/EGM opcionais no core-only | Aprovado |
+| Idempotência | Segunda execução documentada: 11 IGUAL, 11 Já instalado, código 0; diff -qr da árvore .claude contra after-first: 0; 6,7 s no prompt | Aprovado |
+| Sessão real | Doctor v0.7.18 carregado da instalação local; 11 skills listadas na sessão, sem colisões identificadas | Aprovado representativamente |
+
+Limites: a evidência do dry-run é uma reprodução controlada posterior, não o log original. A consulta de release foi comprovada pelo atualizador; não foi apresentado log separado do comando --check. O carregamento efetivo do conteúdo das outras dez skills permanece NÃO VERIFICADO e será conferido durante uso comportamental autorizado (TEST-06 a TEST-09), sem invocá-las apenas para provar versão. O Doctor completo da sessão reportou 0 erros e 3 avisos/código 2, relacionados a configuração Matt, revisão EGM ainda não exercitada e ausência de commit base conforme relato; não demonstram falha da migração. O diagnóstico core-only da atualização e repetição retornou 0 erros/0 avisos. A presença dos plugins não prova execução/isolamento nem integridade byte a byte dos plugins globais. Escopo global e OpenCode reais, atualização com conflitos reais, gates e comportamento dos agentes continuam fora da aprovação; conflitos foram cobertos offline. Sem rollback transacional.
+
+Decisão: TEST-UPD-01 aprovado no escopo acima, sem necessidade de alterar a versão, código, skills ou tag publicada. Próximo: TEST-06 — Encurtador Greenfield Standard. Preserve os projetos de teste e evidências; não extrapole a aprovação para ambientes não exercitados.
 
 ---
 

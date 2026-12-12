@@ -28,7 +28,23 @@ python3 -m unittest discover -s tests -v
 Ran 86 tests in 100.396s
 OK
 86/86 aprovados; zero falhas reportadas.
-TEST-UPD-01 real pendente.
+TEST-UPD-01 real: evidência reportada abaixo.
+
+=== TEST-UPD-01 — Claude Code por projeto ===
+Release v0.7.18 (pre-release): d0f5766be77fa89ff6df64fccfece135fa4e57f1
+Baseline v0.7.17; 11 módulos migráveis e arquivados; instalador código 0.
+Comparação da instalação com tag v0.7.18: 11/11 OK.
+Comparação dos backups com distribuição v0.7.17: 11/11 OK.
+Skill externa e CLAUDE.md contra baseline: diff 0, diff 0.
+Doctor core-only: 0 erros, 0 avisos; Doctor contextual: 0 erros, 3 avisos.
+Sessão real: sdd-doctor v0.7.18 local; outras 10 skills listadas, conteúdo carregado não verificado.
+Repetição: 11 IGUAL, 11 Já instalado, código 0, diff -qr .claude 0; 6,7 s reportados.
+Dry-run reproduzido em cópia isolada da baseline: duas execuções,
+11 MIGRÁVEL em cada; código 0 em ambas (3,5 s e 3,4 s reportados).
+Após ambas: diff -qr .claude 0; diff CLAUDE.md 0.
+Resultado: APROVADO no escopo de projeto Claude Code, com limites em VALIDATION.md.
+Log original do dry-run e --check separado não apresentados; simulação reproduzida.
+OpenCode e escopo global reais pendentes. Evidência resumida sem caminhos pessoais.
 
 === Histórico v0.7.17 ===
 v0.7.17 — testes offline: 59 casos aprovados em execuções separadas.

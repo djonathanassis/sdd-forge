@@ -35,7 +35,7 @@ gh auth status
 
 Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
 
-UPD-03: 86/86 testes offline aprovados em duas execuções reportadas pelo autor antes da sincronização final. UPD-04: candidata sincronizada revalidada com 86/86 testes (100,396 s, commit 57b69c4). TEST-UPD-01 real permanece pendente; não atualize projetos originais antes do teste isolado.
+UPD-03: 86/86 testes offline aprovados em duas execuções reportadas pelo autor antes da sincronização final. UPD-04: candidata sincronizada revalidada com 86/86 testes (100,396 s, commit 57b69c4). TEST-UPD-01 real aprovado no escopo de projeto Claude Code: 11 skills e 11 backups íntegros, dry-run reproduzido sem alterações, configuração e skill externa preservadas, Doctor core-only sem erros/avisos, idempotência e carregamento representativo do Doctor. OpenCode, escopo global e carregamento individual das demais skills permanecem pendentes. Valide outros ambientes primeiro em cópia isolada.
 
 ## EGM
 

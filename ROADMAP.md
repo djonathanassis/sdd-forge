@@ -10,7 +10,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.15 | Docker obrigatório e estrutura proporcional | Exercitado na v0.7.16 |
 | v0.7.16 | Confiabilidade | TEST-03/04 reportados, limitações registradas |
 | v0.7.17 | Autonomia, autorização e reprodutibilidade | Publicada; TEST-05 reportado como aprovado com ressalvas |
-| v0.7.18 (candidata) | Atualizador de versões e migração segura | UPD-03 e UPD-04 aprovados offline (86/86 em três execuções); publicação e TEST-UPD-01 pendentes |
+| v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (proposta) | Ajustes comprovados e avaliação de arquitetura/domínio | Escopo condicionado a TEST-06/07 e revisão de MEL-025–028 |
 | v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
@@ -27,7 +27,7 @@ A numeração futura é proposta, não autorização de release. Não altere `VE
 | TEST-03 | Docker modular Brownfield Standard | Reportado v0.7.16; commit df54f24 |
 | TEST-04 | API Laravel Greenfield Light | Reportado v0.7.16; commit 1f06191 (autorização ambígua, MEL-021) |
 | TEST-05 | Evolução API Brownfield Light com prompt curto | Reportado v0.7.17; F003, commit local 72512d5; backend 6/6, frontend 6/6, build e lint OK; autorização Git explícita; ressalvas MEL-025–028 |
-| TEST-06 | Encurtador Greenfield Standard, HLD, roadmap, paralelismo | Pendente após TEST-UPD-01 |
+| TEST-06 | Encurtador Greenfield Standard, HLD, roadmap, paralelismo | Próximo teste; TEST-UPD-01 concluído no escopo validado |
 | TEST-07 | PIX simulado Greenfield Strict, domínio, ADR, LLD, G2 | Pendente |
 | TEST-08 | Evolução PIX Brownfield Strict | Pendente |
 | TEST-09 | OpenCode, retomada, alternativas G2 | Pendente |
@@ -41,8 +41,8 @@ TEST-05 usa evidências reportadas pelo agente, não reexecução independente. 
 | UPD-01 | MEL-023: atualizador de releases | Seleção de tag/estável/pre-release, autenticação gh, inventário, dry-run, bloqueio de conflitos e downgrade, validação do pacote, delegação ao instalador e doctor |
 | UPD-02 | MEL-024: migração e snapshots | Reconhecer snapshots intactos, preservar alterações e symlinks, arquivar versões anteriores fora de skills, manter compatibilidade com migrações antigas |
 | UPD-03 | Testes de distribuição | Aprovado: 86/86 em duas execuções antes da sincronização final (114,969 s e 117,137 s); ver VALIDATION.md |
-| UPD-04 | Release candidata v0.7.18 | Candidata sincronizada e validada: 86/86, 100,396 s, commit 57b69c4; merge, tag e publicação somente com autorização explícita |
-| TEST-UPD-01 | Atualização real v0.7.17 → v0.7.18 | Cópia isolada de projeto Claude Code; dry-run, atualização, doctor, recarga da sessão, verificação da versão efetivamente carregada e repetição idempotente; confirmar backups e skills externas preservadas |
+| UPD-04 | Release candidata v0.7.18 | Concluído: 86/86, 100,396 s, commit 57b69c4; PR #2 integrado; tag e pre-release v0.7.18 publicadas no commit d0f5766 |
+| TEST-UPD-01 | Atualização real v0.7.17 → v0.7.18 | Aprovado no escopo Claude Code por projeto: duas simulações sem alterações, migração real, 11/11 módulos e backups íntegros, preservação da configuração e skill externa, doctor sem erros/avisos no core-only, recarga representativa do doctor e idempotência; ver limites em VALIDATION.md |
 
 TEST-UPD-01 não substitui os testes de comportamento. Repetir em OpenCode e escopo global quando houver ambiente isolado disponível. Se houver falha, registrar o delta e corrigir antes de avançar a validação sobre a versão afetada.
 
