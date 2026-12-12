@@ -69,3 +69,11 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-053 | Alta | TEST-0719-01C | Captura de argv, cwd, exit e log; passos separados e falhas não mascaradas. | Implementado; validação pendente |
 | MEL-054 | Alta | TEST-0719-01C | Pareceres Standards/Spec e reinvocação code-review no delta material. | Implementado; validação real pendente |
 | MEL-055 | Alta | TEST-0719-01C | Referências antes da etapa correspondente, journal antes do scaffold. | Implementado; validação real pendente |
+| MEL-056 | Crítica | TEST-0719-01D | Fingerprint do worktree no início/fim da revisão, comandos finais e fechamento; detectar delta não declarado. | Implementado; validação pendente |
+| MEL-057 | Alta | TEST-0719-01D | Evento regression separado de Green inicial; preparação capturada em prepare. | Implementado; validação pendente |
+| MEL-058 | Alta | TEST-0719-01D | Review-start antes de cada invocação; reinvocação real e alvo estável após correções. | Implementado; validação pendente |
+| MEL-059 | Alta | TEST-0719-01D | Captura de preparação, horários e trilha privada de rejeições. | Implementado; validação pendente |
+| MEL-060 | Alta | TEST-0719-01D | Contexto focalizado por perfil nos dois eixos, consulta adicional sob demanda. | Implementado; validação pendente |
+| MEL-061 | Alta | TEST-0719-01D | Conferência semântica do relatório com rotas, testes, revisão e limitações reais. | Implementado; validação pendente |
+| MEL-062 | Média | TEST-0719-01D | Setup agrupado, baseline mínimo, G0–G4 e gravação segura por conteúdo aprovado. | Implementado; validação pendente |
+| MEL-063 | Média | TEST-0719-01D | Horários e métricas observadas, sem estimar tokens ausentes. | Implementado; validação pendente |

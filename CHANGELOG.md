@@ -99,4 +99,5 @@ Ver VALIDATION.md. A versão não foi exercitada em sessões reais de Claude Cod
 
 - MEL-043–049: sequência TDD antes de comportamento, revisão do delta material, bootstrap limpo final, handoff G4 com verificador de evidências declaradas, inventário de scaffold e referências sob demanda. Instalação distingue avisos de preparação/origem namespaced de falhas reais, mantendo diagnóstico normal. Sem novos gates/skills/artefatos permanentes. Testes e execução real pendentes.
 
+- MEL-056–063: fingerprint conservador do worktree Git no início/fim da revisão e verificação, regressão e preparação separadas, timestamps/rejeições privadas, contexto de revisão focalizado, conferência semântica do relato e setup agrupado com escrita segura. Não prova invocação/independência, arquivos ignorados ou cópia isolada. Testes e sessão real pendentes.
 - MEL-050–055: journal temporário incremental com captura de comandos e logs privados, handoff e decisão explícita G4 pelo workflow, revisão focalizada conforme skill e referências antes das etapas. Modo stdin legado apenas diagnóstico. Não intercepta ferramentas nem certifica autenticidade; validação offline e real pendentes.

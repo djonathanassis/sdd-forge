@@ -41,4 +41,4 @@ EGM artifact directory: docs
 
 ### Execução
 
-Use `sdd-workflow` como orquestrador; <use perfil fixo confirmado ou selecione por risco conforme política acima> e respeite G1–G4 aplicáveis. No Strict, não implemente sem aprovação explícita da revisão atual do plano (G3). Use `sdd-implement` para executar tarefa autorizada; só conclua após G4 e a condição de entrega. Não use Spec Kit. Preserve instruções, trabalho e decisões existentes.
+Use `sdd-workflow` como orquestrador; <use perfil fixo confirmado ou selecione por risco conforme política acima> e respeite G0–G4 aplicáveis: G0 classifica risco e contexto; G1 confirma requisitos e critérios; G2 revisão de design quando exigida (Strict obrigatório); G3 plano proporcional (Light curto, Strict aprovação explícita); G4 evidências, revisão final e condição de entrega. No Strict, não implemente sem aprovação explícita da revisão atual do plano (G3). Use `sdd-implement` para executar tarefa autorizada; só conclua após G4 e a condição de entrega. Não use Spec Kit. Preserve instruções, trabalho e decisões existentes.
