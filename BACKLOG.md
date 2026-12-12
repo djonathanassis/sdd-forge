@@ -77,3 +77,13 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-061 | Alta | TEST-0719-01D | Conferência semântica do relatório com rotas, testes, revisão e limitações reais. | Implementado; validação pendente |
 | MEL-062 | Média | TEST-0719-01D | Setup agrupado, baseline mínimo, G0–G4 e gravação segura por conteúdo aprovado. | Implementado; validação pendente |
 | MEL-063 | Média | TEST-0719-01D | Horários e métricas observadas, sem estimar tokens ausentes. | Implementado; validação pendente |
+| MEL-064 | Crítica | TEST-0719-01E | test-write distinto de mudança de comportamento. | Implementado; validação pendente |
+| MEL-065 | Crítica | TEST-0719-01E | Red/Green com múltiplos CA comprovados por uma execução. | Implementado; validação pendente |
+| MEL-066 | Crítica | TEST-0719-01E | Validação de prefixo antes de aceitar evento/comando tipado. | Implementado; validação pendente |
+| MEL-067 | Alta | TEST-0719-01E | Subcomandos tipados com associação automática, falhas preservadas e retry por finalidade. | Implementado; validação pendente |
+| MEL-068 | Alta | TEST-0719-01E | argv literal e exemplos Bash/Zsh sem expansão de comando por variável. | Implementado; validação pendente |
+| MEL-069 | Alta | TEST-0719-01E | Não importar scripts executáveis incompatíveis do scaffold. | Implementado; validação pendente |
+| MEL-070 | Alta | TEST-0719-01E | Preflight determinístico proporcional antes da revisão. | Implementado; validação pendente |
+| MEL-071 | Alta | TEST-0719-01E | Reinvocação real e contrato instalado de code-review em cada rodada. | Implementado; validação pendente |
+| MEL-072 | Alta | TEST-0719-01E | Decisões pendentes persistidas e close-manual explícito, separado de check consistente. | Implementado; validação pendente |
+| MEL-073 | Alta | TEST-0719-01E | Contexto sem ancoragem em conclusões do implementador. | Implementado; validação pendente |

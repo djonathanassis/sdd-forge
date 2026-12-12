@@ -25,7 +25,7 @@ Antes de usar scaffolds, geradores ou ferramentas que possam criar instruções 
 
 ## 2. Construir
 
-**Ordem obrigatória:** apresente o plano e critérios antes de qualquer escrita; leia `references/evidencias.md` e inicie o journal temporário antes do scaffold ou código; bootstrap autorizado pode preparar o ambiente, mas não implementar comportamento de produto. Antes da primeira alteração de comportamento, confirme seams conforme tdd, invoque efetivamente tdd para critérios automatizáveis e obtenha Red natural do primeiro critério novo. Em cada fatia, teste antes do código; se já existe comportamento, registre regressão verde. Sem Red esperado, investigue antes de prosseguir; não fabrique falha nem aceite teste escrito depois como TDD. Alternativa manual exige autorização prévia e preserva a ordem. Registre cada evento imediatamente; capture preparação inicial, Red/Green e regressão pelo journal, nunca exit declarado. Não reutilize Green para regressão.
+**Ordem obrigatória:** apresente o plano e critérios antes de qualquer escrita; leia `references/evidencias.md` e inicie o journal temporário antes do scaffold ou código; bootstrap autorizado pode preparar o ambiente, mas não implementar comportamento de produto. Antes da primeira alteração de comportamento, confirme seams conforme tdd, invoque efetivamente tdd para critérios automatizáveis e obtenha Red natural do primeiro critério novo. Em cada fatia, teste antes do código; se já existe comportamento, registre regressão verde. Sem Red esperado, investigue antes de prosseguir; não fabrique falha nem aceite teste escrito depois como TDD. Alternativa manual exige autorização prévia e preserva a ordem. Use subcomandos tipados do journal para preparação, Red/Green e regressão; test-write é distinto de change. Um comando pode cobrir vários CA comprovados. Registre cada fato imediatamente, nunca exit declarado. Não reutilize Green para regressão.
 
 Aplique Ponytail quando presente e compatível: escolha a menor solução que satisfaça critérios e contratos, reutilize código e evite dependências/abstrações especulativas. Não use simplificação para omitir TDD aplicável, revisão de código, verificações, evidências ou autorizações. Não trate um hook como execução de skill.
 
@@ -35,7 +35,7 @@ Aplique Ponytail quando presente e compatível: escolha a menor solução que sa
 
 ## 3. Revisar
 
-Só agora leia `references/revisao.md` (não carregue junto com scaffolds ou verificação no início) antes de code-review: baseline, diff isolado, escopo, dois eixos independentes quando exigidos, tratamento dos achados e verificação do delta. Sincronize documentos do alvo antes da rodada final. Registre review-start antes de cada invocação; qualquer delta coberto invalida o alvo. Use contexto proporcional e reinvoque a skill após correções; não simule revisão.
+Só agora leia `references/revisao.md` (não carregue junto com scaffolds ou verificação no início) antes de code-review: baseline, diff isolado, escopo, dois eixos independentes quando exigidos, tratamento dos achados e verificação do delta. Execute verificações determinísticas aplicáveis (formatação, configuração, testes, inventário de rotas/scripts) antes da revisão; capture preflight, sem criar ferramentas ou exigências desnecessárias. Sincronize documentos do alvo antes da rodada final. Registre review-start antes de cada invocação; qualquer delta coberto invalida o alvo. Use contexto proporcional e reinvoque a skill após correções; não simule revisão.
 
 ## 4. Conferir, sincronizar e verificar
 

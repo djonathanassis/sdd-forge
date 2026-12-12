@@ -229,3 +229,120 @@ class Journal(unittest.TestCase):
         self.event("change", ids=["CA1"], material=True, environment=False)
         self.event("review-start", expected=2)
 
+
+    def step(self, kind, code=0, ca=None, ref="fixture step", expected=None):
+        args = ["--ref", ref]
+        if ca is not None:
+            args += ["--ca", ca]
+        return self.call(kind, *args, "--", sys.executable, "-c",
+                         f"print('fixture output'); raise SystemExit({code})",
+                         expected=code if expected is None else expected)
+
+    def test_invalid_change_rejected_immediately(self):
+        self.event("tdd")
+        before = self.path.read_bytes()
+        self.event("change", ids=["CA1"], material=True, environment=False, expected=2)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.event("test-write", ids=["CA1"])
+        self.step("red", 1, "CA1")
+        self.event("change", ids=["CA1"], material=True, environment=False)
+        self.step("green", ca="CA1")
+
+    def test_shared_red_green_and_typed_closure(self):
+        self.path.unlink()
+        self.call("init", data={"criteria": [{"id": cid, "kind": "new"} for cid in ("CA1", "CA3")],
+                                "ref": "plan"})
+        self.event("read", name="scaffolds")
+        self.step("prepare", ref="scaffold generation")
+        self.step("prepare", ref="import and install")
+        self.event("scaffold", environment=True)
+        self.event("tdd")
+        self.event("test-write", ids=["CA1", "CA3"])
+        self.step("red", 1, "CA1,CA3")
+        self.event("change", ids=["CA1", "CA3"], material=True, environment=False)
+        self.step("green", ca="CA1,CA3")
+        self.step("preflight")
+        self.event("read", name="revisao")
+        self.event("review-start")
+        self.review_result()
+        self.event("read", name="verificacao")
+        self.step("bootstrap", ref="clean install")
+        self.step("bootstrap", ref="clean HTTP")
+        self.step("verify")
+        self.event("handoff")
+        self.call("close", "ATENDIDO", "workflow checked")
+        rows = [json.loads(line) for line in self.path.read_text().splitlines()]
+        for kind in ("red", "green"):
+            entries = [r for r in rows if r.get("event", {}).get("kind") == kind]
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["event"]["ids"], ["CA1", "CA3"])
+
+    def test_typed_invalid_transition_does_not_execute(self):
+        self.event("tdd")
+        before = self.path.read_bytes()
+        self.step("green", ca="CA1", expected=2)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertFalse((self.path.parent / "command-0001.log").exists())
+
+    def test_typed_failure_preserves_previous_preparation(self):
+        self.event("read", name="scaffolds")
+        self.step("prepare", ref="generation")
+        self.step("prepare", 7, ref="install")
+        self.step("prepare", ref="install")
+        self.event("scaffold", environment=True)
+        rows = [json.loads(line) for line in self.path.read_text().splitlines()]
+        self.assertEqual([r["exit"] for r in rows if r["type"] == "result"], [0, 7, 0])
+        self.assertEqual(len([r for r in rows if r.get("event", {}).get("kind") == "prepare"]), 2)
+
+    def test_failed_final_step_blocks_handoff_until_retry(self):
+        self.through_review()
+        self.event("read", name="verificacao")
+        self.step("bootstrap")
+        self.step("verify", ref="tests")
+        self.step("verify", 1, ref="lint")
+        self.event("handoff", expected=2)
+        self.step("verify", ref="lint")
+        self.event("handoff")
+        self.call("close", "ATENDIDO", "workflow checked")
+
+    def test_test_edit_invalidates_red(self):
+        self.event("tdd")
+        self.event("test-write", ids=["CA1"])
+        self.step("red", 1, "CA1")
+        self.event("test-write", ids=["CA1"])
+        self.event("change", ids=["CA1"], material=True, environment=False, expected=2)
+        self.step("red", 1, "CA1")
+        self.event("change", ids=["CA1"], material=True, environment=False)
+
+    def test_manual_close_is_not_automatic_consistency(self):
+        self.call("close", "PENDENTE", "missing evidence", expected=1)
+        self.call("close-manual", "--authorization", "explicit user reference",
+                  "--ref", "workflow evidence and limitations")
+        self.assertIn("G4 MANUAL", self.call("check", expected=1))
+        self.event("tdd", expected=2)
+
+    def test_typed_red_launch_failure_requires_retry(self):
+        self.event("tdd")
+        self.call("red", "--ref", "expected missing route", "--ca", "CA1", "--",
+                  str(self.path.parent / "missing-executable"), expected=127)
+        self.event("change", ids=["CA1"], material=True, environment=False, expected=2)
+        self.step("red", 1, "CA1", ref="expected missing route")
+        self.event("change", ids=["CA1"], material=True, environment=False)
+
+    def test_reject_red_for_wrong_failure_reason(self):
+        self.event("tdd")
+        self.step("red", 1, "CA1")
+        self.event("red-reject", ids=["CA1"])
+        self.event("change", ids=["CA1"], material=True, environment=False, expected=2)
+        self.step("red", 1, "CA1")
+        self.event("change", ids=["CA1"], material=True, environment=False)
+
+    def test_verify_before_required_bootstrap_rejected_immediately(self):
+        self.through_review()
+        self.event("read", name="verificacao")
+        before = self.path.read_bytes()
+        self.step("verify", expected=2)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.step("bootstrap")
+        self.step("verify")
+        self.event("handoff")

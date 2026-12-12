@@ -9,9 +9,10 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 
-def check(record):
+def check(record, final=True):
     if not isinstance(record, dict):
         raise ValueError("registro deve ser objeto")
     criteria, events = record["criteria"], record["events"]
@@ -33,7 +34,7 @@ def check(record):
     last_change = last_material = last_env = -1
     reds, greens, changed, ever_green = {}, {}, set(), set()
     allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
-               "green", "regression", "prepare", "manual", "review", "review-manual", "bootstrap", "verify", "handoff"}
+               "green", "regression", "prepare", "test-write", "red-reject", "preflight", "manual", "review", "review-manual", "bootstrap", "verify", "handoff"}
     for n, e in enumerate(events):
         k = e["kind"]
         if k not in allowed or not nonempty(e.get("ref")):
@@ -80,6 +81,25 @@ def check(record):
         if k == "prepare":
             require(not changed and not greens and review < 0 and type(e.get("exit")) is int and e["exit"] == 0,
                     "preparação inicial fora de ordem ou sem sucesso")
+        if k == "red-reject":
+            ids = e["ids"]
+            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
+                raise ValueError("red-reject exige critérios conhecidos")
+            for cid in ids:
+                require(cid in reds and cid not in changed, f"{cid}: rejeite Red antes de implementar")
+                reds.pop(cid, None)
+        if k == "test-write":
+            ids = e["ids"]
+            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds or kinds[cid] == "manual" for cid in ids):
+                raise ValueError("test-write exige critérios automatizáveis")
+            require(tdd >= 0, "escrita de teste antes de TDD")
+            last_change = last_material = n
+            for cid in ids:
+                greens.pop(cid, None)
+                if cid not in changed:
+                    reds.pop(cid, None)
+        if k == "preflight":
+            require(type(e.get("exit")) is int and e["exit"] == 0, "preflight sem sucesso")
         if k in ("scaffold", "change"):
             if type(e.get("environment")) is not bool:
                 raise ValueError("environment deve ser booleano")
@@ -119,6 +139,10 @@ def check(record):
                 verify = n
         if k == "handoff":
             require(n == len(events) - 1, "handoff deve ser último")
+    if not final:
+        return errors
+    require(not record.get("failed_steps"), "tentativa tipada sem repetição bem-sucedida")
+    require(not record.get("manual_close"), "encerramento manual registrado; não é G4 automático")
     for cid in kinds:
         require(cid in greens, f"{cid}: evidência final ausente")
     require(review >= 0 and review > last_material, "revisão do delta final pendente")
@@ -144,7 +168,7 @@ def legacy_main():
 
 # Journal mode: single writer, private temporary directory, no agent-specific hooks.
 # The legacy stdin mode remains a diagnostic, never a G4 handoff.
-COMMAND_EVENTS = {"red", "green", "regression", "prepare", "bootstrap", "verify"}
+COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "bootstrap", "verify"}
 TARGET_EVENTS = {"review-start", "review", "review-manual", "bootstrap", "verify", "handoff"}
 REFERENCES = {"scaffolds", "revisao", "verificacao"}
 
@@ -228,6 +252,33 @@ def reject(path, action, reason, error_type):
         pass
 
 
+def criterion_events(e, criteria):
+    """One captured Red/Green may cover several explicit criteria."""
+    if e["kind"] not in ("red", "green"):
+        return [e]
+    need(not ("id" in e and "ids" in e), "use id ou ids, não ambos")
+    ids = e.get("ids", [e.get("id")])
+    known = {c["id"] for c in criteria}
+    need(isinstance(ids, list) and ids and all(isinstance(cid, str) and cid in known for cid in ids)
+         and len(set(ids)) == len(ids), "critérios Red/Green inválidos")
+    return [dict({k: v for k, v in e.items() if k != "ids"}, id=cid) for cid in ids]
+
+
+def validate_prefix(record, events):
+    errors = check({"criteria": record["criteria"], "events": record["events"] + events}, final=False)
+    need(not errors, "transição inválida: " + "; ".join(errors))
+    if events[-1]["kind"] == "verify":
+        # Validate ordering before executing/accepting final verification; failed
+        # attempts remain a separate handoff condition so a retry can proceed.
+        errors = check({"criteria": record["criteria"],
+                        "events": record["events"] + events + [{"kind": "handoff", "ref": "ordem de verificação"}]})
+        need(not errors, "verificação fora de ordem: " + "; ".join(errors))
+
+
+def step_key(intent):
+    return (intent["kind"], tuple(sorted(intent.get("ids", []))), intent["ref"])
+
+
 def replay(path, extra=None):
     need(path.is_file() and not path.is_symlink(), "journal ausente ou inválido")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
@@ -235,16 +286,25 @@ def replay(path, extra=None):
         rows.append(extra)
     need(rows and rows[0]["type"] == "init", "init ausente")
     header = rows[0]
-    need(header.get("schema") == 2 and nonempty(header.get("root")),
-         "journal anterior sem fingerprint; preserve-o, não reconstrua evidências")
+    need(header.get("schema") == 3 and nonempty(header.get("root")),
+         "journal de schema anterior; preserve-o, não reconstrua evidências")
     review_start = reviewed = verified = None
-    record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}]}
+    record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}], "failed_steps": set()}
     # Validate criterion schema immediately, even for an unfinished execution.
     check(record)
     refs, pending, active, closed, count = set(), [], None, False, 0
     for row in rows[1:]:
         typ = row["type"]
         need(not closed, "journal já encerrado")
+        if typ == "decision":
+            need(row.get("state") in ("PENDENTE", "BLOQUEADO") and nonempty(row.get("ref")), "decisão inválida")
+            continue
+        if typ == "close-manual":
+            need(active is None and not pending and nonempty(row.get("authorization"))
+                 and nonempty(row.get("ref")), "encerramento manual sem autorização, fundamento ou com comando pendente")
+            record["manual_close"] = True
+            closed = True
+            continue
         if typ == "reopen":
             need(active is None and not pending and record["events"][-1]["kind"] == "handoff"
                  and nonempty(row.get("ref")), "reabertura inválida")
@@ -271,10 +331,13 @@ def replay(path, extra=None):
             if "verificacao" in refs:
                 need(valid_target(active.get("target")) and valid_target(row.get("target")),
                      "comando final sem fingerprint")
-            pending.append(dict(row, before=active.get("target")))
+            pending.append(dict(row, before=active.get("target"), intent=active.get("intent")))
             active = None
         elif typ == "discard":
             need(active is None and pending and nonempty(row.get("ref")), "descarte exige tentativa capturada e motivo")
+            for receipt in pending:
+                if receipt.get("intent"):
+                    record["failed_steps"].add(step_key(receipt["intent"]))
             pending.clear()
         elif typ == "event":
             need(active is None, "comando interrompido; não reconstrua resultado")
@@ -286,21 +349,11 @@ def replay(path, extra=None):
             need(nonempty(e.get("ref")) and k != "plan" and "exit" not in e and "receipts" not in e,
                  "evento inválido; exit/receipts são coletados pelo journal")
             if k in COMMAND_EVENTS:
-                if k == "green":
-                    need(not any((item["kind"] == "green" and item.get("id") == e.get("id")) or
-                                 (item["kind"] == "regression" and e.get("id") in item.get("ids", []))
-                                 for item in record["events"]), "Green já registrado; use regression")
-                if k == "regression":
-                    ids = e.get("ids")
-                    need(isinstance(ids, list) and bool(ids) and all(isinstance(cid, str) for cid in ids),
-                         "regression exige ids")
-                    kinds = {c["id"]: c["kind"] for c in record["criteria"]}
-                    prior = {item["id"] for item in record["events"] if item["kind"] == "green"}
-                    prior.update(cid for item in record["events"] if item["kind"] == "regression" for cid in item["ids"])
-                    need(len(set(ids)) == len(ids) and all(kinds.get(cid) == "regression" or
-                         (kinds.get(cid) == "new" and cid in prior) for cid in ids),
-                         "regression não substitui primeiro Green nem evidência manual")
                 need(bool(pending), "evento sem comandos capturados")
+                intents = [r["intent"] for r in pending if r.get("intent")]
+                if intents:
+                    need(len(pending) == 1 and intents[0] == {key: value for key, value in e.items() if key != "target"},
+                         "comando tipado só pode comprovar sua intenção original")
                 if k in ("red", "green"):
                     need(len(pending) == 1, "Red/Green exige um comando focalizado")
                     if k == "red":
@@ -313,6 +366,8 @@ def replay(path, extra=None):
                 need((e["exit"] != 0) if k == "red" else (e["exit"] == 0),
                      "resultado incompatível; registre tentativa falha e corrija")
                 e["receipts"] = [r["seq"] for r in pending]
+                for intent in intents:
+                    record["failed_steps"].discard(step_key(intent))
                 pending.clear()
             else:
                 need(not pending, "associe comandos ao evento antes de prosseguir")
@@ -321,12 +376,14 @@ def replay(path, extra=None):
                 events = record["events"]
                 covered = set()
                 for item in events:
-                    if item["kind"] == "change":
+                    if item["kind"] in ("change", "test-write"):
                         covered.difference_update(item["ids"])
                     elif item["kind"] == "green":
                         covered.add(item["id"])
                     elif item["kind"] == "regression":
                         covered.update(item["ids"])
+                need(not any(key[0] not in ("bootstrap", "verify") for key in record["failed_steps"]),
+                     "tentativa anterior à revisão ainda não repetida com sucesso")
                 need(all(c["id"] in covered for c in record["criteria"] if c["kind"] != "manual"),
                      "revisão exige evidência automatizada dos critérios afetados")
                 review_start = target
@@ -362,10 +419,11 @@ def replay(path, extra=None):
                 verified = target
             if k == "handoff":
                 need(target == reviewed == verified, "alvo atual não corresponde à revisão/verificação")
-                errors = check({"criteria": record["criteria"], "events": record["events"] + [e]})
+                errors = check(dict(record, events=record["events"] + [e]))
                 need(not errors, "handoff inconsistente: " + "; ".join(errors))
-            record["events"].append(e)
-            check(record)  # schema validation; incomplete sequence is checked at handoff.
+            events = criterion_events(e, record["criteria"])
+            validate_prefix(record, events)
+            record["events"].extend(events)
         else:
             raise ValueError("entrada desconhecida")
     return record, pending, active, closed, count, refs, reviewed, verified
@@ -384,17 +442,30 @@ def journal_errors(state, root):
 def journal_main():
     parser = argparse.ArgumentParser(description="Registro incremental de execução SDD (Python 3.10+)")
     sub = parser.add_subparsers(dest="action", required=True)
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close"):
+    # Split only the command separator; argparse must see options before argv.
+    cli = sys.argv[1:]
+    command = None
+    if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
+        index = cli.index("--")
+        command, cli = cli[index + 1:], cli[:index]
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", *sorted(COMMAND_EVENTS)):
         p = sub.add_parser(action)
         p.add_argument("journal", type=Path)
         if action == "run":
             p.add_argument("argv", nargs=argparse.REMAINDER)
+        if action in COMMAND_EVENTS:
+            p.add_argument("--ref", required=True)
+            if action in ("red", "green", "regression"):
+                p.add_argument("--ca", required=True, help="IDs separados por vírgula")
+        if action == "close-manual":
+            p.add_argument("--authorization", required=True)
+            p.add_argument("--ref", required=True)
         if action in ("discard", "reopen"):
             p.add_argument("ref")
         if action == "close":
             p.add_argument("state", choices=("ATENDIDO", "PENDENTE", "BLOQUEADO"))
             p.add_argument("ref")
-    args = parser.parse_args()
+    args = parser.parse_args(cli)
     path = args.journal.absolute()
     try:
         need(path.parent.is_dir() and not (path.parent.stat().st_mode & 0o077)
@@ -406,7 +477,7 @@ def journal_main():
             root = git_root()
             need(Path.cwd().resolve() == root, "inicie journal na raiz Git do projeto")
             need(not path.parent.resolve().is_relative_to(root), "journal deve ficar fora do worktree")
-            append(path, {"type": "init", "schema": 2, "root": str(root), "criteria": data["criteria"], "ref": data["ref"]}, create=True)
+            append(path, {"type": "init", "schema": 3, "root": str(root), "criteria": data["criteria"], "ref": data["ref"]}, create=True)
             print(f"JOURNAL INICIADO: {path}")
             return 0
         state = replay(path)
@@ -414,6 +485,9 @@ def journal_main():
         root = Path(json.loads(path.read_text(encoding="utf-8").splitlines()[0])["root"])
         need(root.is_dir(), "worktree original indisponível")
         if args.action == "check":
+            if record.get("manual_close"):
+                print("G4 MANUAL REGISTRADO — não equivale a journal consistente.")
+                return 1
             errors = journal_errors(state, root)
             if errors:
                 print("G4 PENDENTE: " + "; ".join(errors))
@@ -421,19 +495,33 @@ def journal_main():
             print(f"JOURNAL CONSISTENTE — alvo={verified}; confirme evidências reais; não é aprovação de G4.")
             return 0
         need(not closed, "journal já encerrado")
-        if args.action == "run":
-            argv = args.argv
+        if args.action == "run" or args.action in COMMAND_EVENTS:
+            intent = None
+            argv = args.argv if args.action == "run" else command
+            if args.action in COMMAND_EVENTS:
+                need(not pending and nonempty(args.ref), "resolva comando pendente; informe referência real")
+                intent = {"kind": args.action, "ref": args.ref}
+                if args.action in ("red", "green", "regression"):
+                    intent["ids"] = args.ca.split(",")
+                expected = dict(intent, exit=1 if args.action == "red" else 0)
+                validate_prefix(record, criterion_events(expected, record["criteria"]))
+                if args.action in ("bootstrap", "verify"):
+                    need("verificacao" in refs and reviewed == fingerprint(root),
+                         "comando final exige revisão do alvo atual e leitura de verificacao")
             if argv and argv[0] == "--":
                 argv = argv[1:]
             need(argv and active is None and record["events"][-1]["kind"] != "handoff",
                  "comando ausente, interrompido ou após handoff")
             seq = count + 1
             start = {"type": "start", "seq": seq, "argv": argv, "cwd": os.getcwd()}
+            if intent:
+                start["intent"] = intent
             if "verificacao" in refs:
                 start["target"] = fingerprint(root)
             replay(path, start)
             append(path, start)
             log = path.parent / f"command-{seq:04}.log"
+            started = time.monotonic()
             with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as stream:
                 try:
                     code = subprocess.run(argv, stdout=stream, stderr=subprocess.STDOUT).returncode
@@ -442,7 +530,8 @@ def journal_main():
                 except OSError as exc:
                     stream.write(str(exc).encode("utf-8", errors="replace"))
                     code = 127
-            result = {"type": "result", "seq": seq, "exit": code, "sha256": digest(log)}
+            result = {"type": "result", "seq": seq, "exit": code, "sha256": digest(log),
+                      "duration_ms": round((time.monotonic() - started) * 1000)}
             if "target" in start:
                 result["target"] = fingerprint(root)
             append(path, result)
@@ -450,6 +539,22 @@ def journal_main():
                 stream.seek(max(0, log.stat().st_size - 16384))
                 print(stream.read().decode("utf-8", errors="replace"))
             print(f"COMANDO {seq}: exit={code}; log={log}")
+            if intent:
+                event = dict(intent)
+                if intent["kind"] in TARGET_EVENTS:
+                    event["target"] = fingerprint(root)
+                entry = {"type": "event", "event": event}
+                try:
+                    replay(path, entry)
+                except (JournalError, ValueError, KeyError, TypeError) as exc:
+                    reject(path, args.action, str(exc), type(exc).__name__)
+                    failed = {"type": "discard", "ref": "tentativa tipada não comprovada; consulte log e repita a mesma finalidade"}
+                    replay(path, failed)
+                    append(path, failed)
+                    print(f"TENTATIVA NÃO COMPROVADA: {exc}; repita com mesmos --ref/--ca")
+                    return code if code else 2
+                append(path, entry)
+                print(f"EVIDÊNCIA REGISTRADA: {intent['kind']}; comando {seq}")
             return code
         if args.action == "event":
             event = json.load(sys.stdin)
@@ -459,9 +564,18 @@ def journal_main():
             entry = {"type": "event", "event": event}
         elif args.action in ("discard", "reopen"):
             entry = {"type": args.action, "ref": args.ref}
+        elif args.action == "close-manual":
+            entry = {"type": "close-manual", "authorization": args.authorization, "ref": args.ref}
+            replay(path, entry)
+            append(path, entry)
+            print("G4 MANUAL REGISTRADO — decisão excepcional do workflow; não autoriza Git.")
+            return 0
         elif args.action == "close":
             need(nonempty(args.ref), "fundamente a decisão do workflow")
             if args.state != "ATENDIDO":
+                entry = {"type": "decision", "state": args.state, "ref": args.ref}
+                replay(path, entry)
+                append(path, entry)
                 print(f"G4 {args.state}: {args.ref}")
                 return 1
             errors = journal_errors(state, root)
