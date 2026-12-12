@@ -163,6 +163,8 @@ Correção editorial ou de clareza sem alteração semântica preserva aprovaç�
 
 ## 8. Encerramento
 
+Antes de declarar conclusão ou solicitar commit de entrega, receba o handoff de sdd-implement e confira a saída do verificador de execução da skill, a sequência real TDD (ou alternativa previamente autorizada), critérios, revisão do delta final, bootstrap limpo aplicável e verificações completas. Registro consistente não comprova execução: confronte referências com resultados reais; falta de evidência, verificador rejeitado ou indisponível sem alternativa autorizada mantém G4 pendente. Retome somente a etapa faltante; não reconstrua Red, aprovação ou revisão retroativamente. Não avance para outra tarefa enquanto G4 estiver pendente.
+
 Informe somente mudanças relevantes, critérios/testes verificados, limitações, decisões pendentes e próxima ação concreta. Referencie artefatos em vez de reproduzi-los, salvo pedido do usuário. Não marque trabalho incompleto como finalizado. Sem evidência da execução de `sdd-implement` (ou fallback autorizado) e de G4, informe implementação realizada e validação pendente, nunca conclusão.
 
 ## Instalação e compatibilidade

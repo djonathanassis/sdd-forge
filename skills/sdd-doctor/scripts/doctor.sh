@@ -4,9 +4,10 @@ set -u
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 RELEASE="$(cat "$HERE/VERSION" 2>/dev/null || printf UNKNOWN)"
 CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-AGENT=opencode; SCOPE=global; PROJECT=''; CORE=0; NO_MATT=0; NO_EGM=0; NO_UNTANGLE=0; ERR=0; WARN=0
-usage(){ printf '%s\n' 'doctor.sh [--agent opencode|claude-code] [--global|--project PATH] [--core-only] [--no-matt] [--no-egm] [--no-untangle]' '0: sem bloqueios/avisos detectados; 1: erro impeditivo; 2: diagnóstico parcial/aviso. UNKNOWN não comprova funcionamento.'; }
+AGENT=opencode; SCOPE=global; PROJECT=''; CORE=0; NO_MATT=0; NO_EGM=0; NO_UNTANGLE=0; ERR=0; WARN=0; INSTALL_CHECK=0; PREP_WARN=0
+usage(){ printf '%s\n' 'doctor.sh [--agent opencode|claude-code] [--global|--project PATH] [--core-only] [--no-matt] [--no-egm] [--no-untangle] [--install-check]' '0: sem bloqueios/avisos detectados; 1: erro impeditivo; 2: diagnóstico parcial/aviso. UNKNOWN não comprova funcionamento.'; }
 report(){ local level="$1"; shift; printf '[%s] %s\n' "$level" "$*"; case "$level" in ERROR) ERR=$((ERR+1));; WARN) WARN=$((WARN+1));; esac; }
+prep_warn(){ report WARN "$*"; PREP_WARN=$((PREP_WARN+1)); }
 bad(){ report ERROR "$*"; exit 1; }
 while (($#)); do
  case "$1" in
@@ -17,6 +18,7 @@ while (($#)); do
  --no-matt) NO_MATT=1; shift;;
  --no-egm) NO_EGM=1; shift;;
  --no-untangle) NO_UNTANGLE=1; shift;;
+ --install-check) INSTALL_CHECK=1; shift;;
  -h|--help) usage; exit 0;;
  *) bad "Argumento inválido: $1";;
  esac
@@ -78,7 +80,7 @@ skill_version(){
 }
 # Candidate paths are not a claim that a given agent loads them.
 inspect(){
- local name="$1" kind="$2" d path canon seen='|' count=0 first='' differs=0 plugin_count=0 tag pn key ver scope state pp installed_release
+ local name="$1" kind="$2" msg d path canon seen='|' count=0 first='' differs=0 plugin_count=0 tag pn key ver scope state pp installed_release
  for d in "${ROOTS[@]}"; do
   path="$d/$name/SKILL.md"
   [[ -f "$path" ]] || continue
@@ -99,7 +101,10 @@ inspect(){
   plugin_count=$((plugin_count+1))
   if ((count>0)); then
    if diff -qr "$(dirname -- "$first")" "$(dirname -- "$pp")" >/dev/null 2>&1 && ((differs==0)); then report INFO "$name: cópia local e plugin $key equivalentes; comando do plugin: /${key%%@*}:$name; origem local: /$name (confirme precedência). Respeite a origem configurada no projeto."
-   else report WARN "$name: cópia local e plugin $key diferentes; namespace distinto (/${key%%@*}:$name), confirme qual invocar (não é colisão de nome comprovada)"; fi
+   else
+    msg="$name: cópia local e plugin $key diferentes; namespace distinto (/${key%%@*}:$name), confirme qual invocar (não é colisão de nome comprovada)"
+    if [[ "$kind" != core && -s "$DEST/$name/SKILL.md" ]] && ((differs==0)); then prep_warn "$msg"; else report WARN "$msg"; fi
+   fi
   fi
  done <<< "$PLUGIN_RECORDS"
  if [[ "$kind" == core ]]; then
@@ -156,7 +161,7 @@ if [[ "$SCOPE" == project ]]; then
   if [[ -f "$PROJECT/$f" ]] && awk '/^## Modular SDD([[:space:]]|$)/{inside=1;next} /^## /{inside=0} inside && /sem commit base|nenhuma revisão executada|revisão executada para|commit base disponível|working tree limpo/{found=1} END{exit !found}' "$PROJECT/$f"; then report INFO "$f: afirmação de estado transitório no bloco Modular SDD; confira contra Git/artefatos e mantenha só regras duráveis"; fi
   if [[ -f "$PROJECT/$f" ]]; then report INFO "$f presente"; if grep -Eq '^##[[:space:]]+Modular SDD([[:space:]]|$)' "$PROJECT/$f"; then configs=$((configs+1)); fi; fi
  done
- if ((configs==0)); then report WARN 'Bloco Modular SDD não encontrado em AGENTS.md/CLAUDE.md; execute sdd-setup se necessário (outros caminhos são possíveis).'; elif ((configs>1)); then report WARN 'Configuração Modular SDD em ambos os arquivos; verifique duplicação'; else report OK 'Bloco Modular SDD localizado'; fi
+ if ((configs==0)); then prep_warn 'Bloco Modular SDD não encontrado em AGENTS.md/CLAUDE.md; execute sdd-setup se necessário (outros caminhos são possíveis).'; elif ((configs>1)); then report WARN 'Configuração Modular SDD em ambos os arquivos; verifique duplicação'; else report OK 'Bloco Modular SDD localizado'; fi
  # Docker is an application environment policy, not a prerequisite for installing skills.
  docker_policy=0
  for f in AGENTS.md CLAUDE.md; do
@@ -177,9 +182,14 @@ if [[ "$SCOPE" == project ]]; then
   else docker_pending 'Docker Compose (docker compose) indisponível ou versão não confirmada'; fi
  else docker_pending 'Docker CLI não encontrado'; fi
  report UNKNOWN 'Daemon, contexto local autorizado, include e execução dentro de containers não verificados; confirme na sessão antes de executar a aplicação.'
- for f in docs/agents/issue-tracker.md docs/agents/domain.md; do if [[ -f "$PROJECT/$f" ]]; then report INFO "$f presente; conteúdo não validado"; else if ((NO_MATT)); then report INFO "$f ausente; Matt opcional neste diagnóstico"; else report WARN "$f ausente; configuração Matt pode estar pendente"; fi; fi; done
+ for f in docs/agents/issue-tracker.md docs/agents/domain.md; do if [[ -f "$PROJECT/$f" ]]; then report INFO "$f presente; conteúdo não validado"; else if ((NO_MATT)); then report INFO "$f ausente; Matt opcional neste diagnóstico"; else prep_warn "$f ausente; configuração Matt pode estar pendente"; fi; fi; done
  for f in CONTEXT.md GLOSSARY.md docs/concepts_brief.md docs/hld.md docs/lld.md docs/roadmap.md docs/adr docs/features; do if [[ -e "$PROJECT/$f" ]]; then report INFO "$f presente"; else report INFO "$f ainda não existe no caminho padrão (pode ser criado quando necessário)"; fi; done
 else report INFO 'Escopo global: configuração de projeto não inspecionada; use --project PATH para isso.'; fi
 report UNKNOWN 'Descoberta, precedência e invocação real das skills precisam ser confirmadas pelo agente. G1–G4 não são aprovados por este script.'
 printf '\nResumo: %s erro(s), %s aviso(s). Diagnóstico de arquivos, não validação ponta a ponta.\n' "$ERR" "$WARN"
-if ((ERR)); then exit 1; elif ((WARN)); then exit 2; else exit 0; fi
+if ((ERR)); then exit 1; fi
+if ((INSTALL_CHECK && WARN == PREP_WARN)); then
+ if ((PREP_WARN)); then report INFO 'Arquivos instalados; avisos de preparação/origem permanecem para sdd-setup e sessão.'; fi
+ exit 0
+fi
+if ((WARN)); then exit 2; else exit 0; fi

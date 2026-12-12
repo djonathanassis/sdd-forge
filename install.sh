@@ -173,7 +173,7 @@ if ((!NO_MATT)); then
       elif [[ -f "$receipt" && ! -L "$receipt" && "$(cat "$receipt")" == "$MATT_ACTUAL" ]]; then :
       else warn 'Registro Matt existente preservado; confira origem manualmente'; PENDING=1; fi
     fi
-    printf 'Por projeto, execute sdd-setup; invoque setup-matt-pocock-skills explicitamente quando solicitado.\n'
+    printf 'Por projeto, execute sdd-setup; o adaptador nativo configura Matt quando aplicável. Setup upstream manual é exceção.\n'
   else
     warn 'Matt Pocock: download ou checkout falhou; núcleo preservado.'; PENDING=1
   fi
@@ -234,12 +234,12 @@ if ((!NO_EGM)); then
     warn 'EGM não instalado: integração OpenCode experimental requer versão e commit selecionados. Consulte README.'
     PENDING=1
   fi
-else printf 'EGM: instalação ignorada por opção.\n'; fi
+else printf 'EGM: instalação ignorada por opção; plugins existentes não são desativados.\n'; fi
 printf 'Módulos próprios: %s\n' "$DEST"
 RESULT=0
 if ((PENDING)); then warn 'Instalação parcial ou validação pendente (código 2).'; RESULT=2; fi
 if ((DOCTOR)); then
-  args=(--agent "$AGENT")
+  args=(--agent "$AGENT" --install-check)
   if [[ "$SCOPE" == project ]]; then args+=(--project "$PROJECT"); else args+=(--global); fi
   if ((NO_MATT)); then args+=(--no-matt); fi
   if ((NO_EGM)); then args+=(--no-egm); fi

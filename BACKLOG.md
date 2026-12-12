@@ -55,3 +55,10 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-040 | Alta | TEST-0719-01A | Compatibilidade Ponytail: simplificar a solução, preservar controles; plano Light explícito, invocação efetiva de sdd-implement antes de implementar, revisão aplicável e G4 comprovado. Repetir cenário isolado com Ponytail ativo. | Política incorporada; validação real pendente |
 | MEL-041 | Alta | Integração Untangle | Instalação padrão automática da skill upstream fixada, global/projeto nos dois agentes; exclusão explícita, preservação de conflitos, diagnóstico e testes offline. | Implementado; execução real pendente |
 | MEL-042 | Alta | TEST-0719-01 com Ponytail | Setup Matt integrado: reutilizar configuração, delegar oficial quando invocável ou configurar contrato local pelo adaptador nativo SDD aprovado; sem slash adicional no fluxo normal, sem modificar upstream, preservar arquivos e validar consumidores. | Procedimento e regressões estáticas implementados; validação real pendente |
+| MEL-043 | Crítica | TEST-0719-01B | TDD antes de comportamento novo; Red real por critério e seams confirmados. | Implementado; validação real pendente |
+| MEL-044 | Crítica | TEST-0719-01B | Revisão independente do delta material após correções; tracker e escopo real. | Implementado; validação real pendente |
+| MEL-045 | Alta | TEST-0719-01B | Bootstrap limpo final isolado após mudanças de ambiente. | Implementado; validação real pendente |
+| MEL-046 | Crítica | TEST-0719-01B | Handoff e verificador mecânico de ordem/cobertura declarada antes de G4. | Implementado; testes e sessão real pendentes |
+| MEL-047 | Alta | TEST-0719-01B | Inventário de efeitos ativos do scaffold, sem ampliar critérios. | Implementado; validação real pendente |
+| MEL-048 | Média | TEST-0719-01B | Referências de implementação somente na etapa pertinente. | Implementado; medir contexto real |
+| MEL-049 | Média | TEST-0719-01B | Avisos de preparação/origem namespaced não interrompem instalação íntegra; preservar falhas e diagnóstico normal. | Implementado; validação pendente |
