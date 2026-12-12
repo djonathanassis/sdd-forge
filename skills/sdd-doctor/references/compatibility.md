@@ -26,3 +26,7 @@
 ## Ambiente Docker v0.7.15
 
 - Inventário de projeto: Docker CLI, versão de Compose via `docker compose version --short`, arquivos Compose raiz e política canônica. Ausência de Docker antes de configurar o projeto é INFO; com política Docker obrigatória registrada no bloco padrão, WARN (execução pendente). Não impede instalar skills ou elaborar documentação. Não usa daemon, não executa includes, não inspeciona segredos e não comprova G4. Contexto/daemon, suporte efetivo a include e execução precisam ser verificados na sessão autorizada.
+
+## Untangle Codebase v0.7.19
+
+- Instalado por padrão no escopo selecionado, com SHA fixado em DEPENDENCIES. `--no-untangle` ou `--core-only` dispensam instalação e aviso de ausência, sem remover cópias nem ocultar conflitos. O registro `modular-sdd-untangle-ref` indica a origem registrada, não a integridade atual. Doctor não executa a skill. Preserve `disable-model-invocation: true`; instalação não autoriza refatoração nem comprova modo somente leitura.

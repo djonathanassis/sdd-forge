@@ -21,9 +21,22 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 
 `--core-only` instala apenas sdd-workflow e dez módulos próprios, sem rede. A instalação padrão baixa as skills selecionadas de Matt Pocock (incluindo dependências e setup) com Git. A referência padrão é o SHA `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; use `--matt-ref REF` para selecionar outra revisão. O commit é mostrado no terminal. Os módulos sdd-hld, sdd-lld, sdd-roadmap, sdd-prd, sdd-spec, sdd-tasks e sdd-plan-task são próprios e inspirados na Full Cycle; substituem sdd-design, sem instalar as skills originais. sdd-implement coordena a execução de uma tarefa autorizada. Preserve a configuração do agente e reinicie a sessão para descobrir os módulos.
 
+## Untangle Codebase
+
+A instalação padrão também baixa automaticamente a skill externa `untangle-codebase` de caldoai/skills, no commit fixado em `DEPENDENCIES` (`d5b68dace378219890d821adb3685538e2c69b04`), para o mesmo escopo e agente do núcleo. Não executa a skill, não altera seu metadado manual-only e não sobrescreve cópias existentes diferentes ou symlinks. Falhas de download/checkout retornam instalação parcial (2), preservando o núcleo.
+
+```bash
+# Núcleo + Untangle, sem instalar Matt ou EGM:
+./install.sh --agent claude-code --project /caminho/projeto --no-matt --no-egm
+# Instalação padrão sem Untangle:
+./install.sh --agent opencode --global --no-untangle
+```
+
+`--core-only` continua sem rede; equivale a `--no-matt --no-egm --no-untangle`. O atualizador de releases permanece core-only. Reinicie o agente após instalar. O doctor inventaria arquivos e origem registrada, não comprova invocação. A análise Brownfield obrigatória usa fallback nativo quando não houver modo externo compatível de diagnóstico somente leitura.
+
 ## Atualização de versões — v0.7.18
 
-O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado. Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock ou EGM.
+O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado. Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM ou Untangle Codebase.
 
 ```bash
 gh auth status
@@ -167,7 +180,7 @@ Também pode pedir ao agente: "Utilize sdd-doctor para diagnosticar este projeto
 ./install.sh --agent opencode --project "$HOME/code/sdd-test" --no-egm --no-matt
 ```
 
-`--no-egm` e `--no-matt` pulam somente a instalação selecionada; não removem skills/plugins existentes. `--core-only` equivale a ambos e não usa rede. Doctor continua padrão; `--no-doctor` desativa. As opções de exclusão tornam ausência de integrações informativa no doctor; avisos de configuração do projeto ou conflitos continuam possíveis (código 2). `--experimental-egm` é incompatível com `--no-egm`/`--core-only`. A revisão Matt fixada acima foi identificada em https://github.com/mattpocock/skills/commit/1fffdf0c54d934d4cde43044cdf7477ec5284dfd. Falha no clone/checkout Matt é parcial e preserva o núcleo.
+`--no-egm`, `--no-matt` e `--no-untangle` pulam somente a instalação selecionada; não removem skills/plugins existentes. `--core-only` equivale às três opções e não usa rede. Doctor continua padrão; `--no-doctor` desativa. As opções de exclusão tornam ausência de integrações informativa no doctor; avisos de configuração do projeto ou conflitos continuam possíveis (código 2). `--experimental-egm` é incompatível com `--no-egm`/`--core-only`. A revisão Matt fixada acima foi identificada em https://github.com/mattpocock/skills/commit/1fffdf0c54d934d4cde43044cdf7477ec5284dfd. Falha no clone/checkout Matt é parcial e preserva o núcleo.
 
 No agente, execute `sdd-setup`; quando solicitado, invoque explicitamente `setup-matt-pocock-skills` e escolha tracker Other/personalizado para `docs/features/`. Preserve CONTEXT.md e GLOSSARY.md. A integração exige validação em sessão, incluindo TDD com seams confirmados e code-review com spec canônica, baseline e dois subagentes. `sdd-doctor` não aprova gates. Não faça downgrade do OpenCode. Suporte EGM V2 permanece não validado (https://github.com/google/elephant-goldfish-model/issues/282). Sem EGM compatível, G2 Strict exige revisão humana documentada. Migração reconhece as quatro skills alteradas da v0.7.10 e preserva alterações locais.
 

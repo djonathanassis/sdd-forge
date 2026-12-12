@@ -10,21 +10,24 @@ PROJECT=""
 CORE=0
 NO_MATT=0
 NO_EGM=0
+NO_UNTANGLE=0
 EXPERIMENTAL=0
 DRY=0
 DOCTOR=1
 MATT_REF="$(sed -n 's/^MATT_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 EGM_REF=""
+UNTANGLE_REF="$(sed -n 's/^UNTANGLE_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 usage() {
   printf 'SDD Forge v%s — instalador\n' "$RELEASE"
   cat <<'HELP'
   ./install.sh [--agent opencode|claude-code] [--global|--project PATH]
-               [--core-only] [--no-egm] [--no-matt] [--dry-run] [--no-doctor] [--matt-ref REF]
+               [--core-only] [--no-egm] [--no-matt] [--no-untangle] [--dry-run] [--no-doctor] [--matt-ref REF]
                [--experimental-egm --egm-ref COMMIT]
 Padrão: OpenCode global. EGM OpenCode experimental exige versão 1.18.29
         e commit Git completo explicitamente selecionado.
 --core-only instala somente os módulos próprios, sem rede.
---no-egm / --no-matt pulam a integração selecionada sem desinstalar cópias.
+--no-egm / --no-matt / --no-untangle pulam a integração selecionada sem desinstalar cópias.
+Untangle Codebase é instalado por padrão a partir de SHA fixado; não é executado.
 Matt usa SHA fixado por padrão; --matt-ref permite selecionar outro ref.
 Diagnóstico automático após instalação (inclusive parcial); --no-doctor desativa.
 --dry-run não executa o diagnóstico.
@@ -41,6 +44,7 @@ while (($#)); do
     --core-only) CORE=1; shift;;
     --no-matt) NO_MATT=1; shift;;
     --no-egm) NO_EGM=1; shift;;
+    --no-untangle) NO_UNTANGLE=1; shift;;
     --dry-run) DRY=1; shift;;
     --no-doctor) DOCTOR=0; shift;;
     --experimental-egm) EXPERIMENTAL=1; shift;;
@@ -50,7 +54,8 @@ while (($#)); do
     *) fail "Argumento inválido: $1";;
   esac
 done
-if ((CORE)); then NO_MATT=1; NO_EGM=1; fi
+if ((CORE)); then NO_MATT=1; NO_EGM=1; NO_UNTANGLE=1; fi
+if ((!NO_UNTANGLE)); then [[ $UNTANGLE_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail 'UNTANGLE_DEFAULT_REF inválida'; fi
 if ((EXPERIMENTAL && NO_EGM)); then fail "--experimental-egm conflita com --no-egm/--core-only"; fi
 case "$AGENT" in
   opencode) BIN=opencode; BASE="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"; LOCAL=.opencode;;
@@ -72,11 +77,12 @@ if ((DRY)); then
   printf 'Migração: snapshots anteriores reconhecidos automaticamente; alterações locais preservadas.\n'
   if ((!NO_MATT)); then printf 'Matt Pocock: %s (ref %s)\n' "${MATT[*]}" "$MATT_REF"; else printf 'Matt Pocock: ignorado por opção.\n'; fi
   if ((!NO_EGM)); then printf 'EGM: instalação nativa ou candidato experimental (conforme agente)\n'; else printf 'EGM: ignorado por opção.\n'; fi
+  if ((!NO_UNTANGLE)); then printf 'Untangle Codebase: untangle-codebase (ref %s)\n' "$UNTANGLE_REF"; else printf 'Untangle Codebase: ignorado por opção.\n'; fi
   if ((DOCTOR)); then printf 'Doctor: seria executado após instalação (não executado em dry-run).\n'; else printf 'Doctor: desativado.\n'; fi
   exit 0
 fi
 need "$BIN"
-if ((!NO_MATT || EXPERIMENTAL)); then need git; fi
+if ((!NO_MATT || !NO_UNTANGLE || EXPERIMENTAL)); then need git; fi
 if ((EXPERIMENTAL)); then
   [[ $AGENT == opencode && $CORE == 0 ]] || fail 'EGM experimental é apenas para OpenCode sem --core-only'
   [[ $EGM_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail 'Informe --egm-ref com SHA Git completo de 40 caracteres'
@@ -143,7 +149,7 @@ if ((PENDING == 0)); then
 fi
 install_skill "$ROOT/skills/sdd-workflow" sdd-workflow
 if ((PENDING == 0)); then archive_legacy sdd-design; fi
-if ((!NO_MATT || EXPERIMENTAL)); then
+if ((!NO_MATT || !NO_UNTANGLE || EXPERIMENTAL)); then
   TMP="$(mktemp -d)"
   trap 'rm -rf -- "$TMP"' EXIT
 fi
@@ -172,6 +178,34 @@ if ((!NO_MATT)); then
     warn 'Matt Pocock: download ou checkout falhou; núcleo preservado.'; PENDING=1
   fi
 else printf 'Matt Pocock: instalação ignorada por opção.\n'; fi
+if ((!NO_UNTANGLE)); then
+  if git clone --quiet --no-checkout https://github.com/caldoai/skills.git "$TMP/untangle" &&
+     git -C "$TMP/untangle" checkout --quiet --detach "$UNTANGLE_REF" &&
+     UNTANGLE_ACTUAL="$(git -C "$TMP/untangle" rev-parse HEAD)" &&
+     [[ "$UNTANGLE_ACTUAL" == "$UNTANGLE_REF" ]]; then
+    src="$TMP/untangle/skills/untangle-codebase"
+    if [[ -d "$src" && ! -L "$src" && -f "$src/SKILL.md" ]] &&
+       [[ -z "$(find "$src" -type l -print -quit)" ]] &&
+       grep -Eq '^name:[[:space:]]*untangle-codebase[[:space:]]*$' "$src/SKILL.md"; then
+      printf 'Untangle Codebase commit: %s\n' "$UNTANGLE_ACTUAL"
+      install_skill "$src" untangle-codebase
+      target="$DEST/untangle-codebase"
+      if [[ -d "$target" && ! -L "$target" ]] &&
+         [[ -z "$(find "$target" -type l -print -quit)" ]] &&
+         diff -qr "$src" "$target" >/dev/null 2>&1; then
+        receipt="$BASE/modular-sdd-untangle-ref"
+        if [[ ! -e "$receipt" && ! -L "$receipt" ]]; then
+          (set -o noclobber; printf '%s\n' "$UNTANGLE_ACTUAL" > "$receipt") || { warn 'Não foi possível registrar origem Untangle'; PENDING=1; }
+        elif [[ -f "$receipt" && ! -L "$receipt" && "$(cat "$receipt")" == "$UNTANGLE_ACTUAL" ]]; then :
+        else warn 'Registro Untangle existente preservado; confira origem manualmente'; PENDING=1; fi
+      fi
+    else
+      warn 'Untangle Codebase: diretório ou metadado inválido; núcleo preservado.'; PENDING=1
+    fi
+  else
+    warn 'Untangle Codebase: download, checkout ou verificação de SHA falhou; núcleo preservado.'; PENDING=1
+  fi
+else printf 'Untangle Codebase: instalação ignorada por opção.\n'; fi
 if ((!NO_EGM)); then
   if [[ $AGENT == claude-code ]]; then
     if [[ $SCOPE == project ]]; then
@@ -209,6 +243,7 @@ if ((DOCTOR)); then
   if [[ "$SCOPE" == project ]]; then args+=(--project "$PROJECT"); else args+=(--global); fi
   if ((NO_MATT)); then args+=(--no-matt); fi
   if ((NO_EGM)); then args+=(--no-egm); fi
+  if ((NO_UNTANGLE)); then args+=(--no-untangle); fi
   DIAG=0
   bash "$ROOT/skills/sdd-doctor/scripts/doctor.sh" "${args[@]}" || DIAG=$?
   case "$DIAG" in

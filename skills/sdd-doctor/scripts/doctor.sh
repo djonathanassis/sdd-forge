@@ -4,8 +4,8 @@ set -u
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 RELEASE="$(cat "$HERE/VERSION" 2>/dev/null || printf UNKNOWN)"
 CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-AGENT=opencode; SCOPE=global; PROJECT=''; CORE=0; NO_MATT=0; NO_EGM=0; ERR=0; WARN=0
-usage(){ printf '%s\n' 'doctor.sh [--agent opencode|claude-code] [--global|--project PATH] [--core-only] [--no-matt] [--no-egm]' '0: sem bloqueios/avisos detectados; 1: erro impeditivo; 2: diagnóstico parcial/aviso. UNKNOWN não comprova funcionamento.'; }
+AGENT=opencode; SCOPE=global; PROJECT=''; CORE=0; NO_MATT=0; NO_EGM=0; NO_UNTANGLE=0; ERR=0; WARN=0
+usage(){ printf '%s\n' 'doctor.sh [--agent opencode|claude-code] [--global|--project PATH] [--core-only] [--no-matt] [--no-egm] [--no-untangle]' '0: sem bloqueios/avisos detectados; 1: erro impeditivo; 2: diagnóstico parcial/aviso. UNKNOWN não comprova funcionamento.'; }
 report(){ local level="$1"; shift; printf '[%s] %s\n' "$level" "$*"; case "$level" in ERROR) ERR=$((ERR+1));; WARN) WARN=$((WARN+1));; esac; }
 bad(){ report ERROR "$*"; exit 1; }
 while (($#)); do
@@ -16,11 +16,12 @@ while (($#)); do
  --core-only) CORE=1; shift;;
  --no-matt) NO_MATT=1; shift;;
  --no-egm) NO_EGM=1; shift;;
+ --no-untangle) NO_UNTANGLE=1; shift;;
  -h|--help) usage; exit 0;;
  *) bad "Argumento inválido: $1";;
  esac
 done
-if ((CORE)); then NO_MATT=1; NO_EGM=1; fi
+if ((CORE)); then NO_MATT=1; NO_EGM=1; NO_UNTANGLE=1; fi
 case "$AGENT" in
  opencode) BIN=opencode; GLOBAL="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"; LOCAL=.opencode;;
  claude-code) BIN=claude; GLOBAL="$CLAUDE_HOME/skills"; LOCAL=.claude;;
@@ -53,7 +54,7 @@ PLUGIN_RECORDS=''; ACTIVE_EGM=0
 if [[ "$AGENT" == claude-code ]]; then
  printf '\n--- Plugins Claude (configuração, não sessão) ---\n'
  if command -v python3 >/dev/null 2>&1 && [[ -f "$HERE/scripts/claude_plugins.py" ]]; then
-  PLUGIN_RECORDS="$(python3 "$HERE/scripts/claude_plugins.py" "$CLAUDE_HOME" "$PROJECT" "${OWN[@]}" "${MATT[@]}" "${EGM[@]}" simplify)" || report WARN 'Inventário JSON incompleto; confira /plugin'
+  PLUGIN_RECORDS="$(python3 "$HERE/scripts/claude_plugins.py" "$CLAUDE_HOME" "$PROJECT" "${OWN[@]}" "${MATT[@]}" "${EGM[@]}" simplify untangle-codebase)" || report WARN 'Inventário JSON incompleto; confira /plugin'
   while IFS=$'\t' read -r tag name key ver scope state path; do
    if [[ "$tag" == NOTE ]]; then report UNKNOWN "$name"; fi
    if [[ "$tag" == SKILL ]]; then
@@ -128,6 +129,15 @@ else report UNKNOWN 'Ref real das cópias Matt não registrada pelo instalador; 
 kind=external; ((NO_MATT)) && kind=optional
 for n in "${MATT[@]}"; do inspect "$n" "$kind"; done
 inspect simplify optional
+printf '\n--- Untangle Codebase ---\n'
+if [[ -f "$HERE/DEPENDENCIES" ]]; then sed -n 's/^UNTANGLE_DEFAULT_REF=/[INFO] Untangle ref padrão (não comprova a instalada): /p' "$HERE/DEPENDENCIES"; fi
+RECEIPT="$(dirname -- "$DEST")/modular-sdd-untangle-ref"
+if [[ -f "$RECEIPT" && ! -L "$RECEIPT" ]]; then
+ ref="$(cat "$RECEIPT")"; if [[ "$ref" =~ ^[0-9a-fA-F]{40}$ ]]; then report INFO "Untangle ref registrada na última instalação: $ref (não comprova integridade atual)"; fi
+fi
+kind=external; ((NO_UNTANGLE)) && kind=optional
+inspect untangle-codebase "$kind"
+report UNKNOWN 'Untangle: disponibilidade e modo seguro exigem confirmação na sessão; análise Brownfield nativa permanece disponível.'
 printf '\n--- EGM ---\n'
 for n in "${EGM[@]}"; do inspect "$n" optional; done
 STATE="${XDG_DATA_HOME:-$HOME/.local/share}/modular-sdd"
