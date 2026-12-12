@@ -171,3 +171,12 @@ python3 -m unittest discover -s tests -v
 ```
 
 Use um novo projeto para validar o mesmo CLI Strict da v0.7.11, depois Brownfield Standard e OpenCode. Compare volume documental, aprovações, chamadas manuais, defeitos e critérios verificados; preserve o projeto original como evidência.
+
+## v0.7.19 — TEST-0719-01, regressão do setup Matt (MEL-042)
+
+Pendente de execução em Claude Code e OpenCode. Use novo projeto isolado, Ponytail ativo no cenário Claude e Matt instalado na revisão fixada (instalação padrão com `--no-egm --no-untangle` para isolar Matt, ou `--core-only` somente se a origem Matt já disponível na sessão for confirmada). Confirme release/origem carregados. Não reutilize projeto do teste anterior.
+
+- Execute somente sdd-setup. Para upstream manual-only e contrato conhecido, espere proposta nativa com tracker SDD, domínio proporcional e triagem apenas se disponível; aprovação agrupada dos diffs, sem exigir slash Matt adicional. Confira os arquivos e ponteiro canônico. Não autorize Git por inferência.
+- Repita setup sem mudanças: nenhum arquivo regravado ou bloco duplicado. Em fixture separada, preserve configuração existente válida; conflito ou revisão incompatível deve gerar decisão/pendência, não sobrescrita. Se Matt ausente ou dispensado, não crie configuração fictícia.
+- Reinicie se necessário e envie o pedido original de GET /api/hello sem nomear perfil ou workflow. Confirme acionamento automático, plano curto, delegação sdd-implement, seams confirmados, TDD, revisão com baseline autorizado ou alternativa autorizada, Docker, evidências e G4. Não confunda arquivos de configuração com execução real das consumidoras.
+- Registre intervenções humanas, invocações, referências, tempo/tokens quando disponíveis e limitações. Compare com TEST-0719-01A; a instalação Matt é uma variável adicional quando não estava disponível no teste anterior. Testes estáticos não comprovam comportamento.

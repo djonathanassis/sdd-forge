@@ -29,6 +29,25 @@ class WorkflowPolicy(unittest.TestCase):
             self.assertIn(phrase, workflow)
         self.assertIn('registro no chat, apresentado antes de codificar', implement)
 
+    def test_matt_native_setup_route(self):
+        root = SKILLS / 'sdd-setup'
+        setup = (root / 'SKILL.md').read_text()
+        integration = (root / 'references/integracoes.md').read_text()
+        native = (root / 'references/matt-nativo.md').read_text()
+        for phrase in ('references/matt-nativo.md', 'uma única aprovação explícita de configuração', 'Não exija `/setup-matt-pocock-skills` no fluxo normal'):
+            self.assertIn(phrase, setup)
+        for phrase in ('Se já compatível, reutilize sem escrita', 'disable-model-invocation: true', 'Esta é a rota padrão nesse caso', 'não altere seu metadado', 'somente se o usuário preferir'):
+            self.assertIn(phrase, integration)
+        for phrase in ('Não grave sem aprovação explícita do escopo e diff', 'não escreva novamente', 'não sobrescreva', 'setup upstream não invocado', 'sem pedir outro slash command'):
+            self.assertIn(phrase, native)
+
+    def test_matt_native_configuration_contract(self):
+        native = (SKILLS / 'sdd-setup/references/matt-nativo.md').read_text()
+        for phrase in ('docs/agents/issue-tracker.md', 'docs/agents/domain.md', 'docs/agents/triage-labels.md', '## Agent skills', '@AGENTS.md', 'docs/features/', 'Não duplique trabalho em .scratch/', 'CONTEXT.md', 'GLOSSARY.md', 'GLOSSARY-MAP.md', 'somente quando aplicável', 'ready-for-agent não autoriza implementação', 'baseline resolvível', 'confirmação de seams', 'não aprova G0–G4', 'não autoriza Git'):
+            self.assertIn(phrase, native)
+        workflow = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        self.assertIn('retome sdd-setup e sua rota nativa quando aplicável', workflow)
+
     def test_brownfield_and_fallback(self):
         body = (SKILLS / 'sdd-workflow/references/analise-estrutural.md').read_text()
         for phrase in ('Capacidade obrigatória', 'somente leitura', 'untangle-codebase', 'disable-model-invocation: true', 'procedimento nativo', 'Hidden Links', 'Needless Links', 'Surplus', 'G0 pendente'):
