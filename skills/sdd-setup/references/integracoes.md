@@ -1,5 +1,7 @@
 # Configuração de integrações selecionadas
 
+Ponytail é uma integração opcional de simplificação. Quando já presente na sessão (inclusive via hook), preserve e aproveite suas instruções compatíveis com o workflow. Não presuma instalação ou execução, não altere hooks/configuração sem autorização e não torne sua ausência pendência de setup. A política SDD permanece canônica.
+
 ## 3. Delegar configuração Matt Pocock, sem duplicar
 
 Inspecione a versão instalada de `setup-matt-pocock-skills` e sua configuração existente. Se já configurada e compatível, reutilize. Se faltar, proponha a configuração oficial. Respeite `disable-model-invocation: true`: quando exigir invocação manual, indique ao usuário que invoque explicitamente a skill no agente, usando a interface/comando realmente disponível; não alegue tê-la chamado, não contorne a restrição lendo-a como substituto. Antes da pausa, entregue as respostas personalizadas já decididas (arquivo canônico, tracker Other, contexto separado, domínio, triagem). Peça apenas a invocação manual necessária; retome o setup após o usuário executar e confira a saída real. Se a sessão não retomar automaticamente, peça `/sdd-setup` novamente, sem repetir a configuração. Se indisponível, registre como pendente ou não utilizada, sem instalar automaticamente. Não bloqueie a preparação do núcleo por uma integração opcional ausente.

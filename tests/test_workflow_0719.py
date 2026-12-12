@@ -12,6 +12,23 @@ class WorkflowPolicy(unittest.TestCase):
             self.assertTrue((root / 'references' / name).is_file())
         self.assertLess((root / 'SKILL.md').stat().st_size, (ROOT / 'migration/v0.7.18/sdd-workflow/SKILL.md').stat().st_size)
 
+    def test_ponytail_compatibility(self):
+        workflow = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        implement = (SKILLS / 'sdd-implement/SKILL.md').read_text()
+        setup = (SKILLS / 'sdd-setup/references/integracoes.md').read_text()
+        for phrase in ('Ponytail', 'inclusive por hook', 'Simplifique a solução, não os controles obrigatórios do SDD', 'ausência de Ponytail não bloqueia'):
+            self.assertIn(phrase, workflow)
+        for phrase in ('Aplique Ponytail quando presente e compatível', 'Não use simplificação para omitir TDD aplicável', 'Não trate um hook como execução de skill'):
+            self.assertIn(phrase, implement)
+        self.assertIn('não altere hooks/configuração sem autorização', setup)
+
+    def test_light_handoff_and_completion(self):
+        workflow = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        implement = (SKILLS / 'sdd-implement/SKILL.md').read_text()
+        for phrase in ('Invoque efetivamente `sdd-implement` antes da primeira alteração de implementação', 'inclusive bootstrap/scaffold, em todos os perfis', 'Use ticket existente ou registro no chat', 'Dispensa de revisão independente de design não dispensa revisão de código aplicável', 'validação pendente, nunca conclusão'):
+            self.assertIn(phrase, workflow)
+        self.assertIn('registro no chat, apresentado antes de codificar', implement)
+
     def test_brownfield_and_fallback(self):
         body = (SKILLS / 'sdd-workflow/references/analise-estrutural.md').read_text()
         for phrase in ('Capacidade obrigatória', 'somente leitura', 'untangle-codebase', 'disable-model-invocation: true', 'procedimento nativo', 'Hidden Links', 'Needless Links', 'Surplus', 'G0 pendente'):

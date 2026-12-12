@@ -90,3 +90,5 @@ Ver VALIDATION.md. A versão não foi exercitada em sessões reais de Claude Cod
 - Terceira etapa: templates PRD/spec/plan/task mais compactos, revisão consolidada, Mermaid proporcional e verificação mecânica somente leitura do formato canônico. Não cria gates nem substitui evidência semântica. Validação completa pendente.
 
 - Validação preparatória: corrigida a delimitação de critérios Standard no template, detecção de tarefa duplicada em duas fontes e IDs locais de outra tarefa. A regressão de arquitetura permite somente os três templates visuais explicitamente alterados. Execução da suíte ainda pendente.
+
+- TEST-0719-01A: suíte anterior 102/102 aprovada no commit d9d0f57; entrega funcional relatada, mas plano curto, delegação e revisão omitidos. Ponytail estava ativo por hook; influência causal não comprovada. MEL-040: compatibilidade opcional explícita, plano Light no chat permitido, delegação efetiva antes de bootstrap/código e conclusão condicionada a G4. Sem instalação automática ou novas skills/gates. Regressão offline e repetição com Ponytail ativo pendentes.
