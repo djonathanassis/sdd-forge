@@ -37,6 +37,7 @@ Crie artefatos somente quando necessários; reutilize equivalentes existentes. N
 
 <!-- Inclua a diretiva abaixo somente se o caminho e o suporte da versão instalada estiverem confirmados; caso contrário remova-a. -->
 EGM artifact directory: docs
+- Documentação técnica: prefira o Context7 autenticado configurado pelo usuário quando exposto e identificável; não repita instância com cota esgotada na sessão; use fontes oficiais ou código instalado como fallback. Não altere MCPs nem exponha credenciais.
 - Verificação: `README.md` e configuração de CI existente, quando aplicável.
 
 ### Execução

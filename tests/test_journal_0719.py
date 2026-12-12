@@ -63,6 +63,31 @@ class Journal(unittest.TestCase):
         self.event("verify")
         self.event("handoff")
 
+    def test_review_pass_typed(self):
+        self.through_review()
+        self.event("review-start")
+        self.call("review-pass", "--standards", "same", "--spec", "same",
+                  "--ref", "duplicate", expected=2)
+        self.call("review-pass", "--standards", "standards2", "--spec", "spec2",
+                  "--ref", "both checked")
+        self.finish()
+        self.call("check")
+        self.call("close", "ATENDIDO", "workflow checked")
+
+    def test_review_pass_requires_current_target(self):
+        self.through_review()
+        self.event("review-start")
+        (self.root / "app.txt").write_text("changed during review")
+        self.call("review-pass", "--standards", "standards2", "--spec", "spec2",
+                  "--ref", "both checked", expected=2)
+
+    def test_verify_help_distinguishes_ca(self):
+        p = subprocess.run([sys.executable, str(SCRIPT), "verify", "--help"],
+                           text=True, capture_output=True)
+        self.assertEqual(p.returncode, 0)
+        self.assertIn("Sem --ca", p.stdout)
+        self.assertIn("--ref", p.stdout)
+
     def test_capture_and_close(self):
         self.through_review()
         self.finish()

@@ -414,7 +414,7 @@ def replay(path, extra=None):
                     need(isinstance(reports, dict) and set(reports) == {"Standards", "Spec"}
                          and all(nonempty(v) for v in reports.values())
                          and len(set(reports.values())) == 2 and e.get("blocking") is False,
-                         "pareceres distintos dos dois eixos e ausência de bloqueio exigidos")
+                         "pareceres distintos dos dois eixos e ausência de bloqueio exigidos; use reports como objeto Standards/Spec ou review-pass")
             if k == "verify":
                 verified = target
             if k == "handoff":
@@ -448,9 +448,18 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", *sorted(COMMAND_EVENTS)):
-        p = sub.add_parser(action)
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", *sorted(COMMAND_EVENTS)):
+        descriptions = {
+            "review-pass": "Registre dois pareceres reais, distintos e sem bloqueio, após review-start.",
+            "verify": "Verificação final do alvo revisado. Sem --ca; registre CA manual antes. Use --ref e -- comando.",
+            "bootstrap": "Passo do bootstrap limpo após revisão. Sem --ca; use --ref e -- comando.",
+        }
+        p = sub.add_parser(action, description=descriptions.get(action))
         p.add_argument("journal", type=Path)
+        if action == "review-pass":
+            p.add_argument("--standards", required=True, help="referência ao parecer Standards real")
+            p.add_argument("--spec", required=True, help="referência ao parecer Spec real")
+            p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres sem bloqueio")
         if action == "run":
             p.add_argument("argv", nargs=argparse.REMAINDER)
         if action in COMMAND_EVENTS:
@@ -556,8 +565,13 @@ def journal_main():
                 append(path, entry)
                 print(f"EVIDÊNCIA REGISTRADA: {intent['kind']}; comando {seq}")
             return code
-        if args.action == "event":
-            event = json.load(sys.stdin)
+        if args.action in ("event", "review-pass"):
+            if args.action == "review-pass":
+                event = {"kind": "review", "axes": ["Standards", "Spec"],
+                         "reports": {"Standards": args.standards, "Spec": args.spec},
+                         "blocking": False, "ref": args.ref}
+            else:
+                event = json.load(sys.stdin)
             need("target" not in event, "fingerprint é coletado pelo journal, não declarado")
             if event["kind"] in TARGET_EVENTS:
                 event["target"] = fingerprint(root)
@@ -588,7 +602,7 @@ def journal_main():
         append(path, entry)
         print("G4 ATENDIDO — decisão registrada pelo workflow; não autoriza Git." if args.action == "close"
               else "EVENTO REGISTRADO")
-        if args.action == "event" and "target" in entry["event"]:
+        if args.action in ("event", "review-pass") and "target" in entry["event"]:
             print(f"ALVO SHA-256: {entry['event']['target']}")
         return 0
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RuntimeError) as exc:

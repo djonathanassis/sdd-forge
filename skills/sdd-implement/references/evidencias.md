@@ -39,9 +39,15 @@ Eventos sem comando usam `event "$J"` com JSON stdin: kind, ref real e campos da
 
 ## Revisão e encerramento
 
-Antes de cada rodada, leia revisao, registre review-start e invoque efetivamente code-review conforme contrato instalado. Aguarde ambos os pareceres sem editar. Se houver correção, registre change/test-write, regressão e novo review-start; reinvoque a skill, não prompts livres. Evento review exige axes ["Standards","Spec"], reports com referências distintas, blocking false e ref real; review-manual exige authorization prévia e limitações. Sincronize documentos antes da revisão final.
+Antes de cada rodada, leia revisao, registre review-start e invoque efetivamente code-review conforme contrato instalado. Aguarde ambos os pareceres sem editar. Se houver correção, registre change/test-write, regressão e novo review-start; reinvoque a skill, não prompts livres. Com os dois pareceres reais sem bloqueio, prefira o comando tipado (não executa revisão):
+ 
+~~~sh
+python3 "$S" review-pass "$J" --standards "referência real Standards" --spec "referência real Spec" --ref "conferência dos dois pareceres sem bloqueio"
+~~~
 
-Leia verificacao após revisão e registre read. Capture cada passo da cópia limpa com bootstrap, cada verificação final com verify, ambos com --ref estável e argv após --. Registre evidência manual antes de verify. Execute asserções HTTP reais. Se bootstrap falhar, repita a tentativa limpa completa; não use cleanup para mascarar falha. Confirme cobertura completa, não apenas exit 0. Registre handoff com ref do resumo real e execute:
+Equivale ao evento review com axes ["Standards","Spec"], reports como objeto {"Standards":"ref1","Spec":"ref2"} (não lista), blocking false e ref real. Não use se houver bloqueio ou parecer ausente; review-manual exige authorization prévia e limitações. Sincronize documentos antes da revisão final.
+
+Leia verificacao após revisão e registre read. Capture cada passo da cópia limpa com bootstrap, cada verificação final com verify, ambos com --ref estável e argv após --. Registre evidência manual antes de verify, após obter a prova (por exemplo, bootstrap). Apenas red/green/regression aceitam --ca; bootstrap/verify/preflight/prepare não aceitam. Consulte `python3 "$S" verify --help` se necessário. Exemplo de sintaxe: `python3 "$S" verify "$J" --ref "suíte final" -- docker compose run --rm app php artisan test`. Execute asserções HTTP reais; up/stop isolados não comprovam resposta. Se uma chamada for rejeitada antes de executar, corrija a sintaxe e repita a sequência necessária, sem alegar prova da tentativa incompleta. Se bootstrap falhar, repita a tentativa limpa completa; não use cleanup para mascarar falha. Confirme cobertura completa, não apenas exit 0. Registre handoff com ref do resumo real e execute:
 
 ~~~sh
 python3 "$S" check "$J"

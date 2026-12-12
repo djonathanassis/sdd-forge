@@ -21,6 +21,10 @@ Use os estados CONFIRMADO, NÃO SUPORTADO e NÃO VERIFICADO para cada capacidade
 
 Para análise estrutural Brownfield, verifique contextual e somente leitura a origem, versão, restrições e modo de diagnóstico sem escrita da untangle-codebase. Presença não comprova acionamento automático. Se ausente/incompatível/não verificada, encaminhe ao fallback mínimo do workflow; ausência da skill externa não é erro do núcleo.
 
+## Documentação técnica (quando pertinente)
+
+Inventarie os MCPs Context7 realmente expostos na sessão pelo nome/namespace e origem (local, projeto, usuário, conector da conta, quando observável). Diferencie duplicidade potencial, conexão, autenticação confirmada por metadado seguro e consulta bem-sucedida; presença ou Connected não comprova cota nem chave válida. Não leia/imprima tokens, headers, arquivos de credenciais ou variáveis secretas; não faça consulta paga só para diagnosticar. Se o usuário confirmou a configuração autenticada, registre como declarada até evidência de funcionamento. Identifique a instância preferida e falhas já observadas na sessão, ou UNKNOWN quando a interface não expõe a origem. Duplicidade ou cota esgotada é WARN/INFO de integração opcional, não erro do núcleo. Encaminhe ao fallback do workflow; não instale, desconecte ou altere MCPs automaticamente.
+
 ## Ambiente Docker
 
 No diagnóstico de projeto, confira Docker CLI, Compose moderno, contexto e daemon de desenvolvimento autorizado, política canônica e arquivos Compose existentes. Sem configuração, ausência é pendência futura de execução, não erro de instalação; política confirmada e Docker indisponível impede execução dependente, não descoberta. O script inventaria CLI/Compose e arquivos, sem consultar daemon remoto ou iniciar containers. Confirme o daemon na sessão somente no contexto autorizado. Validação de include e execução real cabe ao plano/implementação; não imprima valores de ambiente nem declare G4 aprovado. Em Brownfield respeite equivalentes existentes.

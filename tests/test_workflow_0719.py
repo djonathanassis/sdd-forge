@@ -79,6 +79,33 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertIn('único review.md', setup)
         self.assertNotIn('docs/features/<feature>/review/', setup)
 
+class Followup0719(unittest.TestCase):
+    def test_context7_selection_policy(self):
+        workflow = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        doctor = (SKILLS / 'sdd-doctor/SKILL.md').read_text()
+        setup = (SKILLS / 'sdd-setup/templates/agents-section.md').read_text()
+        for phrase in ('instância autenticada configurada pelo usuário', 'duplicidade ambígua',
+                       'não repita chamadas à instância falha durante a sessão',
+                       'outra instância identificada e não falha', 'Não altere MCPs'):
+            self.assertIn(phrase, workflow)
+        for phrase in ('consulta bem-sucedida', 'não comprova cota nem chave válida',
+                       'não faça consulta paga só para diagnosticar', 'UNKNOWN'):
+            self.assertIn(phrase, doctor)
+        self.assertIn('não repita instância com cota esgotada', setup)
+        self.assertIn('Não altere MCPs nem exponha credenciais', setup)
+
+    def test_setup_and_review_contract(self):
+        setup = (SKILLS / 'sdd-setup/SKILL.md').read_text()
+        prep = (SKILLS / 'sdd-setup/references/preparacao.md').read_text()
+        review = (SKILLS / 'sdd-implement/references/revisao.md').read_text()
+        self.assertIn('diff integral de todos os arquivos', setup)
+        self.assertIn('Antes da primeira escrita', setup)
+        self.assertIn('Zsh não divide escalar como Bash', prep)
+        self.assertIn('ausência esperada, erro real', prep)
+        self.assertIn('valida configuração, não formatação', review)
+        self.assertIn('se exigir foreground, lance em primeiro plano', review)
+        self.assertIn('não fabrique Red', review)
+
 class Migration0718(unittest.TestCase):
     setUp = baseline.Distribution.setUp
     run_cmd = baseline.Distribution.run_cmd

@@ -87,3 +87,14 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-071 | Alta | TEST-0719-01E | Reinvocação real e contrato instalado de code-review em cada rodada. | Implementado; validação pendente |
 | MEL-072 | Alta | TEST-0719-01E | Decisões pendentes persistidas e close-manual explícito, separado de check consistente. | Implementado; validação pendente |
 | MEL-073 | Alta | TEST-0719-01E | Contexto sem ancoragem em conclusões do implementador. | Implementado; validação pendente |
+| MEL-074 | Alta | TEST-0719-01F setup | Iteração explícita de caminhos Bash/Zsh, globs citados e conferência da contagem. | Política implementada; validação real pendente |
+| MEL-075 | Alta | TEST-0719-01F setup | Diff integral de todos os arquivos e conferência de destinos antes da primeira escrita. | Política implementada; validação real pendente |
+| MEL-076 | Média | TEST-0719-01F setup | Distinguir ausência esperada de erro real/UNKNOWN. | Política implementada; validação real pendente |
+| MEL-077 | Alta | TEST-0719-01F Context7 | Doctor contextual distingue instâncias, origem, conexão e consulta comprovada. | Política implementada; validação real pendente |
+| MEL-078 | Alta | TEST-0719-01F Context7 | Setup registra preferência durável pelo MCP autenticado identificável, sem credenciais ou alteração de MCP. | Política implementada; validação real pendente |
+| MEL-079 | Alta | TEST-0719-01F Context7 | Workflow evita repetir instância falha e usa alternativa segura, sem presumir autenticação. | Política implementada; validação real pendente |
+| MEL-080 | Alta | TEST-0719-01F Context7 | Regressões estáticas do contrato; seleção e fallback em sessão real. | Testes adicionados; execução offline e real pendentes |
+| MEL-081 | Média | TEST-0719-01F | review-pass tipado, mesmo schema e validação de alvo/pareceres. | Implementado; testes pendentes |
+| MEL-082 | Média | TEST-0719-01F | Ajuda explícita de verify/CA e exemplo correto; não confundir up/stop com prova. | Implementado; testes pendentes |
+| MEL-083 | Média | TEST-0719-01F | Preflight verifica overrides EditorConfig, sem confundir Compose config com lint. | Política implementada; validação real pendente |
+| MEL-084 | Alta | TEST-0719-01F | Respeitar foreground/background do contrato real; alternativa autorizada se indisponível. | Política implementada; validação real pendente |
