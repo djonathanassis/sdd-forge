@@ -47,8 +47,8 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-032 | Alta | EGM | Automatizar protocolo compatível, isolamento, consolidação, revisão focalizada, limites e retomada; confirmar Major/Blocker no alvo final. | Em desenvolvimento; validação pendente |
 | MEL-033 | Alta | Revisão | Um review.md permanente por feature; temporários exclusivos, evidência consolidada, preservar legado e retomada. | Em desenvolvimento; validação pendente |
 | MEL-034 | Alta | Brownfield | Análise estrutural obrigatória antes de G1; preferir untangle-codebase compatível e diagnóstico sem escrita, fallback nativo, refatoração só autorizada. | Em desenvolvimento; validação pendente |
-| MEL-035 | Alta | Documentos | Templates proporcionais, fonte canônica, reduzir spec/plan/tasks, verificar cobertura, referências e consistência. | Em desenvolvimento; validação pendente |
-| MEL-036 | Média | Visual | Mermaid proporcional nos documentos existentes; IDs, consistência e sintaxe. | Em desenvolvimento; validação pendente |
+| MEL-035 | Alta | Documentos | Templates proporcionais, fonte canônica, reduzir spec/plan/tasks, verificar cobertura, referências e consistência. | Templates e verificador estrutural implementados; validação pendente |
+| MEL-036 | Média | Visual | Mermaid proporcional nos documentos existentes; IDs, consistência e sintaxe. | Diretrizes e pontos de inserção implementados; renderização real pendente |
 | MEL-037 | Alta | Execução | Dependências, critérios integrais, contratos compartilhados, TDD, revisão, G4 e retomada sem repetir trabalho válido. | Em desenvolvimento; validação pendente |
 | MEL-038 | Alta | Confiabilidade | Pré-requisitos, Docker, fontes oficiais, falhas de scripts, privacidade, isolamento, idempotência; conciliar MEL-002–028. | Em desenvolvimento; validação pendente |
 | MEL-039 | Alta | Validação | Comparar baseline, testar três perfis, Greenfield/Brownfield, integrações e retomada nos agentes, migração v0.7.18, sem publicar antes de evidências. | Em desenvolvimento; validação pendente |

@@ -13,10 +13,10 @@ Fontes: referências existentes | LLD: referência, se existente
 <!-- Prioridade, critério verificável e fonte; hipóteses de carga identificadas e condições de revisão. -->
 
 ## 4. Contexto do sistema
-<!-- Atores, fronteira, sistemas externos, finalidade, iniciador e protocolos; diagrama C4 de contexto quando útil. -->
+<!-- Atores, fronteira, sistemas externos, finalidade, iniciador e protocolos; diagrama Mermaid de contexto no estilo C4 quando útil; atores, fronteiras e sistemas externos. -->
 
 ## 5. Arquitetura e componentes
-<!-- Estilo, responsabilidades, tecnologias confirmadas, comunicação, contêineres; em Brownfield, evidências do observado e transições aprovadas. -->
+<!-- Estilo, responsabilidades, tecnologias confirmadas, comunicação, contêineres; diagrama Mermaid de containers/componentes quando esclarecer responsabilidades; em Brownfield, evidências do observado e transições aprovadas. -->
 
 ## 6. Fluxos principais
 <!-- Fluxos que afetam o desenho, mudanças de estado, assincronia e falhas; sequência Mermaid quando útil. -->

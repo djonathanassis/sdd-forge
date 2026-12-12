@@ -130,7 +130,7 @@ Defeito em tarefa concluída que afete fonte compartilhada: reproduza, identifiq
 
 ## 5. Estrutura de documentação
 
-Leia `references/artefatos.md` somente para criar, localizar ou atualizar artefatos e planejar tarefas individualizadas. Preserve caminhos existentes e uma fonte canônica por informação. Nunca crie documentos vazios; use apenas os necessários ao perfil. `review.md` é o único artefato permanente de revisão por feature revisada.
+Leia `references/artefatos.md` somente para criar, localizar ou atualizar artefatos e planejar tarefas individualizadas. Antes de fechar a decomposição/G3, execute a conferência estrutural aplicável de `references/validacao-estrutural.md`; resultado mecânico não substitui aprovação nem revisão. Para propostas ainda não gravadas, confira em memória ou cópia temporária autorizada, sem criar documentos canônicos antes da aprovação. Preserve caminhos existentes e uma fonte canônica por informação. Nunca crie documentos vazios; use apenas os necessários ao perfil. `review.md` é o único artefato permanente de revisão por feature revisada.
 
 ## 6. Perfis de execução
 

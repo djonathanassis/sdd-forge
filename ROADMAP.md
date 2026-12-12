@@ -58,3 +58,5 @@ Preserve projetos originais e volumes. Configure Matt quando necessário; não d
 ## Desenvolvimento v0.7.19
 
 Primeira entrega: separar referências do workflow, política de capacidades, análise Brownfield, G2 e retomada. Depois, simplificar os demais prompts/templates com auditoria, validar integrações reais, regressão e atualização. Não considerar metas percentuais ou comportamento comprovados antes das medições. Preservar as 11 skills, G0–G4 e aprovações. TEST-06 segue na baseline v0.7.18; testes da candidata em projetos isolados.
+
+Terceira entrega: templates proporcionais PRD/spec/plan/task, molde único de revisão, modelagem visual nos documentos donos e verificador somente leitura para IDs, cobertura e dependências do formato canônico. Formatos legados preservados; verificação semântica e validação em agentes continuam pendentes. Próxima etapa: regressão completa, distribuição/migração e cenários reais de integração.

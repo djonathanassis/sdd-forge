@@ -13,7 +13,7 @@ Data: A definir · Autor: A definir · Status: rascunho · HLD: A definir (ou N/
 | --- | --- | --- |
 
 ## 2. Componentes e dependências
-<!-- Limites, módulos, dependências permitidas/proibidas, interfaces compartilhadas e situação. Mermaid flowchart quando útil. -->
+<!-- Limites, módulos, dependências permitidas/proibidas, interfaces compartilhadas e situação. Mermaid flowchart com direção das dependências e fronteiras quando útil. -->
 
 ## 3. Conceitos transversais de implementação
 <!-- Mecanismos comuns, não regras locais de features. Referenciar HLD e specs. -->
@@ -26,7 +26,7 @@ Data: A definir · Autor: A definir · Status: rascunho · HLD: A definir (ou N/
 ### Estratégia de testes
 
 ## 4. Dados
-<!-- Convenções, consistência, entidades e relações globais. Referenciar schema/migrations; ER resumido quando útil. -->
+<!-- Convenções, consistência, entidades e relações globais. Referenciar schema/migrations; Mermaid erDiagram resumido quando útil, sem duplicar schema. -->
 
 ## 5. Interfaces
 <!-- Padrões de API/eventos e contratos compartilhados. Referenciar OpenAPI/schema; detalhes da feature no spec. -->

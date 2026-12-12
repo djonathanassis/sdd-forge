@@ -20,15 +20,15 @@
 - Status: A fazer
 - O que entrega / escopo: <comportamento verificável e exclusões>
 - Requisitos vinculados: <IDs/links>
-- Bloqueada por: <IDs ou nenhuma>
+- Bloqueada por: <IDs separados por vírgula ou Nenhuma>
 - Condições externas: <quando aplicável, condição de resolução>
 - Decisões atribuídas / consumidas: <IDs e referências à fonte/proprietária; somente se aplicável>
 
-**Critérios de aceite**
-- [ ] <ID local estável> — <resultado verificável e referência ao CA da feature>
+#### Critérios de aceite
+- [ ] <ID local estável> — <novo/regressão; resultado verificável> (Origem: <CA da feature>)
 
 **Evidências e bloqueios:** <resultados reais quando disponíveis>
 
 ## Validação da decomposição
 
-<!-- Registre aprovação real, cobertura ou exceção aprovada, pendências. Não é G3. O grafo e ondas são recalculados a partir das fontes donas; não copie status/escopo do task.md. Remova seções e comentários não aplicáveis. -->
+<!-- Registre aprovação real, cobertura ou exceção aprovada, pendências. Não é G3. O grafo e ondas são recalculados a partir das fontes donas; Mermaid opcional para dependências complexas, derivado do grafo; não copie status/escopo do task.md. Remova seções e comentários não aplicáveis. -->

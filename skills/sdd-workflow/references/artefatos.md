@@ -74,3 +74,20 @@ docs/features/001-nome-da-feature/
 ## Modelagem visual proporcional
 
 Use Mermaid dentro do artefato dono, somente quando esclarece relações difíceis: mapa funcional no brief, dependências no roadmap, contexto/containers no HLD, componentes e entidades no LLD, jornada no PRD, sequência/atividade/estado na spec e dependências/ondas nas tarefas. Não crie arquivo exclusivo por diagrama. Use IDs estáveis, diferencie proposta de decisão aprovada, confira sintaxe e coerência com texto/contratos; não declare renderização verificada sem ferramenta. Light: opcional; Standard/Strict: use quando materialmente útil. Ondas não autorizam paralelismo.
+
+### Seleção de diagramas
+
+| Artefato dono | Visual recomendado quando útil |
+| --- | --- |
+| Concepts Brief | flowchart: capacidades, atores e fronteiras funcionais |
+| Roadmap / tasks.md | flowchart: IDs e dependências, derivadas das fontes donas |
+| HLD | flowchart de contexto e containers no estilo C4 |
+| LLD | flowchart de componentes/dependências, erDiagram de relações compartilhadas |
+| PRD | flowchart da jornada e decisões do usuário |
+| Spec | sequenceDiagram, flowchart ou stateDiagram-v2 para contratos e estados |
+
+Não gere todos por rotina. Para Greenfield, rotule desenho proposto até aprovação; Brownfield distingue observado e planejado. Use Mermaid fenced no próprio Markdown, IDs estáveis, rótulos curtos, direção explícita e sem segredos. Valide sintaxe com ferramenta disponível e autorizada quando houver; caso contrário registre não renderizado. Confira nós/arestas contra fontes canônicas e atualize só o diagrama afetado. Não use diagramas como nova fonte de requisitos ou autorização.
+
+### Conferência mecânica de rastreabilidade
+
+Para novos documentos no formato canônico, use o verificador local somente leitura de `scripts/check-structure.py` (na pasta da skill sdd-workflow). Leia `references/validacao-estrutural.md` para formatos, comandos e limites. Não converta documentos legados só para atender ao parser. Resultado estrutural não substitui análise semântica, revisão independente, aprovação ou testes.

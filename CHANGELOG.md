@@ -86,3 +86,5 @@ Ver VALIDATION.md. A versão não foi exercitada em sessões reais de Claude Cod
 - Migração: snapshot íntegro da v0.7.18. Validação offline e em agentes reais ainda pendente.
 
 - Segunda etapa: instruções de design/contratos, scaffolds/revisão de código e integrações do setup carregadas por necessidade. Contratos de regressão apontam para os novos donos; setup não recomenda mais pasta permanente de relatórios EGM. Testes offline adicionados, execução pendente.
+
+- Terceira etapa: templates PRD/spec/plan/task mais compactos, revisão consolidada, Mermaid proporcional e verificação mecânica somente leitura do formato canônico. Não cria gates nem substitui evidência semântica. Validação completa pendente.

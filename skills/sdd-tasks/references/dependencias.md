@@ -13,3 +13,7 @@ Entre tarefas potencialmente independentes, procure escolhas que ambas teriam de
 ## Paralelismo
 
 Tarefas sem dependência mútua e sem decisão não resolvida podem ser candidatas à mesma onda. Não imponha exclusividade de arquivos por padrão; conflitos de edição exigem isolamento e integração coordenada, mas não são necessariamente dependência semântica. Execução paralela efetiva exige autorização do usuário, gates/planos individuais aplicáveis, dependências concluídas e isolamento seguro; valide integração. Não execute automaticamente em paralelo nem declare agentes disponíveis sem verificar.
+
+## Conferência automática
+
+O workflow coordena a verificação estrutural somente leitura dos documentos canônicos antes de aprovar a decomposição e depois de gravá-la. Para formato legado ou não suportado, confira manualmente IDs, cobertura, dependências e decisões compartilhadas. Não reescreva documentos só para o verificador. A cobertura por ID não prova a semântica nem a conclusão de critérios.

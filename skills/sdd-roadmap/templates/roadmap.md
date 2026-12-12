@@ -76,6 +76,8 @@ Gates de produto não substituem G1–G4 do Modular SDD.
 Uma data ou janela de entrega só deve ser incluída quando conhecida.
 -->
 
+<!-- Quando relações forem difíceis de entender, inclua Mermaid com IDs das funcionalidades e arestas predecessora → dependente, derivado das tabelas. Não replique status nem use o desenho como autorização. -->
+
 ## Riscos e dependências
 
 <!--
