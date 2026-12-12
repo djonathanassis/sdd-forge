@@ -3,7 +3,7 @@ name: sdd-doctor
 description: Diagnostica instalação, configuração, dependências e capacidade de execução do Modular SDD, sem alterar arquivos. Use após instalação, setup, atualização ou falha de integração.
 ---
 
-<!-- Modular SDD release: 0.7.17 -->
+<!-- Modular SDD release: 0.7.18 -->
 
 # Doctor do Modular SDD
 

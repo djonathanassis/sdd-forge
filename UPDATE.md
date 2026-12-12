@@ -1,12 +1,12 @@
-# Atualizador de versões — candidato (MEL-023)
+# Atualizador de versões — v0.7.18 (candidata, MEL-023/024)
 
-Este protótipo é uma etapa da proposta v0.7.18. Não altera VERSION nem cria release. Requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A distribuição candidata está sincronizada para v0.7.18. Publicação e validação real pendentes. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --check --prerelease
-./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --version v0.7.17 --dry-run
-# Após a release candidata existir e a migração ser integrada, use uma cópia isolada:
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.17 --dry-run
+# Após a release candidata existir, use a cópia isolada:
 ./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18 --dry-run
 ./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18
 ```
@@ -21,4 +21,14 @@ Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou
 
 ## Validação e pendências
 
-`python3 -m unittest discover -s tests -p test_update.py -v` executa 14 casos offline com fixtures, gh simulado e instalador de teste. `bash -n update.sh` valida a sintaxe do wrapper. Ambos passaram no ambiente de elaboração. Não houve execução contra a release privada real, Docker, agente real ou instalador completo. A integração MEL-024 (snapshot v0.7.17 e migração na próxima distribuição), as regressões da suíte original, a atualização real em cópia isolada e a publicação continuam pendentes. Não use a candidata para atualizar o projeto original antes dessas validações.
+UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. UPD-04: revalidação da candidata sincronizada aprovada (86/86, 100,396 s, commit 57b69c4). TEST-UPD-01 real pendente. Não atualize projetos originais antes do teste em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
+
+## Preparação de futuras versões
+
+Antes de sincronizar VERSION e marcadores, preserve a árvore intacta de `skills/` da tag anterior em `migration/vX.Y.Z/`. Não é mais necessário enumerar versões no instalador. Não crie snapshots a partir de instalações personalizadas. `v0.6` mantém o fluxo especial de remoção legada; o atualizador continua bloqueando `sdd-design` ativo para revisão manual. Não há rollback transacional.
+
+```bash
+python3 -m unittest discover -s tests -p 'test_migration*.py' -v
+python3 -m unittest discover -s tests -p test_update.py -v
+python3 -m unittest discover -s tests -v
+```

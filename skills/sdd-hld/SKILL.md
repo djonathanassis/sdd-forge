@@ -3,10 +3,10 @@ name: sdd-hld
 description: Cria, revisa e atualiza a arquitetura de alto nível por entrevista ou mudança pontual, respeitando o perfil Modular SDD e a arquitetura existente.
 ---
 
-<!-- Modular SDD release: 0.7.17 -->
+<!-- Modular SDD release: 0.7.18 -->
 # SDD HLD
 
-Módulo Modular SDD v0.7.17. Pode ser acionado diretamente ou pelo sdd-workflow. Não implementa código nem libera gates por conta própria.
+Módulo Modular SDD v0.7.18. Pode ser acionado diretamente ou pelo sdd-workflow. Não implementa código nem libera gates por conta própria.
 
 ## Escolha do modo
 

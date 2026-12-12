@@ -91,6 +91,16 @@ class Updater(unittest.TestCase):
         with patch.dict(os.environ,{'XDG_CONFIG_HOME':str(self.root/'cfg')}):
             a=type('Args',(),{'project':None,'agent':'opencode'})()
             self.assertEqual(u.destination(a),self.root/'cfg/opencode/skills')
+    def test_legacy_two_component_snapshot(self):
+        snapshot = self.pkg/'migration/v0.7.17'
+        snapshot.rename(snapshot.parent/'v0.7')
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertTrue(u.preflight(self.pkg,self.dest,'v0.7.18'))
+    def test_future_snapshot_cannot_authorize_migration(self):
+        snapshot = self.pkg/'migration/v0.7.17'
+        snapshot.rename(snapshot.parent/'v0.7.19')
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(u.preflight(self.pkg,self.dest,'v0.7.18'))
     def test_unknown_snapshot_blocks(self):
         shutil.rmtree(self.pkg/'migration')
         with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):

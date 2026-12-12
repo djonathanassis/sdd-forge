@@ -1,5 +1,13 @@
 # Changelog — SDD Forge
 
+## v0.7.18 — Atualizador de versões e migração segura (candidata)
+
+- MEL-023: update.sh e scripts/update.py consultam releases privadas via GitHub CLI; seleção de versão, dry-run, bloqueio de conflitos e downgrade, validação do pacote, instalação core-only e diagnóstico.
+- MEL-024: descoberta automática e numérica de snapshots anteriores, preservação de alterações locais e symlinks; snapshot integral v0.7.17 (50 arquivos das 11 skills); fluxo legado v0.6 preservado.
+- TEST-05 registrado; MEL-025–028 permanecem propostas. Nenhuma mudança funcional nas skills, perfis, gates ou dependências externas; apenas metadados e marcadores de release.
+- UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (114,969 s e 117,137 s); 59 regressões e 27 casos de atualização/migração. UPD-04: candidata sincronizada validada no commit 57b69c4 (86/86 em 100,396 s; sync-version --check OK). TEST-UPD-01 real pendente.
+- Sem rollback transacional; usar cópia isolada. Merge, tag e publicação ainda pendentes.
+
 ## v0.7.17 — Autonomia, autorização e reprodutibilidade
 
 - Identidade pública SDD Forge (repositório `sdd-forge`); Modular SDD permanece o nome da metodologia e dos identificadores internos. Edição de apresentação da mesma versão, sem mudanças nas skills ou snapshots.

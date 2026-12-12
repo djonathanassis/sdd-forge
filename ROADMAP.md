@@ -10,7 +10,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.15 | Docker obrigatório e estrutura proporcional | Exercitado na v0.7.16 |
 | v0.7.16 | Confiabilidade | TEST-03/04 reportados, limitações registradas |
 | v0.7.17 | Autonomia, autorização e reprodutibilidade | Publicada; TEST-05 reportado como aprovado com ressalvas |
-| v0.7.18 (proposta) | Atualizador de versões e migração segura | Pendente de integração, regressões offline e validação de atualização real |
+| v0.7.18 (candidata) | Atualizador de versões e migração segura | UPD-03 e UPD-04 aprovados offline (86/86 em três execuções); publicação e TEST-UPD-01 pendentes |
 | v0.7.19 (proposta) | Ajustes comprovados e avaliação de arquitetura/domínio | Escopo condicionado a TEST-06/07 e revisão de MEL-025–028 |
 | v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
@@ -40,8 +40,8 @@ TEST-05 usa evidências reportadas pelo agente, não reexecução independente. 
 | --- | --- | --- |
 | UPD-01 | MEL-023: atualizador de releases | Seleção de tag/estável/pre-release, autenticação gh, inventário, dry-run, bloqueio de conflitos e downgrade, validação do pacote, delegação ao instalador e doctor |
 | UPD-02 | MEL-024: migração e snapshots | Reconhecer snapshots intactos, preservar alterações e symlinks, arquivar versões anteriores fora de skills, manter compatibilidade com migrações antigas |
-| UPD-03 | Testes de distribuição | Rodar os 59 casos históricos aplicáveis e novos testes do atualizador/migração; registrar resultados reais, inclusive falhas |
-| UPD-04 | Release candidata v0.7.18 | Documentação, VERSION e marcadores sincronizados; tag e publicação somente com autorização explícita |
+| UPD-03 | Testes de distribuição | Aprovado: 86/86 em duas execuções antes da sincronização final (114,969 s e 117,137 s); ver VALIDATION.md |
+| UPD-04 | Release candidata v0.7.18 | Candidata sincronizada e validada: 86/86, 100,396 s, commit 57b69c4; merge, tag e publicação somente com autorização explícita |
 | TEST-UPD-01 | Atualização real v0.7.17 → v0.7.18 | Cópia isolada de projeto Claude Code; dry-run, atualização, doctor, recarga da sessão, verificação da versão efetivamente carregada e repetição idempotente; confirmar backups e skills externas preservadas |
 
 TEST-UPD-01 não substitui os testes de comportamento. Repetir em OpenCode e escopo global quando houver ambiente isolado disponível. Se houver falha, registrar o delta e corrigir antes de avançar a validação sobre a versão afetada.

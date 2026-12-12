@@ -3,10 +3,10 @@ name: sdd-plan-task
 description: Planeja uma tarefa elegível antes da implementação, com contratos, verificação de cada critério, pontos de teste e aprovação conforme o perfil. Cria, revisa e atualiza o plano individual.
 ---
 
-<!-- Modular SDD release: 0.7.17 -->
+<!-- Modular SDD release: 0.7.18 -->
 # SDD PLAN-TASK — planejamento verificável
 
-Módulo do Modular SDD v0.7.17, inspirado em plan-task da Full Cycle. Pode ser invocado diretamente ou pelo sdd-workflow. Não implementa código nem autoriza outras tarefas.
+Módulo do Modular SDD v0.7.18, inspirado em plan-task da Full Cycle. Pode ser invocado diretamente ou pelo sdd-workflow. Não implementa código nem autoriza outras tarefas.
 
 | Modo | Quando | Leia |
 | --- | --- | --- |
