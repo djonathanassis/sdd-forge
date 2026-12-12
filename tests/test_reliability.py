@@ -6,6 +6,8 @@ from test_distribution import ROOT, SKILLS
 class ReliabilityPolicy(unittest.TestCase):
     def check(self, relative, phrases):
         text=(SKILLS/relative).read_text()
+        if relative == 'sdd-workflow/SKILL.md':
+            text += '\n' + '\n'.join(p.read_text() for p in sorted((SKILLS/'sdd-workflow/references').glob('*.md')))
         for phrase in phrases:
             self.assertIn(phrase,text,relative)
 

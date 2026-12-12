@@ -34,3 +34,21 @@ IDs MEL propostos após as validações TEST-02 a TEST-05 e manutenção da dist
 | MEL-028 | A investigar | TEST-05 VAL-004 | Medir custo e benefício de revisão/clarificação no Light; preservar eixos até evidência suficiente | A investigar |
 
 VAL-026 (string vazia) é decisão de produto, não correção automática da metodologia. Confirme causas e resultados em novos testes antes de expandir regras.
+
+## v0.7.19 — escopo consolidado (em desenvolvimento)
+
+UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias relacionadas, sem substituir MEL-001–028.
+
+| ID | Prioridade | Origem | Melhoria e critério de validação | Estado |
+| --- | --- | --- | --- | --- |
+| MEL-029 | Alta | Workflow | Encadear módulos e G0–G4 automaticamente respeitando autorizações; preparar próxima tarefa e retomar por evidências. | Em desenvolvimento; validação pendente |
+| MEL-030 | Alta | Contexto | Auditar 11 skills, reduzir prompts por referências seletivas, eliminar duplicação e medir tokens/contexto/interações. | Em desenvolvimento; validação pendente |
+| MEL-031 | Alta | Integrações | External Skills First: capacidade obrigatória, ferramenta preferencial, fallback seguro, detecção contextual e precedência SDD. | Em desenvolvimento; validação pendente |
+| MEL-032 | Alta | EGM | Automatizar protocolo compatível, isolamento, consolidação, revisão focalizada, limites e retomada; confirmar Major/Blocker no alvo final. | Em desenvolvimento; validação pendente |
+| MEL-033 | Alta | Revisão | Um review.md permanente por feature; temporários exclusivos, evidência consolidada, preservar legado e retomada. | Em desenvolvimento; validação pendente |
+| MEL-034 | Alta | Brownfield | Análise estrutural obrigatória antes de G1; preferir untangle-codebase compatível e diagnóstico sem escrita, fallback nativo, refatoração só autorizada. | Em desenvolvimento; validação pendente |
+| MEL-035 | Alta | Documentos | Templates proporcionais, fonte canônica, reduzir spec/plan/tasks, verificar cobertura, referências e consistência. | Em desenvolvimento; validação pendente |
+| MEL-036 | Média | Visual | Mermaid proporcional nos documentos existentes; IDs, consistência e sintaxe. | Em desenvolvimento; validação pendente |
+| MEL-037 | Alta | Execução | Dependências, critérios integrais, contratos compartilhados, TDD, revisão, G4 e retomada sem repetir trabalho válido. | Em desenvolvimento; validação pendente |
+| MEL-038 | Alta | Confiabilidade | Pré-requisitos, Docker, fontes oficiais, falhas de scripts, privacidade, isolamento, idempotência; conciliar MEL-002–028. | Em desenvolvimento; validação pendente |
+| MEL-039 | Alta | Validação | Comparar baseline, testar três perfis, Greenfield/Brownfield, integrações e retomada nos agentes, migração v0.7.18, sem publicar antes de evidências. | Em desenvolvimento; validação pendente |

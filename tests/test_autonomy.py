@@ -5,6 +5,8 @@ import test_reliability as previous
 class AutonomyPolicy(unittest.TestCase):
     def check(self, relative, *phrases):
         body=(SKILLS/relative).read_text()
+        if relative == 'sdd-workflow/SKILL.md':
+            body += '\n' + '\n'.join(p.read_text() for p in sorted((SKILLS/'sdd-workflow/references').glob('*.md')))
         for phrase in phrases: self.assertIn(phrase,body,relative)
     def test_minimal_prompt_and_gates(self):
         self.check('sdd-workflow/SKILL.md','não precisa repetir Docker','Não dispense aprovação obrigatória de Standard/Strict','não invente aprovação dos seams')

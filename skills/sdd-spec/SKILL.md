@@ -3,10 +3,10 @@ name: sdd-spec
 description: Sintetiza decisões e requisitos de uma funcionalidade em uma especificação técnica rastreável, incluindo interfaces, dados, riscos e estratégia de testes de comportamento. Cria, revisa ou atualiza a spec sem repetir a descoberta; use quando houver contexto suficiente para desenhar a solução técnica.
 ---
 
-<!-- Modular SDD release: 0.7.18 -->
+<!-- Modular SDD release: 0.7.19 -->
 # SDD SPEC — síntese técnica
 
-Módulo próprio do Modular SDD v0.7.18, inspirado na `to-spec` da Full Cycle. Pode ser invocado diretamente ou pelo `sdd-workflow`. Não desabilite a invocação pelo modelo. Não implemente código, crie tarefas, faça commits nem publique automaticamente.
+Módulo próprio do Modular SDD v0.7.19, inspirado na `to-spec` da Full Cycle. Pode ser invocado diretamente ou pelo `sdd-workflow`. Não desabilite a invocação pelo modelo. Não implemente código, crie tarefas, faça commits nem publique automaticamente.
 
 ## Modos
 
@@ -20,7 +20,7 @@ Leia `templates/spec.md` e somente a referência do modo aplicável. Se já exis
 
 ## Entradas e fronteiras
 
-- Leia AGENTS.md, instruções locais, contexto da conversa, CONTEXT.md, GLOSSARY.md e fontes existentes pertinentes. Use `docs/concepts_brief.md`, roadmap/backlog, PRD da feature, HLD, LLD, ADRs, código e testes conforme existirem; não crie documentos globais só por falta deles. Em Brownfield inspecione o comportamento atual, contratos, dados, dependências e testes afetados. Em Greenfield use decisões confirmadas, sem inventar código existente.
+- Leia AGENTS.md, instruções locais, contexto da conversa, CONTEXT.md, GLOSSARY.md e fontes existentes pertinentes. Use `docs/concepts_brief.md`, roadmap/backlog, PRD da feature, HLD, LLD, ADRs, código e testes conforme existirem; não crie documentos globais só por falta deles. Em Brownfield, confirme a análise estrutural obrigatória do G0 conforme sdd-workflow; se ausente, encaminhe ao workflow para diagnóstico somente leitura antes de concluir G1. Inspecione o comportamento atual, contratos, dados, dependências e testes afetados. Em Greenfield use decisões confirmadas, sem inventar código existente.
 - O PRD é dono dos requisitos específicos quando existe. Referencie IDs HU/RF/RN/CA e títulos; não replique histórias ou critérios. Sem PRD separado (inclusive Strict com equivalente justificado pelo workflow), a spec também guarda requisitos e critérios observáveis, com IDs estáveis. No Strict, requisitos de produto aprovados são obrigatórios para G1; um rascunho PRD separado pode ser usado para elaborar spec em aprovação agrupada coordenada pelo workflow, sem fechar G1 até ambas serem aprovadas; a seção HU/RF/RN/CA na própria spec pode ser o equivalente, com aprovação conjunta e distinta dos requisitos e design. Não exija um documento adicional. Reutilize convenções e fontes de verdade existentes.
 - HLD é dono do desenho global; LLD, mecanismos e convenções compartilhados; ADRs, decisões difíceis de reverter. A spec é dona do design específico da feature. Contratos e schemas existentes têm seus artefatos proprietários; a spec descreve o delta e aponta para eles. Não replique schemas nem documente regras globais novamente.
 - Diferencie fato verificado, decisão confirmada, proposta e pendência. Não repita entrevista de descoberta. Se faltar decisão material, liste a lacuna e encaminhe ao workflow/clarificação (`grilling` ou `grill-with-docs` quando disponíveis e autorizadas, ou confirmação humana). Sem resposta, registre `A definir`, bloqueie o gate afetado e mantenha rascunho. Não converta uma proposta em decisão por silêncio.

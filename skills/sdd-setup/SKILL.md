@@ -6,7 +6,7 @@ description: >-
   na retomada de setup, na migração ou quando a configuração precisar de revisão.
 ---
 
-<!-- Modular SDD release: 0.7.18 -->
+<!-- Modular SDD release: 0.7.19 -->
 
 # Setup do Modular SDD
 
@@ -103,6 +103,8 @@ Se a configuração Matt exigir intervenção manual, informe explicitamente que
 Verifique a versão e escopo do plugin/adaptador e as skills egm-bootstrap, egm-brainstorm, egm-review, egm-resolve e egm-drift-report; inventarie também egm-draft, egm-lite e egm-review-loop se a versão os oferecer. Verifique se estão efetivamente disponíveis e se há evidência de compatibilidade do ambiente/isolamento e dos artefatos. Verifique restrições de invocação. A existência de arquivos não prova execução. Não baixe adaptadores, não altere versões e não execute revisão para testar setup. Se plugin nativo estiver ausente e o usuário desejar integração, oriente a instalação/ativação oficial no escopo aprovado e retome a conferência; não mude permissões ou marketplace silenciosamente. G2 futuro é pendente, não erro de setup; só bloqueia avanço quando a revisão for exigível. Sem EGM compatível, ofereça descoberta/bootstrap manual autorizado e, no Strict, revisão humana explicitamente registrada para G2; nunca simule revisão independente. Se a integração estiver pendente, informe. Verifique disponibilidade de tdd, code-review e demais skills apenas quando necessárias; não declare testes ou revisões concluídos. Use `sdd-doctor` se disponível para o inventário inicial ou validação final, sem repetir diagnóstico atual suficiente. Não torne a ausência do doctor bloqueio do setup e não invente sua execução.
 
 Antes de decidir sobre capacidades externas, use o procedimento de evidência do sdd-doctor; consulte também a documentação distribuída com a versão instalada (para EGM, inclusive `docs/claude.md` no plugin, quando existente). Proponha `EGM artifact directory: docs` (ou diretório do brief existente) como configuração durável quando o suporte estiver confirmado. Se a evidência faltar, registre NÃO VERIFICADO, não “não suportado”; informe caminho consultado, versão e impacto. Não suponha que procurar apenas no SKILL.md esgota a documentação. Para revisão, workflow passa explicitamente a pasta `docs/features/<feature>/review/` e o GoldfishContext real. Confirme a configuração e as restrições na sessão; não trate cache ou arquivo como execução comprovada. Para Matt, reutilize as respostas e o contrato da seção 3, sem duplicá-los. Não mude skills externas.
+
+Para Brownfield, informe untangle-codebase como integração preferencial de análise estrutural. Detecte por diagnóstico contextual, sem instalar automaticamente; se indisponível, a capacidade será atendida pelo procedimento nativo do workflow. Não execute refatoração no setup.
 
 ## 5. Preparar Git e baseline
 

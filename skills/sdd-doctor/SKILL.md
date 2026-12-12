@@ -3,7 +3,7 @@ name: sdd-doctor
 description: Diagnostica instalação, configuração, dependências e capacidade de execução do Modular SDD, sem alterar arquivos. Use após instalação, setup, atualização ou falha de integração.
 ---
 
-<!-- Modular SDD release: 0.7.18 -->
+<!-- Modular SDD release: 0.7.19 -->
 
 # Doctor do Modular SDD
 
@@ -18,6 +18,8 @@ Apresente primeiro bloqueios e depois avisos, indicando o que não pôde verific
 ## Evidência de capacidades externas
 
 Use os estados CONFIRMADO, NÃO SUPORTADO e NÃO VERIFICADO para cada capacidade necessária, separados de presença/ativação/execução. Leia a documentação da revisão instalada, não apenas o cabeçalho da skill: SKILL.md, referências pertinentes, README e documentação do plugin (para EGM, inclusive `docs/claude.md` quando presente). Registre versão, origem/caminho, trecho ou parâmetro consultado e efeito para a etapa. NÃO SUPORTADO exige evidência explícita de incompatibilidade ou ausência comprovada na interface documentada aplicável; busca inconclusiva, arquivo inacessível ou documentação incompleta é NÃO VERIFICADO. Confirme parâmetros como `EGM artifact directory`, `Step` e `GoldfishContext` antes de recomendá-los. Documentação de outra versão não prova suporte instalado; se consultar fonte oficial externa, identifique a revisão. Não invoque skill manual-only, não altere plugins e não execute fluxo apenas para diagnosticar. O script estático não certifica essas capacidades; a verificação contextual é responsabilidade desta skill.
+
+Para análise estrutural Brownfield, verifique contextual e somente leitura a origem, versão, restrições e modo de diagnóstico sem escrita da untangle-codebase. Presença não comprova acionamento automático. Se ausente/incompatível/não verificada, encaminhe ao fallback mínimo do workflow; ausência da skill externa não é erro do núcleo.
 
 ## Ambiente Docker
 

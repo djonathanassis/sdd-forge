@@ -38,7 +38,7 @@ class Consolidation(unittest.TestCase):
         self.assertIn('AGENTS.md apenas habilita a política', (SKILLS/'sdd-workflow/SKILL.md').read_text())
 
     def test_egm_native_and_project_limits_contract(self):
-        text = (SKILLS/'sdd-workflow/SKILL.md').read_text()
+        text = (SKILLS/'sdd-workflow/references/revisao.md').read_text()
         line = next(line for line in text.splitlines() if line.startswith('- Limites de revisão:'))
         for phrase in ('limite nativo de re-auditoria', 'execuções de revisão por gate', 'padrão 2', 'única revisão independente focalizada', 'não dispense requisito obrigatório'):
             self.assertIn(phrase, line)

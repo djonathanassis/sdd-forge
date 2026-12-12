@@ -7,9 +7,9 @@ description: >-
   o contexto e o risco, reutiliza documentação e controla a aprovação antes de codificar.
 ---
 
-<!-- Modular SDD release: 0.7.18 -->
+<!-- Modular SDD release: 0.7.19 -->
 
-# Modular SDD — v0.7.18
+# Modular SDD — v0.7.19
 
 ## Objetivo
 
@@ -56,6 +56,8 @@ Classifique o contexto por área afetada, não pela idade do repositório. Um no
 
 ### Brownfield — projeto existente
 
+Antes de fechar G0, execute a análise estrutural obrigatória de `references/analise-estrutural.md`, preferindo untangle-codebase quando compatível e disponível. Reutilize achados atuais; diagnóstico sem escrita, refatoração somente autorizada.
+
 - Comece em modo de inspeção: leia instruções locais, documentação, estrutura, manifests, dependências, configuração, testes, contratos, migrations e código da área afetada. Consulte histórico do Git quando útil. Não exponha segredos; não execute operações destrutivas ou altere arquivos nessa etapa.
 - Identifique arquitetura real, convenções, limites, dependências, invariantes, contratos públicos, comportamento atual e cobertura de testes relevante. Registre evidências por caminho/símbolo e separe lacunas de hipóteses. Não presuma que a documentação ou o código isoladamente expressem a intenção do negócio.
 - Reaproveite tickets, especificações, README, ADRs e outros artefatos existentes. Não reinicie a descoberta global, não imponha uma nova arquitetura e não reescreva documentação que já atende à necessidade.
@@ -96,7 +98,7 @@ Mostre ao usuário: tipo de demanda, perfil, justificativa, etapas escolhidas, e
 
 ## 4. Roteamento para ferramentas
 
-Descubra as skills e comandos realmente disponíveis no ambiente. Não invente chamadas, não instale dependências sem autorização e não afirme ter executado uma skill indisponível.
+Descubra somente as capacidades necessárias à etapa e os comandos realmente disponíveis na sessão. Prefira integrações externas compatíveis a reimplementações; a capacidade obrigatória não torna a dependência obrigatória. Use fallback mínimo autorizado quando indisponível, preservando independência real ou revisão humana quando exigida. Leia apenas referências pertinentes; não invente chamadas, não instale dependências sem autorização e não afirme ter executado uma skill indisponível. Políticas de escopo, aprovação, Git, Docker e segurança do SDD prevalecem; se a integração não puder respeitá-las, não a execute.
 
 - Contexto: preferir egm-bootstrap para documentação de código existente quando necessário e com suporte a seus agentes; egm-drift-report para divergências relevantes quando houver artefatos compatíveis. Não execute varredura global por padrão.
 - Discovery: preferir egm-brainstorm. Se não houver suporte aos subagentes independentes exigidos pelo EGM, informe o bloqueio e ofereça descoberta simples, sem chamá-la de revisão EGM.
@@ -112,20 +114,9 @@ Descubra as skills e comandos realmente disponíveis no ambiente. Não invente c
 
 Se um módulo necessário não tiver ferramenta, execute o procedimento manual equivalente quando autorizado, deixando clara a diferença. Nunca simule subagentes independentes.
 
-### Integração EGM — contrato de adaptação
+### Revisão independente
 
-- Confirme versão, nomes, permissões e parâmetros oficiais da skill instalada antes de invocar. Em Claude Code com EGM 0.1.1, prepare a chamada manual completa, substituindo os caminhos reais: `/egm:egm-brainstorm <problema>. EGM artifact directory: docs. Registre em docs/concepts_brief.md, em português brasileiro; classifique decisões abertas como produto (PRD) ou técnica (spec).` Não selecione Publish as RFC quando a fonte canônica já for o brief. Descoberta local referencia o brief ou spec da feature conforme a regra de propriedade. Verifique o arquivo produzido, não apenas o texto da resposta.
-- Para revisão: `/egm:egm-review <pasta-da-feature>/spec.md Step: feature_spec. GoldfishContext: <arquivo-canônico-de-instruções>. EGM artifact directory: <pasta-da-feature>/review`. Use `Step: 7` apenas se a versão instalada declarar o modo isolado, se seus pré-requisitos forem atendidos e se risco/escopo justificarem revisão direcionada; registre a justificativa e a cobertura. Para alto risco use o modo completo compatível; não substitua estágios obrigatórios de uma chamada nativa. Não descarte relatórios, nem altere skills externas. Se outro agente/nome não oferecer a chamada, use a interface efetivamente suportada; não invente sintaxe nem adapte a API por conta própria.
-- Respeite manual-only: apresente o comando completo ao usuário, indique escolhas/caminhos já aprovados e, após execução, retome automaticamente quando a sessão permitir ou peça `/sdd-workflow` para retomar. Confira os artefatos reais, versão e evidências de isolamento. Não chame uma skill manual-only por leitura indireta. Não duplique descoberta/EGM draft/spec.
-- O fim do EGM ou a opção “begin implementation planning” não decide G2. Consolide `review.md` com alvo/revisão, modo, evidências de revisão independente ou humana, links para relatórios nativos, achados por ID, resolução/contestação e decisão de G2. Todo Major ou Blocker precisa de disposição registrada antes de fechar G2; não deixe Major/Blocker em aberto. Achado que afete requisito, contrato ou risco obrigatório deve ser corrigido ou refutado com evidência; não aceite por mera preferência. Nits podem ser aceitos com justificativa. Se a revisão exigida não ocorreu, G2 fica pendente. Não alegue independência sem evidência.
-- Encerramento proporcional: antes de Step 7 isolado, oriente: se Major/Blocker, resolver achados; se apenas Nits ou nenhum, pausar/concluir sem iniciar Stage 8. Use os rótulos reais da interface (por exemplo Resolve findings with agent e Pause Review); não presuma encerramento automático. Se o usuário escolher outro estágio, preserve relatórios e registre o desvio, sem imputar falha à metodologia sem evidência. Um Stage 8 limpo não resolve Majors do Stage 7.
-- Limites de revisão: cada execução EGM respeita seu limite nativo de re-auditoria, sem alterar a skill. O limite do projeto SDD conta execuções de revisão por gate (padrão 2, não dois resultados limpos); registre execução, modo, re-auditorias e achados em review.md. Todo achado conta, inclusive o que nasce de uma correção. Não reinicie a contagem ao trocar modo/revisor. Se a política do projeto também limitar re-auditorias internas, use apenas chamadas oficiais compatíveis; se não houver, solicite decisão humana antes da execução. O limite SDD governa o avanço. Resolva por edições pontuais, verificando cada achado aceito contra o delta. Mudanças materiais exigem reaprovação da fonte afetada. No limite, se uma correção final foi autorizada, permita uma única revisão independente focalizada do delta, sem reiniciar a rodada inteira. Se não for possível ou persistir bloqueio, pare para decisão humana registrada; não dispense requisito obrigatório nem prolongue ciclos automaticamente. A decisão pode corrigir com nova autorização de escopo, refutar com evidência, ou manter G2 bloqueado.
-
-### Evidência de fechamento do G2
-
-Quando a revisão for exigida, vincule em review.md (ou equivalente) a revisão efetiva do alvo revisado e do alvo final, identificáveis por revisão, diff ou hash. Para cada Major/Blocker registre ID, disposição, trecho afetado, evidência da correção ou refutação e verificador. Correção ou refutação pelo autor não é confirmação independente. Antes de declarar G2 atendido, a revisão independente compatível ou a revisão humana explícita deve confirmar os Major/Blocker resolvidos na versão final, inclusive mudanças materiais e achados de regressão. Se houver alteração material, revalide G1 e aprovações afetadas. Correções somente editoriais/Nits sem efeito semântico exigem leitura do arquivo gravado e conferência do delta, não nova rodada por rotina. Se houver dúvida sobre materialidade, trate como material. Uma revisão de outro estágio com cobertura diferente não substitui a confirmação dos achados anteriores.
-
-Use a próxima execução permitida pelo limite SDD ou, no limite, a única checagem focalizada prevista acima. Registre quem verificou, alvo/delta, resultado e pendências; revisão humana alternativa exige decisão explícita e evidência sobre os trechos, não aprovação genérica. Se a interface não permitir nova revisão automaticamente, forneça comando manual ou alternativa humana; sem evidência, G2 permanece pendente e não decomponha tarefas Strict. Não crie novo gate nem reexecute revisão integral por uma correção editorial.
+Quando G2 for aplicável, leia `references/revisao.md` e execute o caminho compatível automaticamente até uma decisão humana necessária. G2 não é conclusão do EGM: exige confirmação independente de Major/Blocker no alvo final, G1 vigente e evidências consolidadas no único `review.md`.
 
 ### Integração Matt e retomada
 
@@ -133,79 +124,13 @@ Use configuração existente de `sdd-setup`, origem/namespace confirmados e trac
 
 ### Handoff e alterações depois de uma entrega
 
-Ao término de cada módulo, leia resultado e gate, acione automaticamente a próxima skill própria elegível na mesma sessão (não exija nova chamada só para trocar de módulo). Pause apenas por aprovação necessária, decisão material, pré-requisito impeditivo, integração manual, entrega não autorizada ou encerramento. Não reinicie módulos já aprovados. Se a execução foi interrompida, retome pelo último gate comprovado, não por suposição.
+Ao entrar e após cada módulo, derive a próxima ação pelos gates, pré-requisitos e evidências atuais. Acione automaticamente a próxima skill própria elegível na mesma sessão (não exija nova chamada só para trocar de módulo); após G4 e entrega exigida, prepare o plano da próxima tarefa elegível, não a implemente antes de G3 aplicável. Se houver mais de uma tarefa, use ordem/dependências e prioridade aprovadas; ondas não autorizam paralelismo. Retome após interrupção, compactação, limite de uso ou falha quando uma nova execução estiver disponível: confira estado real, aprovação da revisão atual, diff e evidências ainda válidas; não repita módulos comprovados. Não prometa execução em segundo plano fora das capacidades do agente. Pause apenas por aprovação necessária, decisão material, pré-requisito impeditivo, integração manual, entrega não autorizada ou encerramento. Não reinicie módulos já aprovados. Se a execução foi interrompida, retome pelo último gate comprovado, não por suposição.
 
 Defeito em tarefa concluída que afete fonte compartilhada: reproduza, identifique tarefa e documento donos, efeito em critérios e consumidores. Proponha (a) exceção pequena na tarefa atual, autorizada e com atualização pontual da fonte dona, critério de regressão e registro nas tarefas afetadas; (b) reabrir a dona ou criar tarefa separada quando mudança relevante/independente; (c) aceitar risco somente se não violar requisito obrigatório. A escolha humana fica registrada. Preserve IDs, baseline e histórico de G4; revalide critérios e gates afetados por materialidade. Não marque defeito corrigido até obter evidência. Não faça alteração de contrato por decisão unilateral da consumidora.
 
 ## 5. Estrutura de documentação
 
-Padrão para projetos novos; em projetos existentes, preserve os caminhos e as convenções já adotadas. Não mova arquivos sem aprovação. Crie somente os documentos necessários, nunca diretórios vazios.
-
-```text
-projeto/
-├── README.md
-├── AGENTS.md
-├── CONTEXT.md
-├── GLOSSARY.md
-└── docs/
-    ├── concepts_brief.md
-    ├── hld.md
-    ├── lld.md
-    ├── roadmap.md
-    ├── adr/
-    │   └── 001-decisao.md
-    └── features/
-        └── 001-nome-da-feature/
-            ├── prd.md
-            ├── spec.md
-            ├── tasks.md
-            ├── review.md
-            └── tasks/
-                └── 001-nome-da-tarefa/
-                    ├── task.md
-                    └── plan.md
-```
-
-- README.md: apresentação, instalação, execução e links para documentação. Não crie um README em docs/ por padrão. Preserve READMEs locais existentes e os que forem autorizados para bootstrap focalizado.
-- AGENTS.md: instruções, convenções e referências para agentes; não copie a documentação de domínio.
-- CONTEXT.md: linguagem, regras e contexto do domínio. GLOSSARY.md: vocabulário separado apenas quando necessário; caso contrário mantenha os termos no CONTEXT.md. Contextos locais são permitidos para domínios complexos, sem copiar o contexto global.
-- docs/concepts_brief.md: resultado da descoberta global, com objetivos, exclusões, alternativas, decisões, critérios de sucesso e questões em aberto relevantes. Não exija um product-brief.md adicional. Para descoberta restrita a uma feature, registre seus resultados no PRD ou spec da feature, referenciando a origem; use um concepts_brief.md local apenas se necessário.
-- docs/roadmap.md: Fases de entrega, objetivos, critérios de avanço, IDs estáveis, prioridades, dependências, status e links das funcionalidades quando houver necessidade de roadmap. Use sdd-roadmap a partir de docs/concepts_brief.md ou fonte equivalente existente. Fases (F01) e funcionalidades (F001) têm IDs distintos; preserve convenções existentes. Gates de produto não substituem G1–G4. Status sugeridos: Planejada, PRD pronto (quando aplicável), Spec pronta, Em andamento, Concluída. É a fonte de verdade do status da funcionalidade quando o roadmap existir; reutilize o backlog equivalente em projetos existentes.
-- docs/hld.md: arquitetura de alto nível compartilhada pelo sistema, incluindo componentes, tecnologias, integrações e infraestrutura quando relevantes.
-- docs/lld.md: detalhamento técnico global, incluindo organização interna, responsabilidades, padrões e convenções quando necessário. Não duplique o design específico de uma feature.
-- Mantenha HLD e LLD diretamente em docs/, sem criar uma subpasta de arquitetura em projetos novos. Em projetos existentes, reutilize os caminhos atuais e só mova documentos com aprovação explícita.
-- docs/adr/: decisões arquiteturais relevantes, contexto, alternativas, decisão, consequências e status; preserve numeração existente.
-- docs/features/<id>-<nome>/: toda a documentação de uma mudança relevante, incluindo novas funcionalidades, correções, refatorações ou modernizações. Use o próximo identificador disponível ou a convenção existente.
-- prd.md: requisitos de produto, opcional se o spec.md bastar. spec.md: requisitos verificáveis e estratégia técnica. tasks.md: tarefas rastreáveis no perfil Standard; índice, links e ordem no perfil Strict. review.md: achados, decisões e resolução, quando a revisão for acionada. Outros artefatos, como contratos, migração ou pesquisas, ficam na pasta da feature apenas quando agregarem informação distinta.
-- Mudanças leves podem ser documentadas em um ticket existente com critérios de aceitação e plano curto, sem criar pasta de feature.
-
-O orquestrador deve mapear as entradas e saídas das skills externas para esses caminhos, sem alterar os arquivos instalados nem impor layouts de terceiros. Quando uma skill não aceitar os caminhos ou formatos necessários, declare a incompatibilidade e utilize um adaptador aprovado ou o procedimento manual equivalente. Não afirme que a integração está funcionando sem verificá-la. Não utilize GitHub Spec Kit, seus comandos, templates ou infraestrutura nesta metodologia.
-
-### Organização das tarefas no perfil Strict
-
-```text
-docs/features/001-nome-da-feature/
-├── prd.md
-├── spec.md
-├── review.md
-├── tasks.md
-└── tasks/
-    ├── 001-primeira-tarefa/
-    │   ├── task.md
-    │   └── plan.md
-    └── 002-segunda-tarefa/
-        ├── task.md
-        └── plan.md
-```
-
-- Use identificadores estáveis, por exemplo F001-T001, e nomes descritivos. Respeite a numeração existente. Não renumere tarefas concluídas.
-- tasks.md: índice com IDs, títulos, links e ordem de execução. Não copie o escopo, o status ou os critérios de cada task.md. Indique dependências por referência; mantenha as dependências específicas no task.md, sem manter duas versões manuais da mesma informação.
-- task.md: fonte de verdade do status, objetivo, escopo, dependências, atribuição/consumo de decisões compartilhadas, referências aos requisitos do PRD/spec, critérios de aceitação e evidências de conclusão de uma tarefa. Status sugeridos: A fazer, Em planejamento, Aguardando aprovação, Em andamento, Bloqueada, Concluída. Registre bloqueios e resultados efetivos dos testes.
-- plan.md: use sdd-plan-task somente para tarefa elegível. Registre referências sem copiar requisitos, método/cenário/teste previsto ou evidência esperada por ID de critério, seams, contratos novos/alterados/removidos e sua cobertura, decisões, arquivos/interfaces, sequência TDD, testes existentes afetados, dados, riscos/compatibilidade/rollback e documentos afetados. Não altere código nem artefatos gerados ao planejar. No Strict mantenha Aguardando aprovação até aprovação explícita da revisão atual; commit não prova aprovação. Não crie planos vazios nem antecipe tarefas futuras. Mudanças materiais retornam às fontes donas e invalidam aprovações afetadas.
-- Após a aprovação explícita, delegue apenas a tarefa aprovada à sdd-implement, com TDD quando adequado. Se houver desvio material do plano, interrompa a parte afetada, revise o plano e obtenha nova aprovação. Preserve o histórico no controle de versão; não faça commits automaticamente sem autorização.
-- Só marque a tarefa como Concluída após G4, registro dos resultados e satisfação da política de entrega (merge se exigido). Se aguardar entrega, mantenha status não concluído e registre a pendência. Atualize o status global no roadmap/backlog quando aplicável; só marque a funcionalidade como Concluída após validar a integração e todos os critérios da funcionalidade. Não conclua automaticamente por contagem de tarefas.
-- Permita paralelismo apenas entre tarefas elegíveis, sem bloqueios nem decisões compartilhadas não resolvidas, com contratos definidos, planos aprovados quando aplicáveis, autorização e isolamento de alterações; valide a integração posteriormente. Ondas são uma projeção do grafo, não autorização.
-- A pasta tasks/ e os planos individuais são padrão no perfil Strict, opcionais no Standard quando uma tarefa justificar planejamento próprio, e dispensáveis no Light. Não duplique uma tarefa entre tasks.md e task.md: ao individualizá-la, substitua o conteúdo duplicado do índice por referências.
+Leia `references/artefatos.md` somente para criar, localizar ou atualizar artefatos e planejar tarefas individualizadas. Preserve caminhos existentes e uma fonte canônica por informação. Nunca crie documentos vazios; use apenas os necessários ao perfil. `review.md` é o único artefato permanente de revisão por feature revisada.
 
 ## 6. Perfis de execução
 
@@ -215,7 +140,7 @@ docs/features/001-nome-da-feature/
 
 ## 7. Gates e retomada
 
-- G0: ponto de entrada e tipo de demanda identificados; para Brownfield, contexto afetado e comportamento atual suficientemente compreendidos, lacunas e conflitos registrados.
+- G0: ponto de entrada e tipo de demanda identificados; para Brownfield, análise estrutural registrada, contexto afetado e comportamento atual suficientemente compreendidos, lacunas e conflitos registrados.
 - G1: problema, escopo e exclusões claros; critérios de aceitação testáveis; dúvidas críticas resolvidas.
 - G2: plano coerente com a especificação e princípios; riscos materiais tratados; revisão concluída quando obrigatória.
 - G3: tarefas rastreáveis e verificáveis; autorização para implementar quando necessária. No perfil Strict, este gate é repetido por tarefa: dependências satisfeitas, task.md e plan.md alinhados à especificação, cobertura verificável de cada critério e contrato, sem decisões materiais abertas, plano na revisão atual explicitamente aprovado antes de codificar. A aprovação de uma tarefa não autoriza automaticamente as seguintes.
@@ -237,7 +162,7 @@ Correção editorial ou de clareza sem alteração semântica preserva aprovaç�
 
 ## 8. Encerramento
 
-Informe o que mudou, quais critérios e testes foram verificados, o que não pôde ser verificado, decisões pendentes e próximos passos concretos. Não marque trabalho incompleto como finalizado.
+Informe somente mudanças relevantes, critérios/testes verificados, limitações, decisões pendentes e próxima ação concreta. Referencie artefatos em vez de reproduzi-los, salvo pedido do usuário. Não marque trabalho incompleto como finalizado.
 
 ## Instalação e compatibilidade
 

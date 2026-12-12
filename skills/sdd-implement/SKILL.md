@@ -3,10 +3,10 @@ name: sdd-implement
 description: Executa uma tarefa ou mudança autorizada conforme seu plano, delega TDD e revisão, verifica critérios e contratos, sincroniza documentos e prepara entrega sem antecipar a conclusão. Use após planejamento ou para retomar uma implementação elegível.
 ---
 
-<!-- Modular SDD release: 0.7.18 -->
+<!-- Modular SDD release: 0.7.19 -->
 # SDD IMPLEMENT — execução de uma tarefa
 
-Módulo do Modular SDD v0.7.18, inspirado em implement da Full Cycle. Pode ser chamado diretamente ou pelo sdd-workflow. O workflow controla o projeto, perfil, gates anteriores e seleção da próxima tarefa; esta skill executa somente a mudança selecionada. Não substitui tdd, code-review nem a revisão de design G2.
+Módulo do Modular SDD v0.7.19, inspirado em implement da Full Cycle. Pode ser chamado diretamente ou pelo sdd-workflow. O workflow controla o projeto, perfil, gates anteriores e seleção da próxima tarefa; esta skill executa somente a mudança selecionada. Não substitui tdd, code-review nem a revisão de design G2.
 
 ## 1. Contexto e autorização
 
@@ -43,6 +43,8 @@ Leia `references/verificacao.md` nesta etapa. Confira cada critério e contrato 
 Sincronize apenas documentos afetados: sdd-hld/sdd-lld em modo atualizar quando houver mudança ou item planejado entregue; sdd-spec/sdd-prd e demais fontes apenas para decisões explicitamente aprovadas, revalidando gates se material. Não copie contratos existentes nem edite artefatos gerados manualmente. Mantenha task.md como fonte de status/evidência no Strict; no Standard, use entrada canônica de tasks.md ou task.md individualizado; no Light use registro existente. Não duplique status no índice Strict. Atualize somente fatos comprovados; não altere plan.md aprovado como efeito colateral.
 
 Execute a verificação completa definida pelo projeto após código, revisões e sincronização, sob responsabilidade do agente que encerra a tarefa; aguarde resultados reais. Reexecute se houver correções. Registre por critério categoria (novo/regressão), ocorrência de Red natural ou teste nascido verde, comandos, resultados e limitações no artefato canônico, sem segredos. G4 só é atendido com critérios, contratos, testes aplicáveis e documentação verificados, sem impedimentos materiais ou evidências obrigatórias pendentes. Verifique novamente os itens afetados por alterações posteriores.
+
+Ao retornar ao workflow com G4 comprovado e política de entrega satisfeita, encaminhe automaticamente a próxima tarefa elegível para planejamento; nunca estenda autorização da tarefa atual. Resuma evidência por critério, comando, código de saída e alvo verificado; não reproduza logs completos salvo necessidade.
 
 ## 5. Entregar
 

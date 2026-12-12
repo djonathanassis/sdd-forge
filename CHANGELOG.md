@@ -77,3 +77,10 @@ Sem novas skills, perfis, gates ou caminhos canônicos de produto. Strict contin
 ### Validação
 
 Ver VALIDATION.md. A versão não foi exercitada em sessões reais de Claude Code/OpenCode. Não confundir verificação estática e testes de instalação com validação comportamental das skills. Compatibilidade nativa de EGM em OpenCode V2 não presumida.
+
+## v0.7.19 — em desenvolvimento (não publicada)
+
+- Workflow: referências sob demanda para revisão, artefatos e análise estrutural; continuidade por evidências.
+- Brownfield: análise obrigatória com Untangle Codebase preferencial quando compatível, fallback mínimo sem escrita.
+- Revisão: política de automação suportada, registro único, temporários e verificação focalizada sem reduzir os gates.
+- Migração: snapshot íntegro da v0.7.18. Validação offline e em agentes reais ainda pendente.

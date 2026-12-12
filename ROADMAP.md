@@ -11,7 +11,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.16 | Confiabilidade | TEST-03/04 reportados, limitações registradas |
 | v0.7.17 | Autonomia, autorização e reprodutibilidade | Publicada; TEST-05 reportado como aprovado com ressalvas |
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
-| v0.7.19 (proposta) | Ajustes comprovados e avaliação de arquitetura/domínio | Escopo condicionado a TEST-06/07 e revisão de MEL-025–028 |
+| v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
 | v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |
@@ -54,3 +54,7 @@ TEST-UPD-01 não substitui os testes de comportamento. Repetir em OpenCode e esc
 - TEST-09: verificar OpenCode real, retomada por gate comprovado, integração Matt/EGM ou alternativa autorizada, sem simular revisores.
 
 Preserve projetos originais e volumes. Configure Matt quando necessário; não declare handoff ou G2 comprovados sem execução. Valide portabilidade, autorização por feature, retomada e PR autorizado. Sem novas skills ou gates por rotina. Não confunda testes offline com validação de agentes.
+
+## Desenvolvimento v0.7.19
+
+Primeira entrega: separar referências do workflow, política de capacidades, análise Brownfield, G2 e retomada. Depois, simplificar os demais prompts/templates com auditoria, validar integrações reais, regressão e atualização. Não considerar metas percentuais ou comportamento comprovados antes das medições. Preservar as 11 skills, G0–G4 e aprovações. TEST-06 segue na baseline v0.7.18; testes da candidata em projetos isolados.

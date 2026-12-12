@@ -1,4 +1,4 @@
-# SDD Forge v0.7.18
+# SDD Forge v0.7.19
 
 **From specification to software.**
 
@@ -231,3 +231,7 @@ Verificação offline: `python3 scripts/sync-version.py --check` e `python3 -m u
 Todos os perfis executam runtimes, geradores, dependências, testes, lint e build da aplicação dentro de containers. O host mantém Docker, Compose, Git e ferramentas do agente. Aplicação única na raiz com Compose direto; Full Stack independente ou múltiplos serviços em monorepo com `docker-compose.yml` raiz e `include` dos arquivos locais. Brownfield preserva equivalentes existentes e requer migração aprovada quando necessário. Não se cria frontend fictício, novos serviços ou documentos apenas por convenção. Consulte a referência `skills/sdd-setup/references/ambiente.md` para a política completa.
 
 Migração v0.7.14: snapshots integrais das 11 skills; apenas cópias idênticas são arquivadas/atualizadas. Execute o instalador e depois `sdd-setup` para revisar a política canônica. Não se alteram aplicações, configurações ou plugins automaticamente; uma aplicação existente sem Docker requer demanda de migração aprovada. Sem daemon funcional, planejamento pode continuar, mas execução e G4 dependentes ficam pendentes.
+
+## Desenvolvimento da v0.7.19
+
+Candidata em desenvolvimento, não publicada. O workflow carrega referências por etapa; análise estrutural Brownfield é obrigatória, com preferência por Untangle Codebase somente em modo compatível e seguro. G2 usa um registro permanente por feature e relatórios temporários quando suportados. Automação não substitui aprovações humanas. Consulte o roadmap e backlog para pendências; não considere integrações comprovadas apenas por estas regras.
