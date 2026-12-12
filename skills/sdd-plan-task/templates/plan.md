@@ -15,7 +15,7 @@
 <!-- Uma linha por ID da tarefa; categoria novo/regressão vem da tarefa. Identifique camada/caso ou procedimento e verificador humano/documental. Não copie o critério nem declare resultado. -->
 
 ## 3. Contrato
-<!-- Somente delta novo/alterado/removido; use o molde de contrato quando pertinente. Para consumidor, referencie o contrato dono. -->
+<!-- Somente delta novo/alterado/removido; use templates/contract.md quando pertinente. Para consumidor, referencie o contrato dono. -->
 ### Verificação do contrato
 | Item verificável | Critério | Método |
 | --- | --- | --- |

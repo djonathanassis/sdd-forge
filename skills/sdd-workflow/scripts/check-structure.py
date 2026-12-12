@@ -98,6 +98,7 @@ def check(requirements, index, plan=None):
                  ["ID", "Título", "Link (quando individualizada)", "Ordem / onda estrutural"])
     graph, locals_by_task, covered, paths = {}, {}, set(), set()
     root = index.parent.resolve()
+    individual_ids = set()
     for task_id, title, link, wave in rows:
         if not re.fullmatch(TASK, task_id):
             raise Unsupported("ID de tarefa não canônico: " + task_id)
@@ -111,6 +112,7 @@ def check(requirements, index, plan=None):
             body = section(source, heads[0], 3)
             level = 4
         else:
+            individual_ids.add(task_id)
             match = re.fullmatch(r"\[[^\]]+\]\((tasks/[^()\s]+/task\.md)\)", link)
             if not match:
                 raise Unsupported(task_id + ": link individual não canônico")
@@ -123,6 +125,8 @@ def check(requirements, index, plan=None):
                 errors.append(task_id + ": ID do documento diverge do índice")
             level = 2
         deps, local, origins = task_data(body, task_id, level)
+        errors += [task_id + ": critério local de outra tarefa " + v for v in local
+                   if re.match(TASK + r"-", v) and not v.startswith(task_id + "-")]
         graph[task_id] = set(deps)
         locals_by_task[task_id] = set(local)
         covered.update(origins)
@@ -132,6 +136,7 @@ def check(requirements, index, plan=None):
     inline = re.findall(r"(?m)^### (" + TASK + r") — ", source)
     errors += ["tarefa inline duplicada: " + v for v in duplicates(inline)]
     errors += ["tarefa inline sem índice: " + v for v in sorted(set(inline) - graph.keys())]
+    errors += ["tarefa em duas fontes: " + v for v in sorted(set(inline) & individual_ids)]
     for task_id, deps in graph.items():
         errors += [task_id + ": dependência inexistente " + v for v in sorted(deps - graph.keys())]
     errors += ["CA sem cobertura: " + v for v in sorted(set(expected) - covered)]
@@ -167,7 +172,7 @@ def main():
     args = parser.parse_args()
     try:
         errors, waves = check(args.requirements, args.tasks, args.plan)
-    except (Unsupported, OSError, UnicodeError) as exc:
+    except (Unsupported, OSError, UnicodeError, RuntimeError) as exc:
         print("NÃO VERIFICADO:", exc, file=sys.stderr)
         return 2
     if errors:

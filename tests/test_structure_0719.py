@@ -32,6 +32,8 @@ class Structure(unittest.TestCase):
 - Bloqueada por: F001-T001
 #### Critérios de aceite
 - [ ] CA1 — Dois (Origem: CA-002)
+#### Evidências e bloqueios
+Pendente
 """)
         self.task = self.write("tasks/001/task.md", """# F001-T001 — Um
 - Bloqueada por: Nenhuma
@@ -93,6 +95,15 @@ class Structure(unittest.TestCase):
         self.replace(self.index, "tasks/001/task.md", "tasks/../task.md")
         with self.assertRaises(checker.Unsupported):
             self.check()
+
+    def test_duplicate_task_sources(self):
+        self.replace(self.index, "## Tarefas não individualizadas",
+                     "## Tarefas não individualizadas\n### F001-T001 — Duplicada")
+        self.assertIn("tarefa em duas fontes: F001-T001", self.check()[0])
+
+    def test_foreign_local_id(self):
+        self.replace(self.task, "F001-T001-CA01", "F001-T002-CA01")
+        self.assertTrue(any("critério local de outra tarefa" in e for e in self.check()[0]))
 
     def test_comments_not_counted(self):
         self.replace(self.task, "## Critérios de aceite", "## Critérios de aceite\n<!-- - [ ] CA99 — Exemplo (Origem: CA-999) -->")

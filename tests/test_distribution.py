@@ -60,6 +60,13 @@ class Distribution(unittest.TestCase):
                     if p.name=='SKILL.md':
                         strip=lambda s: re.sub(r'\nv?<!-- Modular SDD release: .*? -->\n','',re.sub(r'v0\.7\.\d+','VERSION',s))
                         self.assertEqual(strip(p.read_text()),strip(new.read_text()))
+                    elif p.relative_to(old).as_posix() == {
+                        'sdd-hld': 'templates/hld.md',
+                        'sdd-lld': 'templates/lld.md',
+                        'sdd-roadmap': 'templates/roadmap.md',
+                    }[name]:
+                        # v0.7.19 explicitly changes only these visual templates.
+                        self.assertIn('Mermaid', new.read_text())
                     else: self.assertEqual(p.read_bytes(),new.read_bytes())
 
     def test_bash_syntax(self):

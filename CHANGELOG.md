@@ -88,3 +88,5 @@ Ver VALIDATION.md. A versão não foi exercitada em sessões reais de Claude Cod
 - Segunda etapa: instruções de design/contratos, scaffolds/revisão de código e integrações do setup carregadas por necessidade. Contratos de regressão apontam para os novos donos; setup não recomenda mais pasta permanente de relatórios EGM. Testes offline adicionados, execução pendente.
 
 - Terceira etapa: templates PRD/spec/plan/task mais compactos, revisão consolidada, Mermaid proporcional e verificação mecânica somente leitura do formato canônico. Não cria gates nem substitui evidência semântica. Validação completa pendente.
+
+- Validação preparatória: corrigida a delimitação de critérios Standard no template, detecção de tarefa duplicada em duas fontes e IDs locais de outra tarefa. A regressão de arquitetura permite somente os três templates visuais explicitamente alterados. Execução da suíte ainda pendente.

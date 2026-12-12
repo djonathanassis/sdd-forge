@@ -27,7 +27,8 @@
 #### Critérios de aceite
 - [ ] <ID local estável> — <novo/regressão; resultado verificável> (Origem: <CA da feature>)
 
-**Evidências e bloqueios:** <resultados reais quando disponíveis>
+#### Evidências e bloqueios
+<resultados reais quando disponíveis>
 
 ## Validação da decomposição
 
