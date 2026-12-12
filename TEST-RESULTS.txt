@@ -1,3 +1,23 @@
+v0.7.18 — UPD-03, log reportado pelo autor em 11/12/2026
+Branch feature/generalize-migrations, antes da sincronização de VERSION.
+SHA local e versões de Python/Bash não informados.
+
+Migration Discovery: Ran 8 tests in 0.275s — OK
+Update: Ran 16 tests in 4.199s — OK
+Migration Integration: Ran 3 tests in 4.326s — OK
+
+python3 -m unittest discover -s tests -v
+Execução 1: Ran 86 tests in 114.969s — OK
+Execução 2 (tee): Ran 86 tests in 117.137s — OK
+
+Distribution 18; Consolidation 10; Environment 8; Reliability 11;
+Autonomy 12; Update 16; Migration Discovery 8; Migration Integration 3.
+86 casos distintos por execução, sem falhas reportadas.
+CONFLITO de sdd-spec: saída esperada de test_modified_module_blocks_updater (ok).
+Fixtures, CLIs simulados, instalação isolada. Atualização real via GitHub
+e revalidação após sincronização final pendentes.
+
+=== Histórico v0.7.17 ===
 v0.7.17 — testes offline: 59 casos aprovados em execuções separadas.
 Distribution: 16 resultados OK antes do timeout; dois finais repetidos. Autonomy: expectativa textual ajustada após falha inicial, suíte repetida integralmente.
 

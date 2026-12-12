@@ -7,9 +7,9 @@ description: >-
   o contexto e o risco, reutiliza documentação e controla a aprovação antes de codificar.
 ---
 
-<!-- Modular SDD release: 0.7.17 -->
+<!-- Modular SDD release: 0.7.18 -->
 
-# Modular SDD — v0.7.17
+# Modular SDD — v0.7.18
 
 ## Objetivo
 

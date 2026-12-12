@@ -1,4 +1,4 @@
-# SDD Forge v0.7.17
+# SDD Forge v0.7.18
 
 **From specification to software.**
 
@@ -6,7 +6,7 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode (validação real no OpenCode ainda pendente).
 
-**Compatibilidade:** esta edição altera a identidade pública da distribuição v0.7.17, sem alterar o conteúdo das skills. Os nomes `sdd-*`, o bloco `## Modular SDD` em AGENTS.md, os marcadores de release e os caminhos internos `modular-sdd` / `modular-sdd-backups` permanecem estáveis. Não é necessário reinstalar skills v0.7.17 intactas apenas pela mudança de nome.
+**Compatibilidade:** v0.7.18 é uma candidata de manutenção da distribuição. As 11 skills, os três perfis, gates, dependências externas e identificadores internos permanecem funcionalmente inalterados.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -20,6 +20,22 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 ```
 
 `--core-only` instala apenas sdd-workflow e dez módulos próprios, sem rede. A instalação padrão baixa as skills selecionadas de Matt Pocock (incluindo dependências e setup) com Git. A referência padrão é o SHA `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; use `--matt-ref REF` para selecionar outra revisão. O commit é mostrado no terminal. Os módulos sdd-hld, sdd-lld, sdd-roadmap, sdd-prd, sdd-spec, sdd-tasks e sdd-plan-task são próprios e inspirados na Full Cycle; substituem sdd-design, sem instalar as skills originais. sdd-implement coordena a execução de uma tarefa autorizada. Preserve a configuração do agente e reinicie a sessão para descobrir os módulos.
+
+## Atualização de versões — v0.7.18
+
+O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado. Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock ou EGM.
+
+```bash
+gh auth status
+./update.sh --agent claude-code --project /caminho/copia-isolada --check --prerelease
+# Após publicação da candidata:
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18 --dry-run
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18
+```
+
+Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
+
+UPD-03: 86/86 testes offline aprovados em duas execuções reportadas pelo autor antes da sincronização final. A revalidação da candidata e TEST-UPD-01 real permanecem pendentes; não atualize projetos originais antes do teste isolado.
 
 ## EGM
 
@@ -35,15 +51,15 @@ Requer Python 3.10+. O pacote é criado em um diretório separado e o script imp
 
 ## Segurança e manutenção
 
-O script preserva destinos existentes, informa conflitos e migra cópias intactas dos onze módulos próprios da v0.7.11, v0.7.12, v0.7.14, v0.7.15, v0.7.16 e das duas variantes v0.7.13 (Claude e Codex), além de cópias intactas da v0.6 (sdd-workflow e sdd-design) da v0.7 (sdd-hld, sdd-lld e sdd-workflow) da v0.7.1 (sdd-hld e sdd-workflow) e da v0.7.2 (sdd-roadmap e sdd-workflow; a mesma versão anterior do roadmap é reconhecida na v0.7 e v0.7.1), e da v0.7.3 (sdd-prd e sdd-workflow; PRD inicial idêntico nas versões v0.7–v0.7.3), e da v0.7.4 (sdd-spec e sdd-workflow; spec inicial idêntica nas versões v0.7–v0.7.4), e da v0.7.5 (sdd-tasks e sdd-workflow; tarefas iniciais idênticas nas versões v0.7–v0.7.5), e da v0.7.6 (sdd-plan-task e sdd-workflow; plano inicial idêntico nas versões v0.7–v0.7.6), arquivando esses módulos em modular-sdd-backups fora da pasta skills. Cópias alteradas, symlinks e conflitos são preservados e exigem revisão manual. Nenhuma configuração do projeto é migrada automaticamente. O diagnóstico roda por padrão após a instalação; use `--no-doctor` para pular. Não há update/uninstall automáticos. O script só copia arquivos e chama instaladores oficiais quando pertinente; não executa chamadas a modelos. Código de saída: 0 sem pendências detectadas; 1 erro impeditivo de instalação ou diagnóstico; 2 instalação parcial, integração pendente ou avisos do diagnóstico. Não é uma validação ponta a ponta.
+O instalador preserva destinos existentes e descobre automaticamente snapshots anteriores válidos em `migration/`, em ordem numérica decrescente, incluindo variantes v0.7.13 e o snapshot integral v0.7.17. O fluxo especial v0.6 permanece. Módulos reconhecidos são arquivados em `modular-sdd-backups`, fora de skills; cópias alteradas, symlinks e conflitos são preservados. Nenhuma configuração do projeto é migrada automaticamente. O diagnóstico roda por padrão; `--no-doctor` desativa. O atualizador é explícito, não roda em segundo plano; não há desinstalação ou rollback transacional automático. Código de saída: 0 sem pendências, 1 erro, 2 conflito, instalação parcial ou diagnóstico pendente. Não é validação ponta a ponta.
 
 Fontes: https://opencode.ai/docs/skills/ ; https://github.com/mattpocock/skills ; https://github.com/devfullcycle/imersao-ia1 ; https://github.com/google/elephant-goldfish-model/blob/main/docs/opencode.md ; https://github.com/google/elephant-goldfish-model/blob/main/docs/claude.md
 
-## Atualização v0.7.17 — Autonomia e reprodutibilidade
+## Histórico: atualização v0.7.17 — Autonomia e reprodutibilidade
 
 MEL-009 a MEL-022: prompt de produto sem repetir políticas, confirmação da versão carregada, instruções duráveis, alternativas de consulta, idioma, inventário de scaffolds, correções verificadas, bootstrap limpo isolado e Git inequivocamente autorizado. Portabilidade ainda requer testes reais. Mantém três perfis, 11 skills e Docker obrigatório.
 
-Atualize com `./install.sh --agent claude-code --project /caminho/projeto --core-only` (ou `--agent opencode`). Cópias intactas v0.7.16 são arquivadas; modificadas preservadas. Confirme o release carregado, reinicie se necessário, execute `/sdd-setup` quando precisar revisar configuração. Próximo: TEST-05 com prompt curto. Não interprete `continue` como autorização Git.
+Atualize com `./install.sh --agent claude-code --project /caminho/projeto --core-only` (ou `--agent opencode`). Cópias intactas v0.7.16 são arquivadas; modificadas preservadas. Confirme o release carregado, reinicie se necessário, execute `/sdd-setup` quando precisar revisar configuração. TEST-05 foi reportado posteriormente; veja ROADMAP.md. Não interprete `continue` como autorização Git.
 
 ## Histórico: atualização v0.7.16 — Confiabilidade
 
@@ -53,7 +69,7 @@ Para atualizar, extraia o pacote e execute `./install.sh --agent claude-code --p
 
 ## Histórico de versões
 
-As seções abaixo descrevem lançamentos anteriores; as instruções atuais estão no início e na seção v0.7.17; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
+As seções abaixo descrevem lançamentos anteriores; as instruções atuais estão no início e na seção v0.7.18; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
 
 ## Migração v0.6 → v0.7
 

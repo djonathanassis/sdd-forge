@@ -1,12 +1,12 @@
-# Atualizador de versões — candidato (MEL-023)
+# Atualizador de versões — v0.7.18 (candidata, MEL-023/024)
 
-Este protótipo é uma etapa da proposta v0.7.18. Não altera VERSION nem cria release. Requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A distribuição candidata está sincronizada para v0.7.18. Publicação e validação real pendentes. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --check --prerelease
-./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --version v0.7.17 --dry-run
-# Após a release candidata existir e a migração ser integrada, use uma cópia isolada:
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.17 --dry-run
+# Após a release candidata existir, use a cópia isolada:
 ./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18 --dry-run
 ./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18
 ```
@@ -21,7 +21,7 @@ Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou
 
 ## Validação e pendências
 
-`python3 -m unittest discover -s tests -p test_update.py -v` executa 14 casos offline com fixtures, gh simulado e instalador de teste. `bash -n update.sh` valida a sintaxe do wrapper. Ambos passaram no ambiente de elaboração. Não houve execução contra a release privada real, Docker, agente real ou instalador completo. MEL-024: o instalador descobre snapshots anteriores automaticamente, com ordenação numérica e compatibilidade legada v0.7; v0.6 continua com tratamento especial. O snapshot v0.7.17 reproduz a árvore da tag original. Foram executados 8 testes de descoberta e 16 testes do atualizador com fixtures (24/24). Foram adicionados 3 testes de integração com o instalador real, a executar em checkout completo. As regressões da suíte original, a atualização real em cópia isolada e a publicação continuam pendentes. Não use a candidata para atualizar o projeto original antes dessas validações.
+UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. Revalidação da candidata e TEST-UPD-01 real pendentes. Não atualize projetos originais antes do teste em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
 
 ## Preparação de futuras versões
 

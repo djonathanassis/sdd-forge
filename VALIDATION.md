@@ -1,4 +1,42 @@
-# Validação — SDD Forge v0.7.17
+# Validação — SDD Forge v0.7.18 (candidata)
+
+## UPD-03 — evidência de 11/12/2026
+
+Log fornecido pelo autor na branch feature/generalize-migrations antes da sincronização de VERSION. O SHA local e as versões de Python/Bash não constam do log. A branch remota de referência antes da preparação era 08b041b19922c93e68f51f24ced4d855e4a346e4; não é possível comprovar que o checkout local tinha exatamente esse SHA.
+
+| Suíte | Aprovados |
+| --- | ---: |
+| Distribution | 18 |
+| Consolidation | 10 |
+| Environment | 8 |
+| Reliability | 11 |
+| Autonomy | 12 |
+| Update | 16 |
+| Migration Discovery | 8 |
+| Migration Integration | 3 |
+| Total | 86 |
+
+Duas execuções completas: 86 casos em 114,969 s (OK) e 86 casos em 117,137 s (OK). Execuções focalizadas: descoberta 8/8 (0,275 s), atualizador 16/16 (4,199 s), integração 3/3 (4,326 s). O prompt reporta OrbStack. A mensagem CONFLITO de sdd-spec é intencional no teste de preservação de conteúdo modificado, que terminou OK.
+
+Integração: instalador Bash real em diretório temporário, candidato sintetizado v0.7.18, snapshot v0.7.17, CLIs simulados, doctor desativado nos três casos. Verifica migração por projeto nos dois agentes, backups, idempotência, preservação de skill externa e bloqueio por alteração local. Não comprova download da release privada, Docker/agent reais ou recarga de sessão.
+
+## UPD-04 — preparação da candidata
+
+VERSION, metadados do doctor, README e marcadores das 11 skills sincronizados para v0.7.18. Snapshot v0.7.17: árvore Git 76701f2565771b127f1489489e9165a64e58040e (50 arquivos). Conteúdo metodológico preservado. Os 86 resultados anteriores não são atribuídos ao commit sincronizado; reexecução pendente.
+
+```bash
+python3 scripts/sync-version.py --check
+bash -n install.sh
+bash -n update.sh
+bash -n scripts/migrations.sh
+python3 -m unittest discover -s tests -v
+```
+
+Antes de publicar, registrar a revalidação e obter autorização para merge/tag/release. Depois da publicação como pre-release, TEST-UPD-01 em cópia isolada: baseline v0.7.17, consulta, dry-run, atualização, backups, preservação de integrações/configuração, doctor, reinício, versão carregada e repetição idempotente. Não extrapolar testes offline para agentes reais.
+
+---
+
+## Histórico v0.7.17
 
 Base: ZIP v0.7.16 preservado; mudanças motivadas pelos relatos TEST-03 (VAL-027 a VAL-035) e TEST-04 (VAL-001 a VAL-015, numeração local). O TEST-03 reportou commit df54f24 e validação Docker real no OrbStack; TEST-04 reportou commit 1f06191, bootstrap em cópia limpa, conflito de scaffolds evitado, Context7 indisponível, instruções transitórias e autorização ambígua por `continue`. Esses relatos não são uma execução independente nesta distribuição.
 

@@ -3,10 +3,10 @@ name: sdd-tasks
 description: Decompõe specs em fatias verticais tracer bullet, com critérios verificáveis, bloqueios, decisões compartilhadas e ondas de execução. Cria, revisa e atualiza tarefas do Modular SDD.
 ---
 
-<!-- Modular SDD release: 0.7.17 -->
+<!-- Modular SDD release: 0.7.18 -->
 # SDD TASKS — decomposição incremental
 
-Módulo do Modular SDD v0.7.17, inspirado na skill to-tasks da Full Cycle. Invocável diretamente ou pelo sdd-workflow. Não implemente código, não planeje tecnicamente todas as tarefas nem publique automaticamente no tracker.
+Módulo do Modular SDD v0.7.18, inspirado na skill to-tasks da Full Cycle. Invocável diretamente ou pelo sdd-workflow. Não implemente código, não planeje tecnicamente todas as tarefas nem publique automaticamente no tracker.
 
 ## Modo e entradas
 

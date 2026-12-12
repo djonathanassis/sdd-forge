@@ -3,10 +3,10 @@ name: sdd-lld
 description: Cria, revisa e atualiza o design técnico global, padrões internos e mecanismos compartilhados; use quando mudanças afetarem convenções, contratos transversais, persistência ou regras comuns.
 ---
 
-<!-- Modular SDD release: 0.7.17 -->
+<!-- Modular SDD release: 0.7.18 -->
 # SDD LLD
 
-Módulo Modular SDD v0.7.17, independente ou coordenado por sdd-workflow. Não implementa código nem aprova gates.
+Módulo Modular SDD v0.7.18, independente ou coordenado por sdd-workflow. Não implementa código nem aprova gates.
 
 ## Selecionar modo
 
