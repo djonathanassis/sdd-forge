@@ -98,3 +98,19 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-082 | Média | TEST-0719-01F | Ajuda explícita de verify/CA e exemplo correto; não confundir up/stop com prova. | Implementado; testes pendentes |
 | MEL-083 | Média | TEST-0719-01F | Preflight verifica overrides EditorConfig, sem confundir Compose config com lint. | Política implementada; validação real pendente |
 | MEL-084 | Alta | TEST-0719-01F | Respeitar foreground/background do contrato real; alternativa autorizada se indisponível. | Política implementada; validação real pendente |
+
+| MEL-085 | Alta | TEST-0719-02 G0 | Separar classificação de risco da abrangência. | Candidata |
+| MEL-086 | Alta | TEST-0719-02 G0 | Identificar produto antes de definir features. | Candidata |
+| MEL-087 | Alta | TEST-0719-02 G0 | Avaliar decomposição antes de dispensar módulos. | Candidata |
+| MEL-088 | Alta | TEST-0719-02 G0 | HLD/LLD por decisões compartilhadas, sem duplicação. | Candidata |
+| MEL-089 | Alta | TEST-0719-02 G0 | Roadmap por capacidades e dependências. | Candidata |
+| MEL-090 | Média | TEST-0719-02 G0 | Justificar módulos dispensados no registro G0. | Candidata |
+| MEL-091 | Média | TEST-0719-02 planejamento | Agrupar aprovações materiais relacionadas. | Candidata |
+| MEL-092 | Alta | TEST-0719-02 HLD | Avaliar exposição de rede sem autenticação. | Candidata |
+| MEL-093 | Alta | TEST-0719-02 planejamento | Confirmar invocação efetiva das skills donas. | Candidata |
+| MEL-094 | Alta | TEST-0719-02 specs | Rastreabilidade de critérios compartilhados entre features. | Candidata |
+| MEL-095 | Alta | TEST-0719-02 specs | Verificador estrutural e referências entre specs. | Candidata |
+| MEL-096 | Alta | TEST-0719-02 specs | Preservar specs aprovadas durante redistribuição. | Candidata |
+| MEL-097 | Crítica | TEST-0719-02 F001-T002 | Snapshot no close e registro de entrega restrito a status/CA/evidências canônicos; fingerprint completo preservado, rejeitar delta material. | Implementado; testes e sessão real pendentes |
+| MEL-098 | Alta | TEST-0719-02 F001-T002 | Check histórico separado de check atual; exigir close e logs íntegros, não usar histórico como prova de alvo novo. | Implementado; testes e sessão real pendentes |
+| MEL-099 | Alta | TEST-0719-02 F001 | Journal e logs privados persistentes fora do worktree, referências duráveis, sem reconstruir registros antigos. | Política implementada; sessão real pendente |

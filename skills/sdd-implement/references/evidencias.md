@@ -1,8 +1,16 @@
-# Journal temporário de execução (schema 3)
+# Journal privado de execução (schema 3)
 
-Leia antes da primeira escrita/scaffold. Python 3.10+ da metodologia, não runtime da aplicação. Um journal por tarefa, um escritor, fora do worktree em diretório privado `mktemp -d`. Inicie na raiz Git após apresentar CA/plano. Resolva S (caminho absoluto de scripts/check-execution.py da skill instalada) e J (caminho absoluto journal.jsonl). Preserve journals anteriores, não migre nem reconstrua evidências. Não registre segredos. Sem Git/alvo suportado, alternativa manual autorizada. O journal não intercepta ferramentas nem comprova independência.
+Leia antes da primeira escrita/scaffold. Python 3.10+ da metodologia, não runtime da aplicação. Um journal por tarefa, um escritor, fora do worktree em diretório privado persistente. Prefira um diretório de estado do usuário (não /tmp nem scratchpad da sessão), ou destino privado já autorizado. Inicie na raiz Git após apresentar CA/plano. Resolva S (caminho absoluto de scripts/check-execution.py da skill instalada) e J (caminho absoluto journal.jsonl). Preserve journals anteriores, não migre nem reconstrua evidências. Não registre segredos. Sem Git/alvo suportado, alternativa manual autorizada. O journal não intercepta ferramentas nem comprova independência.
 
 ## Fluxo normal
+
+~~~sh
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/sdd-forge/journals"
+JDIR="$(umask 077; mkdir -p "$STATE" && mktemp -d "$STATE/task.XXXXXXXX")"
+J="$JDIR/journal.jsonl"
+~~~
+
+Confira sucesso e caminho privado fora do worktree antes de init. Não sobrescreva journals anteriores; preserve logs e referências/pareceres pertinentes junto ao journal, sem segredos. Não faça upload, commit, descarte ou cópia de credenciais automaticamente. Registre caminho e alvo no artefato canônico; não dependa da memória da sessão.
 
 ~~~sh
 python3 "$S" init "$J" <<'JSON'
@@ -54,8 +62,30 @@ python3 "$S" check "$J"
 python3 "$S" close "$J" ATENDIDO "referência à conferência real do workflow"
 ~~~
 
-O implement entrega S/J, CA, logs, pareceres e limites; somente o workflow confere e decide close na mesma sessão. Check consistente não é aprovação. PENDENTE/BLOQUEADO com motivo registra decisão sem selar (exit 1). Se handoff precisar correção, use reopen "$J" "motivo". Sem evidência equivalente, não encerre. Alternativa manual excepcional: autorização explícita informada, conferência das provas e limitações pelo workflow; `close-manual "$J" --authorization "referência real da autorização" --ref "decisão fundamentada, provas e limites"` sela como manual, check permanece não zero. Não é aprovação automática nem cura ausência de evidência; se journal indisponível/interrompido, registre decisão no artefato canônico. Não recomende manual só para contornar erro operacional. Não solicite Git sem G4 atendido e autorização específica.
+O implement entrega S/J, CA, logs, pareceres e limites; somente o workflow confere e decide close na mesma sessão. Se haverá atualização de status/evidência canônica após close, use a forma abaixo em vez do close simples. Check consistente não é aprovação. PENDENTE/BLOQUEADO com motivo registra decisão sem selar (exit 1). Se handoff precisar correção, use reopen "$J" "motivo". Sem evidência equivalente, não encerre. Alternativa manual excepcional: autorização explícita informada, conferência das provas e limitações pelo workflow; `close-manual "$J" --authorization "referência real da autorização" --ref "decisão fundamentada, provas e limites"` sela como manual, check permanece não zero. Não é aprovação automática nem cura ausência de evidência; se journal indisponível/interrompido, registre decisão no artefato canônico. Não recomende manual só para contornar erro operacional. Não solicite Git sem G4 atendido e autorização específica.
+
+## Registro de entrega e histórico
+
+Antes de close, indique a tarefa e os registros canônicos existentes que terão somente status/evidências atualizados. Exemplo Standard (Strict usa task.md individualizado; roadmap/backlog só quando existente e aplicável):
+
+~~~sh
+python3 "$S" close "$J" ATENDIDO "conferência real do workflow" --task F001-T002 --delivery-file docs/features/F001-categorias/tasks.md --delivery-file docs/roadmap.md
+# Após close, atualize apenas status, caixas comprovadas e evidências da tarefa; status da feature somente se integrada e entregue.
+# Confira o diff real contra o estado fechado, incluindo semântica e condição de entrega.
+python3 "$S" record-delivery "$J" --ref "referência real à conferência do delta de entrega"
+python3 "$S" check "$J"
+~~~
+
+O close guarda hashes dos registros existentes no alvo revisado; record-delivery reconstrói o fingerprint original em memória, exigindo os demais arquivos idênticos e formato canônico. Aceita apenas status da tarefa identificada, marcações dos seus CA sem mudar texto, conteúdo da seção existente de evidências e status da linha da feature no roadmap/backlog. Não exclui documentos do fingerprint. A conferência semântica do delta pelo workflow é obrigatória: texto em evidências não autoriza requisito, decisão, contrato, escopo ou mudança de outro dono. O comando não revisa código, não autoriza Git e não prova semântica. Se o delta não for suportado, não force normalização nem edite journal: preserve histórico e valide a mudança aplicável em nova execução, sem fabricar Red ou repetir etapas não afetadas. Em Light sem registro em arquivo, use close simples; não crie documento só para o journal.
+
+Antes de commit/avanço, check atual deve corresponder ao alvo revisado ou ao último registro de entrega aceito. Após iniciar outra tarefa, mudanças legítimas tornam o alvo anterior diferente; não reabra automaticamente tarefa concluída por isso. Para auditoria de fechamento anterior (inclusive schema 3 sem snapshot e cópia privada com logs intactos):
+
+~~~sh
+python3 "$S" check "$J" --historical
+~~~
+
+Exige close ATENDIDO e replay consistente com logs; não exige o worktree original, não valida estado atual, não aceita close-manual ou handoff aberto. Não substitui check atual antes de entrega. Journals antigos não ganham snapshot retroativo: confira delta e baseline real com evidências preservadas, registre limites e valide o que falta antes de avançar. Não confunda registro histórico com aprovação de mudanças posteriores.
 
 ## Limites
 
-Fingerprint SHA-256 dos caminhos, bytes e bit executável rastreados/não ignorados, incluindo ausência de rastreado. review-start/review, comandos finais antes/depois, handoff/check/close exigem alvo idêntico. Não cobre ignorados, cópia isolada, serviços externos ou mudanças transitórias revertidas. Symlinks/submódulos/especiais não suportados. Qualquer mudança coberta exige revisão/verificação novamente; não ignore arquivos para passar. Após close, só registro de status/evidência previsto, confira delta antes de Git. Preserve temporários até conferência/retomada; consolide só evidência pertinente no registro canônico. Registre métricas observadas (horários, comandos/rejeições, tokens por eixo quando disponíveis), não estime ausentes. Modo JSON stdin legado é diagnóstico, não G4.
+Fingerprint SHA-256 dos caminhos, bytes e bit executável rastreados/não ignorados, incluindo ausência de rastreado. review-start/review, comandos finais antes/depois, handoff/check/close exigem alvo idêntico. Não cobre ignorados, cópia isolada, serviços externos ou mudanças transitórias revertidas. Symlinks/submódulos/especiais não suportados. Qualquer mudança coberta antes de close exige revisão/verificação novamente; não ignore arquivos para passar. Após close, somente o registro controlado acima preserva o check atual sem nova revisão. Preserve evidências privadas além da sessão; consolide só evidência pertinente no registro canônico. O schema 3 continua legível; registros delivery novos exigem o verificador atualizado. Registre métricas observadas (horários, comandos/rejeições, tokens por eixo quando disponíveis), não estime ausentes. Modo JSON stdin legado é diagnóstico, não G4.

@@ -6,6 +6,7 @@ import stat
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -166,7 +167,7 @@ def legacy_main():
     return 0
 
 
-# Journal mode: single writer, private temporary directory, no agent-specific hooks.
+# Journal mode: single writer, private directory outside worktree, no agent-specific hooks.
 # The legacy stdin mode remains a diagnostic, never a G4 handoff.
 COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "bootstrap", "verify"}
 TARGET_EVENTS = {"review-start", "review", "review-manual", "bootstrap", "verify", "handoff"}
@@ -200,13 +201,98 @@ def git_root(cwd=None):
     return Path(os.fsdecode(result.stdout.rstrip(b"\n"))).resolve()
 
 
-def fingerprint(root):
+def delivery_normalized(raw, task, name):
+    """Conservative canonical Markdown metadata only; not a semantic review."""
+    lines = raw.decode("utf-8").splitlines(keepends=True)
+    feature = task.rsplit("-T", 1)[0]
+    if name in ("roadmap.md", "backlog.md"):
+        matches = []
+        for i, line in enumerate(lines):
+            parts = line.rstrip("\r\n").split("|")
+            if len(parts) > 1 and parts[1].strip() == feature:
+                need(len(parts) == 8 and not parts[0].strip() and not parts[-1].strip()
+                     and parts[5].strip() in ("Planejada", "PRD pronto", "Spec pronta", "Em andamento", "Concluída"),
+                     "linha de roadmap fora do formato canônico")
+                parts[5] = " <status> "
+                lines[i] = "|".join(parts) + line[len(line.rstrip("\r\n")):]
+                matches.append(i)
+        need(len(matches) == 1, "feature de entrega ausente ou duplicada no roadmap")
+        return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
+
+    level = 3 if name == "tasks.md" else 1
+    heading = re.compile(r"^" + "#" * level + r" " + re.escape(task) + r"(?:\s|$)")
+    starts = [i for i, line in enumerate(lines) if heading.match(line)]
+    need(len(starts) == 1, "tarefa de entrega ausente ou duplicada")
+    start = starts[0]
+    end = next((i for i in range(start + 1, len(lines))
+                if re.match(r"^ {0,3}#{1," + str(level) + r"}(?:\s|$)", lines[i])), len(lines))
+    status = [i for i in range(start + 1, end) if lines[i].startswith("- Status: ")]
+    need(len(status) == 1 and lines[status[0]].strip()[10:] in
+         ("A fazer", "Em andamento", "Bloqueada", "Concluída"), "status de tarefa fora do formato canônico")
+    i = status[0]
+    lines[i] = "- Status: <status>" + lines[i][len(lines[i].rstrip("\r\n")):]
+    prefix = "#" * (4 if name == "tasks.md" else 2)
+    def section(title):
+        hits = [i for i in range(start + 1, end) if lines[i].rstrip("\r\n") == prefix + " " + title]
+        need(len(hits) == 1, "seção canônica ausente ou duplicada: " + title)
+        i = hits[0]
+        return i + 1, next((j for j in range(i + 1, end) if re.match(r"^ {0,3}#{1,6}(?:\s|$)", lines[j])), end)
+    first, last = section("Critérios de aceite")
+    checkbox = re.compile(r"^- \[[ xX]\] (?=" + re.escape(task) + r"-CA[0-9]+\b)")
+    for i in range(first, last):
+        lines[i] = checkbox.sub("- [ ] ", lines[i])
+    first, last = section("Evidências e bloqueios")
+    # Only this existing evidence block is mutable. New headings or any
+    # changes to scope, dependencies, criterion text or other tasks remain visible.
+    lines[first:last] = ["<evidencias>\n"]
+    return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
+
+
+def delivery_path(name):
+    p = Path(name)
+    return (not p.is_absolute() and p.as_posix() == name and ".." not in p.parts
+            and (name in ("docs/roadmap.md", "docs/backlog.md")
+                 or (len(p.parts) >= 4 and p.parts[:2] == ("docs", "features")
+                     and p.name in ("tasks.md", "task.md"))))
+
+
+def delivery_snapshot(root, task, files):
+    need(re.fullmatch(r"F[0-9]+-T[0-9]+", task or "") and files and len(set(files)) == len(files),
+         "entrega exige ID de tarefa canônico e arquivos distintos")
+    need(sum(Path(name).name in ("tasks.md", "task.md") for name in files) == 1,
+         "indique exatamente a fonte canônica da tarefa")
+    result = {}
+    for name in files:
+        need(delivery_path(name), "arquivo não é registro canônico de entrega")
+        p = root / name
+        need(p.resolve().is_relative_to(root) and p.is_file() and not p.is_symlink()
+             and not any(parent.is_symlink() for parent in p.parents if parent != root and parent.is_relative_to(root)),
+             "registro de entrega ausente ou não regular")
+        raw = p.read_bytes()
+        result[name] = {"sha256": hashlib.sha256(raw).hexdigest(),
+                        "normalized": delivery_normalized(raw, task, p.name),
+                        "executable": bool(p.stat().st_mode & 0o111)}
+    return {"task": task, "files": result}
+
+
+def valid_delivery(value):
+    return (isinstance(value, dict) and isinstance(value.get("task"), str)
+            and re.fullmatch(r"F[0-9]+-T[0-9]+", value["task"])
+            and isinstance(value.get("files"), dict) and bool(value["files"])
+            and sum(Path(name).name in ("tasks.md", "task.md") for name in value["files"]) == 1
+            and all(delivery_path(name) and isinstance(item, dict)
+                    and valid_target(item.get("sha256")) and valid_target(item.get("normalized"))
+                    and type(item.get("executable")) is bool for name, item in value["files"].items()))
+
+
+def fingerprint(root, restore=None):
     """Hash tracked and nonignored untracked working files, not index blobs."""
     need(git_root(root) == root, "raiz Git original mudou")
     result = subprocess.run(["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "-z"],
                             capture_output=True)
     need(result.returncode == 0, "não foi possível inventariar o worktree")
     h = hashlib.sha256()
+    remaining = set(restore["files"]) if restore else set()
     for raw in sorted(set(result.stdout.split(b"\0")) - {b""}):
         path = root / os.fsdecode(raw)
         need(path.is_relative_to(root) and path.resolve().is_relative_to(root),
@@ -215,15 +301,28 @@ def fingerprint(root):
         try:
             info = path.lstat()
         except FileNotFoundError:
+            need(os.fsdecode(raw) not in remaining, "registro de entrega removido")
             h.update(b"missing\0")
             continue
         need(stat.S_ISREG(info.st_mode) and not any(parent.is_symlink() for parent in path.parents if parent != root and parent.is_relative_to(root)),
              "fingerprint não suporta symlink, submódulo ou arquivo especial; use alternativa autorizada")
-        h.update(b"file\0" + bytes([bool(info.st_mode & 0o111)]) + bytes.fromhex(digest(path)))
+        name = os.fsdecode(raw)
+        executable = bool(info.st_mode & 0o111)
+        if name in remaining:
+            item = restore["files"][name]
+            need(executable == item["executable"] and
+                 delivery_normalized(path.read_bytes(), restore["task"], path.name) == item["normalized"],
+                 "delta de entrega altera conteúdo não permitido: " + name)
+            sha = item["sha256"]
+            remaining.remove(name)
+        else:
+            sha = digest(path)
+        h.update(b"file\0" + bytes([executable]) + bytes.fromhex(sha))
         after = path.lstat()
         need((info.st_ino, info.st_size, info.st_mtime_ns, info.st_mode) ==
              (after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode),
              "arquivo mudou durante fingerprint; repita com worktree estável")
+    need(not remaining, "registro de entrega fora do inventário Git")
     return h.hexdigest()
 
 
@@ -295,6 +394,13 @@ def replay(path, extra=None):
     refs, pending, active, closed, count = set(), [], None, False, 0
     for row in rows[1:]:
         typ = row["type"]
+        if typ == "delivery":
+            need(closed and not record.get("manual_close") and record.get("delivery")
+                 and nonempty(row.get("ref")) and valid_target(row.get("target"))
+                 and row.get("before") == record.get("delivery_target", verified),
+                 "registro de entrega sem fechamento ou alvo anterior válido")
+            record["delivery_target"] = row["target"]
+            continue
         need(not closed, "journal já encerrado")
         if typ == "decision":
             need(row.get("state") in ("PENDENTE", "BLOQUEADO") and nonempty(row.get("ref")), "decisão inválida")
@@ -313,6 +419,9 @@ def replay(path, extra=None):
         if typ == "close":
             need(active is None and not pending and not check(record)
                  and nonempty(row.get("ref")) and row.get("target") == verified, "encerramento sem handoff consistente")
+            if "delivery" in row:
+                need(valid_delivery(row["delivery"]), "snapshot de entrega inválido")
+                record["delivery"] = row["delivery"]
             closed = True
             continue
         need(record["events"][-1]["kind"] != "handoff", "handoff já emitido; reabra com motivo")
@@ -429,13 +538,19 @@ def replay(path, extra=None):
     return record, pending, active, closed, count, refs, reviewed, verified
 
 
-def journal_errors(state, root):
-    record, pending, active, _, _, _, reviewed, verified = state
+def journal_errors(state, root, historical=False):
+    record, pending, active, closed, _, _, reviewed, verified = state
     errors = check(record)
     if pending or active is not None:
         errors.append("comando sem associação ou interrompido")
-    if record["events"][-1]["kind"] == "handoff" and not (fingerprint(root) == reviewed == verified):
-        errors.append("worktree mudou após revisão/verificação; reabra e revalide")
+    if historical:
+        if not closed or record.get("manual_close"):
+            errors.append("histórico exige close ATENDIDO")
+    elif record["events"][-1]["kind"] == "handoff":
+        expected = record.get("delivery_target", verified) if closed else verified
+        if not (reviewed == verified and fingerprint(root) == expected):
+            errors.append("worktree mudou após revisão/verificação; " +
+                          ("G4 histórico não valida o alvo atual; confira entrega ou revalide" if closed else "reabra e revalide"))
     return errors
 
 
@@ -448,7 +563,7 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", *sorted(COMMAND_EVENTS)):
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "record-delivery", *sorted(COMMAND_EVENTS)):
         descriptions = {
             "review-pass": "Registre dois pareceres reais, distintos e sem bloqueio, após review-start.",
             "verify": "Verificação final do alvo revisado. Sem --ca; registre CA manual antes. Use --ref e -- comando.",
@@ -460,6 +575,10 @@ def journal_main():
             p.add_argument("--standards", required=True, help="referência ao parecer Standards real")
             p.add_argument("--spec", required=True, help="referência ao parecer Spec real")
             p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres sem bloqueio")
+        if action == "check":
+            p.add_argument("--historical", action="store_true", help="valida fechamento e logs, não o worktree atual")
+        if action == "record-delivery":
+            p.add_argument("--ref", required=True, help="conferência real do delta de status/evidências pelo workflow")
         if action == "run":
             p.add_argument("argv", nargs=argparse.REMAINDER)
         if action in COMMAND_EVENTS:
@@ -474,11 +593,13 @@ def journal_main():
         if action == "close":
             p.add_argument("state", choices=("ATENDIDO", "PENDENTE", "BLOQUEADO"))
             p.add_argument("ref")
+            p.add_argument("--task", help="ID da tarefa canônica para registro posterior")
+            p.add_argument("--delivery-file", action="append", default=[], help="registro canônico existente; repita para roadmap")
     args = parser.parse_args(cli)
     path = args.journal.absolute()
     try:
         need(path.parent.is_dir() and not (path.parent.stat().st_mode & 0o077)
-             and not path.is_symlink(), "use journal em diretório temporário privado (mktemp -d)")
+             and not path.is_symlink(), "use journal em diretório privado (mktemp -d em armazenamento persistente)")
         if args.action == "init":
             data = json.load(sys.stdin)
             need(nonempty(data.get("ref")), "referência ao plano apresentada é obrigatória")
@@ -492,6 +613,13 @@ def journal_main():
         state = replay(path)
         record, pending, active, closed, count, refs, reviewed, verified = state
         root = Path(json.loads(path.read_text(encoding="utf-8").splitlines()[0])["root"])
+        if args.action == "check" and args.historical:
+            errors = journal_errors(state, root, historical=True)
+            if errors:
+                print("G4 PENDENTE: " + "; ".join(errors))
+                return 1
+            print(f"G4 HISTÓRICO ATENDIDO — alvo revisado={verified}; não valida o worktree atual nem autoriza Git.")
+            return 0
         need(root.is_dir(), "worktree original indisponível")
         if args.action == "check":
             if record.get("manual_close"):
@@ -501,7 +629,23 @@ def journal_main():
             if errors:
                 print("G4 PENDENTE: " + "; ".join(errors))
                 return 1
-            print(f"JOURNAL CONSISTENTE — alvo={verified}; confirme evidências reais; não é aprovação de G4.")
+            if record.get("delivery_target"):
+                print(f"JOURNAL CONSISTENTE — alvo revisado={verified}; registro de entrega={record['delivery_target']}; confira evidências reais.")
+            else:
+                print(f"JOURNAL CONSISTENTE — alvo={verified}; confirme evidências reais; não é aprovação de G4.")
+            return 0
+        if args.action == "record-delivery":
+            need(closed and not record.get("manual_close") and record.get("delivery")
+                 and nonempty(args.ref), "entrega exige close ATENDIDO com snapshot prévio e conferência real")
+            current = fingerprint(root)
+            need(fingerprint(root, restore=record["delivery"]) == verified and fingerprint(root) == current,
+                 "delta fora dos registros de entrega ou alvo instável; revalide")
+            before = record.get("delivery_target", verified)
+            if current != before:
+                entry = {"type": "delivery", "before": before, "target": current, "ref": args.ref}
+                replay(path, entry)
+                append(path, entry)
+            print(f"REGISTRO DE ENTREGA CONFERIDO — alvo revisado={verified}; alvo registrado={current}; não é nova revisão nem autorização Git.")
             return 0
         need(not closed, "journal já encerrado")
         if args.action == "run" or args.action in COMMAND_EVENTS:
@@ -586,6 +730,9 @@ def journal_main():
             return 0
         elif args.action == "close":
             need(nonempty(args.ref), "fundamente a decisão do workflow")
+            need(bool(args.task) == bool(args.delivery_file) and
+                 (args.state == "ATENDIDO" or not args.delivery_file),
+                 "snapshot de entrega somente no close ATENDIDO, com --task e --delivery-file")
             if args.state != "ATENDIDO":
                 entry = {"type": "decision", "state": args.state, "ref": args.ref}
                 replay(path, entry)
@@ -598,6 +745,11 @@ def journal_main():
                 print("G4 PENDENTE: " + "; ".join(errors))
                 return 1
             entry = {"type": "close", "ref": args.ref, "target": fingerprint(root)}
+            if args.delivery_file:
+                snapshot = delivery_snapshot(root, args.task, args.delivery_file)
+                need(fingerprint(root, restore=snapshot) == verified and fingerprint(root) == verified,
+                     "snapshot não corresponde ao alvo revisado")
+                entry["delivery"] = snapshot
         replay(path, entry)
         append(path, entry)
         print("G4 ATENDIDO — decisão registrada pelo workflow; não autoriza Git." if args.action == "close"

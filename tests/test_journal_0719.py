@@ -99,6 +99,109 @@ class Journal(unittest.TestCase):
         self.assertEqual([r["exit"] for r in rows if r["type"] == "result"], [0, 1, 0, 0, 0, 0])
         self.assertIn("fixture output", (self.path.parent / "command-0001.log").read_text())
 
+    def delivery_fixture(self, strict=False):
+        directory = self.root / "docs/features/F001-categorias"
+        directory.mkdir(parents=True)
+        task = directory / ("task.md" if strict else "tasks.md")
+        heading, section = ("#", "##") if strict else ("###", "####")
+        task.write_text(f"{heading} F001-T002 — Edição\n\n"
+                        "- Status: Em andamento\n- O que entrega / escopo: editar\n"
+                        "- Bloqueada por: F001-T001\n\n"
+                        f"{section} Critérios de aceite\n"
+                        "- [ ] F001-T002-CA01 — editar (Origem: CA-002)\n\n"
+                        f"{section} Evidências e bloqueios\nNenhuma ainda.\n"
+                        + ("" if strict else "\n### F001-T003 — Outra\n- Status: A fazer\n"))
+        roadmap = self.root / "docs/roadmap.md"
+        roadmap.write_text("| ID | Funcionalidade / valor | Prioridade | Dependências | Status | Documentação |\n"
+                           "| --- | --- | --- | --- | --- | --- |\n"
+                           "| F001 | Categorias | Alta | Nenhuma | Em andamento | spec |\n"
+                           "| F002 | Produtos | Alta | F001 | Spec pronta | spec |\n")
+        self.through_review()
+        self.finish()
+        self.call("close", "ATENDIDO", "workflow checked", "--task", "F001-T002",
+                  "--delivery-file", task.relative_to(self.root).as_posix(),
+                  "--delivery-file", roadmap.relative_to(self.root).as_posix())
+        return task, roadmap
+
+    def test_delivery_status_evidence_and_roadmap(self):
+        task, roadmap = self.delivery_fixture()
+        task.write_text(task.read_text().replace("Em andamento", "Concluída")
+                        .replace("- [ ]", "- [x]").replace("Nenhuma ainda.", "18 testes; G4 atendido."))
+        roadmap.write_text(roadmap.read_text().replace("Em andamento", "Concluída"))
+        self.call("check", expected=1)
+        self.assertIn("G4 HISTÓRICO ATENDIDO", self.call("check", "--historical"))
+        self.call("record-delivery", "--ref", "workflow conferiu delta de registro")
+        self.assertIn("registro de entrega=", self.call("check"))
+        before = self.path.read_bytes()
+        self.call("record-delivery", "--ref", "mesmo alvo")
+        self.assertEqual(before, self.path.read_bytes())
+        self.assertIn("G4 HISTÓRICO ATENDIDO", self.call("check", "--historical"))
+        (self.root / "app.txt").write_text("next task")
+        self.call("check", expected=1)
+        self.call("record-delivery", "--ref", "não é metadado", expected=2)
+        self.call("check", "--historical")
+
+    def test_delivery_rejects_material_task_changes(self):
+        task, roadmap = self.delivery_fixture()
+        original = task.read_text()
+        for old, new in (("escopo: editar", "escopo: excluir"),
+                         ("Origem: CA-002", "Origem: CA-003"),
+                         ("Bloqueada por: F001-T001", "Bloqueada por: Nenhuma"),
+                         ("Status: A fazer", "Status: Concluída"),
+                         ("Nenhuma ainda.", "## Novo contrato\nexcluir"),
+                         ("Nenhuma ainda.", "  ## Novo contrato\nexcluir")):
+            with self.subTest(new=new):
+                task.write_text(original.replace(old, new))
+                self.call("record-delivery", "--ref", "delta material", expected=2)
+                self.call("check", expected=1)
+        task.write_text(original)
+        original_roadmap = roadmap.read_text()
+        for name in ("Categorias", "Produtos"):
+            roadmap.write_text(original_roadmap.replace(name + " | Alta", name + " | Baixa"))
+            self.call("record-delivery", "--ref", "mudou prioridade", expected=2)
+
+    def test_delivery_rejects_new_deleted_and_mode_changes(self):
+        task, roadmap = self.delivery_fixture()
+        original = task.read_bytes()
+        task.unlink()
+        self.call("record-delivery", "--ref", "removed", expected=2)
+        task.write_bytes(original)
+        task.chmod(0o755)
+        self.call("record-delivery", "--ref", "mode", expected=2)
+        task.chmod(0o644)
+        (self.root / "new.txt").write_text("unreviewed")
+        self.call("record-delivery", "--ref", "new file", expected=2)
+
+    def test_strict_individual_delivery(self):
+        task, roadmap = self.delivery_fixture(strict=True)
+        task.write_text(task.read_text().replace("Em andamento", "Concluída")
+                        .replace("- [ ]", "- [x]").replace("Nenhuma ainda.", "Prova real."))
+        self.call("record-delivery", "--ref", "delta conferido")
+        self.call("check")
+
+    def test_historical_requires_real_close_and_logs(self):
+        self.through_review()
+        self.finish()
+        self.call("check", "--historical", expected=1)
+        self.call("close", "ATENDIDO", "workflow checked")
+        self.call("check", "--historical")
+        self.call("record-delivery", "--ref", "sem snapshot anterior", expected=2)
+        # Historical replay can read a preserved journal without the original worktree.
+        moved = self.root.with_name("moved-project")
+        self.root.rename(moved)
+        self.root = moved
+        self.call("check", "--historical")
+        (self.path.parent / "command-0001.log").write_text("altered")
+        self.call("check", "--historical", expected=2)
+
+    def test_delivery_snapshot_cannot_whitelist_arbitrary_files(self):
+        self.through_review()
+        self.finish()
+        self.call("close", "ATENDIDO", "invalid", "--task", "F001-T002",
+                  "--delivery-file", "app.txt", expected=2)
+        self.call("check", "--historical", expected=1)
+        self.call("close", "ATENDIDO", "workflow checked")
+
     def test_no_declared_exit_or_missing_receipt(self):
         self.event("tdd")
         self.event("red", id="CA1", exit=1, expected=2)
