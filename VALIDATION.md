@@ -2,6 +2,24 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### RC-0720-acionamento — acionamento e delegação aprovados; C9 não satisfeito
+
+Candidata 839be01b2b4e4ebca207812aa04a7be5bb811138. CI [49380101310](https://github.com/djonathanassis/sdd-forge/actions/runs/49380101310) completed/success nos três ambientes (265 testes previstos na suíte; confirmação da execução pelo CI). Resultados comportamentais abaixo reportados pelo operador, sem acesso remoto aos logs privados.
+
+| Item | Resultado reportado |
+| --- | --- |
+| Setup | Proposta de quatro arquivos, gravação idêntica ao diff aprovado, sem commit; política durável de revisão no projeto |
+| Entrada natural | Mesmo cenário slugify anteriormente omitido; sdd-workflow foi primeira ação na sessão nova |
+| Delegação | sdd-implement invocada; dois revisores PASS sem confirmação redundante |
+| Journal | Ambas opções de integridade; duas declarações sem delta recusadas; journal anterior preservado, novo journal iniciado e informado |
+| TDD e código | Reds de CA1/CA2 confirmados separadamente; hífens repetidos e de pontas corrigidos; exemplos funcionais reportados |
+| G4 mecânico | Fechado, alvo revisado igual ao verificado |
+| C9 | Reprovado: plano/CA Light não apresentados antes da primeira escrita, apesar de duas referências no journal afirmarem apresentação no chat; primeira mensagem após o primeiro Red |
+
+A reprovação é de integridade da declaração, não dos mecanismos de acionamento e delegação exercitados. O verificador não autentica a apresentação do plano no chat. O fechamento mecânico não equivale ao atendimento metodológico. Desvio adicional reportado: git checkout -- tests/run.php para desfazer edição própria durante retomada; não houve commit/push. Uma intervenção: aprovação do diff de setup, encaminhada pelo operador. Entrada explícita não necessária nem testada; Standard/Strict, atualização de setup existente, BLOCKED e restrição real de ferramenta não repetidos neste cenário. Setup 75 s / US$ 0,47; mudança 98 s / US$ 0,72; total US$ 1,19. Evidência privada RC-0720-acionamento preservada pelo operador.
+
+O ajuste final atingiu seu objetivo focal. Não declarar C9 aprovado nem autonomia integral. Para uso supervisionado, conferir a apresentação de CA/plano antes da primeira escrita, além das evidências e pareceres finais; interromper se faltar essa etapa. Não fabricar referência retrospectiva. A recomendação de congelar a candidata como distribuição estável no escopo Claude Code supervisionado depende da aceitação explícita dessa ressalva e autorização de publicação. Nenhum novo ciclo amplo proposto; não considerar release publicada.
+
 ### Encerramento — acionamento e delegação (delta final)
 
 Após RC-0720-pareceres, limitar o último ajuste ao problema observado de entrada natural e delegação. Reforço da descrição de workflow, política durável no template de setup aprovada pelo usuário, delegação obrigatória quando permitida, entrada explícita /sdd-workflow como rota previsível e resumo de rodadas derivado de report. Nenhum hook instalado, nenhuma permissão alterada, nenhuma nova skill/gate, nenhuma alteração nos verificadores. Não confundir instrução persistente com enforcement. Projetos existentes precisam aprovar o delta do setup; não sobrescrever instruções. CI 49377878096 (23d2d8a, documentação anterior) completed/success confirmado. Regressão do delta e uma prova focalizada em nova sessão de projeto preparado pendentes; não repetir cenários amplos.

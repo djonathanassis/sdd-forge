@@ -2,7 +2,7 @@
 
 ## v0.7.20 — candidata em desenvolvimento (não publicada)
 
-- Entrada e delegação: descrição do workflow e bloco de setup tornam explícita a invocação antes de mudanças, inclusive pequenas; revisão obrigatória no escopo autorizado quando a interface e política permitem; rota explícita /sdd-workflow e conferência de review.rounds no resumo. Nenhuma alteração de permissões ou hooks, sem garantia de roteamento automático. Regressão e prova focalizada pendentes.
+- Entrada e delegação: descrição do workflow e bloco de setup tornam explícita a invocação antes de mudanças, inclusive pequenas; revisão obrigatória no escopo autorizado quando a interface e política permitem; rota explícita /sdd-workflow e conferência de review.rounds no resumo. Nenhuma alteração de permissões ou hooks, sem garantia de roteamento automático. CI 3/3 aprovado em 839be01; prova focalizada confirmou acionamento e delegação em projeto preparado, mas reprovou C9 por declaração inexata sobre apresentação de plano Light. Ver VALIDATION.md; não implica autonomia integral.
 
 - Revisão: `init --review-verdicts` junto a `--observe-writes`; `review-result` deriva PASS/BLOCKED dos dois pareceres originais com veredito terminal, preserva rodadas bloqueantes e impede G4 sem nova revisão válida. Seis regressões novas. CI 3/3 confirmado no commit 8dc52c2, 262/262 locais e 12/12 journals históricos reportados. Validação focalizada real positiva do mecanismo com ressalvas de acionamento, delegação, omissão de histórico no relato final e autenticidade; ver VALIDATION.md. Não autentica origem nem impede bypass deliberado. Publicação ainda não autorizada.
 
