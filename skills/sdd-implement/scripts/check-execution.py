@@ -627,6 +627,46 @@ def journal_errors(state, root, historical=False):
     return errors
 
 
+# Typed declarations are only an input adapter. The existing replay engine
+# remains responsible for transitions, receipts and fingerprints.
+MARK_EVENTS = ("read", "scaffold", "tdd", "test-write", "change", "red-reject",
+               "manual", "review-start", "handoff")
+
+
+def typed_init(args):
+    if args.criterion is None and args.ref is None:
+        return json.load(sys.stdin)
+    need(args.criterion and nonempty(args.ref), "informe --criterion ID:tipo e --ref juntos")
+    criteria = []
+    for item in args.criterion:
+        cid, separator, kind = item.partition(":")
+        need(separator and nonempty(cid) and kind in ("new", "regression", "manual"),
+             "critério inválido; use ID:new, ID:regression ou ID:manual")
+        criteria.append({"id": cid, "kind": kind})
+    return {"criteria": criteria, "ref": args.ref}
+
+
+def typed_event(args):
+    kind = args.action
+    event = {"kind": kind, "ref": args.ref}
+    if kind == "read":
+        event["name"] = args.name
+    if kind in ("scaffold", "change"):
+        event["environment"] = args.environment == "yes"
+    if kind == "change":
+        event["material"] = args.material == "yes"
+    if kind in ("test-write", "change", "red-reject", "manual"):
+        ids = args.ca.split(",") if args.ca is not None else []
+        need(all(nonempty(cid) for cid in ids) and len(set(ids)) == len(ids),
+             "IDs de CA vazios ou duplicados")
+        if kind == "manual":
+            need(len(ids) == 1, "manual exige um único CA")
+            event["id"] = ids[0]
+        else:
+            event["ids"] = ids
+    return event
+
+
 def journal_main():
     parser = argparse.ArgumentParser(description="Registro incremental de execução SDD (Python 3.10+)")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -636,7 +676,7 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "record-delivery", *sorted(COMMAND_EVENTS)):
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "record-delivery", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
         descriptions = {
             "review-pass": "Registre dois pareceres reais, distintos e sem bloqueio, após review-start.",
             "verify": "Verificação final do alvo revisado. Sem --ca; registre CA manual antes. Use --ref e -- comando.",
@@ -644,6 +684,19 @@ def journal_main():
         }
         p = sub.add_parser(action, description=descriptions.get(action))
         p.add_argument("journal", type=Path)
+        if action == "init":
+            p.add_argument("--criterion", action="append", help="ID:new, ID:regression ou ID:manual; repita por CA")
+            p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
+        if action in MARK_EVENTS:
+            p.add_argument("--ref", required=True, help="referência real à ação ou prova; não executa a ação")
+            if action == "read":
+                p.add_argument("--name", choices=sorted(REFERENCES), required=True)
+            if action in ("scaffold", "change"):
+                p.add_argument("--environment", choices=("yes", "no"), required=True)
+            if action == "change":
+                p.add_argument("--material", choices=("yes", "no"), required=True)
+            if action in ("test-write", "change", "red-reject", "manual"):
+                p.add_argument("--ca", required=action != "change", help="IDs separados por vírgula; manual exige um ID")
         if action == "review-pass":
             p.add_argument("--standards", required=True, help="referência ao parecer Standards real")
             p.add_argument("--spec", required=True, help="referência ao parecer Spec real")
@@ -674,7 +727,7 @@ def journal_main():
         need(path.parent.is_dir() and not (path.parent.stat().st_mode & 0o077)
              and not path.is_symlink(), "use journal em diretório privado (mktemp -d em armazenamento persistente)")
         if args.action == "init":
-            data = json.load(sys.stdin)
+            data = typed_init(args)
             need(nonempty(data.get("ref")), "referência ao plano apresentada é obrigatória")
             check({"criteria": data["criteria"], "events": [{"kind": "plan", "ref": data["ref"]}]})
             root = git_root()
@@ -783,11 +836,13 @@ def journal_main():
                 append(path, entry)
                 print(f"EVIDÊNCIA REGISTRADA: {intent['kind']}; comando {seq}")
             return code
-        if args.action in ("event", "review-pass"):
+        if args.action in ("event", "review-pass", *MARK_EVENTS):
             if args.action == "review-pass":
                 event = {"kind": "review", "axes": ["Standards", "Spec"],
                          "reports": {"Standards": args.standards, "Spec": args.spec},
                          "blocking": False, "ref": args.ref}
+            elif args.action in MARK_EVENTS:
+                event = typed_event(args)
             else:
                 event = json.load(sys.stdin)
             need("target" not in event, "fingerprint é coletado pelo journal, não declarado")
@@ -828,7 +883,7 @@ def journal_main():
         append(path, entry)
         print("G4 ATENDIDO — decisão registrada pelo workflow; não autoriza Git." if args.action == "close"
               else "EVENTO REGISTRADO")
-        if args.action in ("event", "review-pass") and "target" in entry["event"]:
+        if args.action in ("event", "review-pass", *MARK_EVENTS) and "target" in entry["event"]:
             print(f"ALVO SHA-256: {entry['event']['target']}")
         return 0
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RuntimeError) as exc:
