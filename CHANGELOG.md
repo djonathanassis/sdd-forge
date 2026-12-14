@@ -2,6 +2,8 @@
 
 ## v0.7.20 — candidata em desenvolvimento (não publicada)
 
+- Entrada e delegação: descrição do workflow e bloco de setup tornam explícita a invocação antes de mudanças, inclusive pequenas; revisão obrigatória no escopo autorizado quando a interface e política permitem; rota explícita /sdd-workflow e conferência de review.rounds no resumo. Nenhuma alteração de permissões ou hooks, sem garantia de roteamento automático. Regressão e prova focalizada pendentes.
+
 - Revisão: `init --review-verdicts` junto a `--observe-writes`; `review-result` deriva PASS/BLOCKED dos dois pareceres originais com veredito terminal, preserva rodadas bloqueantes e impede G4 sem nova revisão válida. Seis regressões novas. CI 3/3 confirmado no commit 8dc52c2, 262/262 locais e 12/12 journals históricos reportados. Validação focalizada real positiva do mecanismo com ressalvas de acionamento, delegação, omissão de histórico no relato final e autenticidade; ver VALIDATION.md. Não autentica origem nem impede bypass deliberado. Publicação ainda não autorizada.
 
 - Estrutura: check-structure aceita --requirements sem --tasks, conferindo formato e IDs dos CA antes de G1 em artefatos novos; três casos de regressão. Política de aprovação agrupada reforçada no início do workflow, com artefatos prontos e ordem Strict preservada; tarefa única sem aprovação de decomposição separada. Nenhum gate adicional.

@@ -2,6 +2,10 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### Encerramento — acionamento e delegação (delta final)
+
+Após RC-0720-pareceres, limitar o último ajuste ao problema observado de entrada natural e delegação. Reforço da descrição de workflow, política durável no template de setup aprovada pelo usuário, delegação obrigatória quando permitida, entrada explícita /sdd-workflow como rota previsível e resumo de rodadas derivado de report. Nenhum hook instalado, nenhuma permissão alterada, nenhuma nova skill/gate, nenhuma alteração nos verificadores. Não confundir instrução persistente com enforcement. Projetos existentes precisam aprovar o delta do setup; não sobrescrever instruções. CI 49377878096 (23d2d8a, documentação anterior) completed/success confirmado. Regressão do delta e uma prova focalizada em nova sessão de projeto preparado pendentes; não repetir cenários amplos.
+
 ### RC-0720-pareceres — correção focalizada aprovada no escopo exercitado
 
 Candidata 8dc52c216a099269feda4047f9a5c6f7675e7cfb. CI [49369577942](https://github.com/djonathanassis/sdd-forge/actions/runs/49369577942) completed/success, três jobs confirmados pelo mantenedor remoto via GitHub. Run anterior 49368671106: Ubuntu/Python 3.13 apresentou 261/262, única falha textual da referência de revisão; corrigida sem alterar os testes. Os resultados locais a seguir são reportados pelo operador, sem inspeção direta das evidências privadas pelo mantenedor remoto.

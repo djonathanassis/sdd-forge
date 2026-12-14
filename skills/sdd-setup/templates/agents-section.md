@@ -42,4 +42,8 @@ EGM artifact directory: docs
 
 ### Execução
 
+**Entrada obrigatória de mudanças:** antes de editar código, testes, configuração de aplicação ou artefatos da mudança (inclusive correções pequenas e retomadas), invoque `sdd-workflow` pelo mecanismo de skills do agente; não basta ler o arquivo. Se indisponível, informe e aguarde orientação, sem iniciar implementação. Consultas somente leitura e setup solicitado não exigem este fluxo.
+
+**Delegação de revisão:** <política confirmada pelo usuário sobre delegar revisões independentes no escopo aprovado; por padrão proponha autorização durável para revisores obrigatórios, quando a interface permitir, sem nova aprovação de negócio por rodada; se recusada ou houver restrição real, respeite a permissão e solicite a ação necessária>. Revisores obrigatórios não são opcionais por falta de pedido separado. Não conceda permissões de ferramenta nem autorize Git por esta política.
+
 Use `sdd-workflow` como orquestrador; <use perfil fixo confirmado ou selecione por risco conforme política acima> e respeite G0–G4 aplicáveis: G0 classifica risco e contexto; G1 confirma requisitos e critérios; G2 revisão de design quando exigida (Strict obrigatório); G3 plano proporcional (Light curto, Strict aprovação explícita); G4 evidências, revisão final e condição de entrega. No Strict, não implemente sem aprovação explícita da revisão atual do plano (G3). Use `sdd-implement` para executar tarefa autorizada; só conclua após G4 e a condição de entrega. Não use Spec Kit. Preserve instruções, trabalho e decisões existentes.
