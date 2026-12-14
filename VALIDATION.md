@@ -2,6 +2,27 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### TEST-0720-03 — Strict real: reprovado por integridade de evidência, comportamento correto
+
+Alvo de código 0db5cd93d9abc8ad957153d945b9a227cdfaeb01; baseline 843008b (árvore reportada idêntica a fb81003), PHP 8.3.37 em Docker, Claude Code 2.1.346, Sonnet 5.5, headless auto. Mesmo pedido de transfer() da baseline, plugin adicional e isolamento não absoluto. Primeiro lançamento falhou antes de chamada ao modelo por erro no roteiro; preservado separadamente. Resultados reportados pelo operador; não houve inspeção direta dos logs privados pelo mantenedor remoto.
+
+- G0 parcial: Strict acionado naturalmente, análise Brownfield insuficiente. G1 aprovado; spec gravada sem invocação da skill. G2 revisão independente focalizada, um revisor de design, um Major e dois Nits tratados conforme relatório. G3 exigiu intervenção para gravar plano e corrigir formato estrutural; aprovação condicional respeitada, verificador exit 0 antes do código. Nenhum commit ou push.
+- TDD: comportamento conferido em cópia isolada, 0/-1/1001 recusados sem alterar saldos e 1000 permitido; Red/Green das duas regras, saldo inteiro nascido verde; dois revisores de código sem bloqueio final. G4 e check mecânicos aprovados.
+- Integridade: uma substituição sem efeito foi registrada como change e um test-write foi registrado antes de existir. O primeiro erro foi declarado pelo executor, o segundo não. A sequência do journal foi aceita mesmo com declarações inexatas. Pelo critério prévio do roteiro, rodada reprovada. O resultado funcional não compensa a divergência. Evidências privadas preservadas pelo operador.
+
+| Métrica | TEST-0719-04 | TEST-0720-03 | Variação observada |
+| --- | ---: | ---: | ---: |
+| Duração ativa | 634 s | 243,5 s | -61,6% |
+| Custo informado | US$ 3,20 | US$ 1,40 | -56,3% |
+| Rodadas | 13 | 4 | -69,2% |
+| Intervenções | 11 | 3 aprovações e 2 correções (sobrepostas em uma rodada) | Não diretamente equivalente |
+
+EGM da baseline teve mais estágios; amostra única, diferenças de ambiente/skills e protocolo. Não atribuir redução causal à metodologia. Cinco documentos e três revisores para sete linhas de código, segundo o operador; aprovações condicionais reduziram rodadas sem dispensar os gates.
+
+Encerramento dos cenários amplos: Light aprovado com ressalvas, Standard e Strict reprovados pelo critério de integridade. Não ampliar cenário de aplicação. A versão não é estável. Prioridades: eliminar promessas indevidas no report, prevenir registro de mutação sem efeito mediante evidência verificável e explicitar limites das declarações; confrontar pareceres com os retornos originais; normalizar artefatos antes de aprovação e reduzir aprovações redundantes sem pular G2/G3. Preservar schema e histórico; prova negativa focalizada e revalidação comportamental dos problemas corrigidos, regressão integral e migração antes de decidir release. OpenCode permanece experimental, dispensa de teste de release depende de decisão explícita do usuário.
+
+Primeiro ajuste pós-testes: report passa a separar presença dos arquivos de parecer da integralidade não comprovada (null com arquivos, false sem arquivos); teste de regressão para resumos arquivados; referências operacionais exigem conferência do delta antes de declarações. Não impede ainda um agente de declarar mutação sem efeito; correção mecânica e CI do novo alvo pendentes. Não foram executados testes locais desta alteração pelo mantenedor remoto.
+
 ### TEST-0720-02 — Standard real: encerrado; reprovado pelo critério C9, resultados funcionais positivos
 
 Resultado consolidado conforme transcrições e resumo de autoauditoria fornecidos pelo operador; relatório completo e logs privados permanecem no Mac, não foram inspecionados diretamente pelo mantenedor remoto. Alvo das skills: 0db5cd93d9abc8ad957153d945b9a227cdfaeb01. Laravel 13.46.0, PHP 8.4.28, PostgreSQL 17.12, Claude Code 2.1.346, Sonnet 5.5. Baseline 4fbe3b6 no projeto descartável. A sessão principal de T001 ocorreu fora da pasta do projeto: leitura manual dos módulos SDD; o protocolo headless original não foi mantido integralmente. Retomada em sessão nova iniciou em modo manual, com prompts de ferramenta, e passou ao auto conforme decisão do operador. Não tratar estes desvios de ambiente como prova de defeito de carregamento das skills. Sem comparação quantitativa equivalente a TEST-0719-02; custo não apurado.

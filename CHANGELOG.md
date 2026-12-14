@@ -2,6 +2,8 @@
 
 ## v0.7.20 — candidata em desenvolvimento (não publicada)
 
+- Integridade: `report.review.report_files_present` indica arquivos arquivados conferidos; `full_reports` fica null quando a integralidade não pode ser comprovada, false sem arquivos. Não declarar integralidade por hash. Reforço de conferência de delta real antes de test-write/change e dos retornos originais da revisão. Não é interceptação de escrita; proteção mecânica contra declarações sem mutação ainda pendente.
+
 - Fechamento da revisão independente: corrigir recusa de symlink com barra final/`/.`, recusar backup redirecionado, conferir conflitos também em dry-run, comparar todo o inventário revisado ao índice no preflight de entrega e restaurar a autorização de implementação quando necessária em G3. Comparação exata (inclusive `.DS_Store`) e bloqueio conservador de `sdd-design` desconhecido documentados; sem nova funcionalidade.
 
 - Revisão focalizada R20-06: recusar BASE ou diretório skills como symlink antes de qualquer instalação, inclusive em dry-run (código 2). Dois novos testes de regressão, com preservação do destino externo. Alinha a política conservadora do instalador à do atualizador; não cria nova funcionalidade.

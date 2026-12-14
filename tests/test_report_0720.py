@@ -92,6 +92,7 @@ class Report(unittest.TestCase):
         self.assertEqual(r['commands'], {'started': 5, 'completed': 5, 'interrupted': False,
                                         'unassociated': 0, 'nonzero_exits': 2})
         self.assertFalse(r['review']['full_reports'])
+        self.assertFalse(r['review']['report_files_present'])
         self.report('--historical', expected=1)
         self.call('close', 'ATENDIDO', 'private-close')
         self.assertEqual(self.report()['g4'], 'ATENDIDO_REGISTRADO')

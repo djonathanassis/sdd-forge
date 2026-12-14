@@ -67,6 +67,16 @@ class ReviewReports(unittest.TestCase):
         self.assertIn('parecer ausente ou alterado', self.call('check', '--historical', expected=2))
         self.call('check', expected=2)
 
+    def test_report_does_not_claim_completeness_from_archived_bytes(self):
+        self.a.write_text('Standards: summary only')
+        self.b.write_text('Spec: summary only')
+        self.review('--standards-file', str(self.a), '--spec-file', str(self.b))
+        self.finish()
+        for options in ((), ('--historical',)):
+            result = json.loads(self.call('report', *options))
+            self.assertTrue(result['review']['report_files_present'])
+            self.assertIsNone(result['review']['full_reports'])
+
     def test_missing_or_partial_inputs_fail_before_record(self):
         before = self.journal.read_bytes()
         self.review('--standards-file', str(self.a), expected=2)

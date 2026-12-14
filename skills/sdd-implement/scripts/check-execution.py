@@ -715,7 +715,10 @@ def report(state, root, historical=False):
               "commands": {"started": count, "completed": len(record["command_exits"]),
                            "interrupted": active is not None, "unassociated": len(pending),
                            "nonzero_exits": sum(code != 0 for code in record["command_exits"])},
-              "review": {"last_kind": review.get("kind"), "full_reports": bool(review.get("report_files")),
+              "review": {"last_kind": review.get("kind"),
+                         # An archived byte sequence cannot prove completeness or provenance.
+                         "report_files_present": bool(review.get("report_files")),
+                         "full_reports": None if review.get("report_files") else False,
                          "reviewed_target": reviewed, "verified_target": verified},
               "delivery_target": record.get("delivery_target"),
               "limit": "Consistência de evidências registradas; não prova semântica, independência ou autorização Git."}
