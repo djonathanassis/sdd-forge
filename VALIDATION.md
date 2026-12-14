@@ -2,6 +2,10 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### Estabilização focalizada — estrutura antes de G1 e aprovações
+
+O check-structure aceita --requirements sem índice para verificar somente formato/IDs da fonte de CA. Evita a descoberta tardia do cabeçalho inválido observada no Strict, sem criar tasks.md antes do G1. Três novos casos de teste: requisitos isolados válidos, duplicidade e formato inválido, plano sem índice recusado. Fluxo completo permanece compatível. Verificação não prova semântica. Workflow e spec passam a encaminhar novos artefatos canônicos para esta verificação antecipada e reforçam agrupamento de aprovações após artefatos elegíveis, sem novo gate. Ajustes de instruções não garantem obediência do agente; revalidar focalmente. CI do primeiro ajuste de integralidade (0fd17f3, run 49360302910) completed/success confirmado; CI dos deltas de observação e estrutura ainda pendente. Nenhum teste local novo executado pelo mantenedor remoto.
+
 ### Estabilização focalizada — observação de escrita (após TEST-0720-03)
 
 Implementação: init --observe-writes registra hashes iniciais de arquivos rastreados/não ignorados; scaffold atualiza checkpoint. test-write/change tipados com --path repetível exigem alteração de bytes nos arquivos declarados, e teste deve existir. Replay valida encadeamento before/after e recusa metadados fornecidos via event. Relatório distingue declared e observed-content. Journals schema 3 anteriores continuam legíveis, sem reclassificação retroativa; fluxo normal da skill usa observação em novos journals. Não comprova semântica, autor, instante exato, todas as mudanças, ou origem de parecer. Mesmo agente pode contornar política ou apontar arquivo irrelevante; não é sandbox. Não afirmar que eliminou todas as declarações falsas.

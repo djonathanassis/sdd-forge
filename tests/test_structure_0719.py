@@ -63,6 +63,32 @@ Pendente
     def check(self, plan=None):
         return checker.check(self.req, self.index, plan)
 
+    def test_requirements_only_before_tasks_exist(self):
+        self.index.unlink()
+        self.task.unlink()
+        self.plan.unlink()
+        result = subprocess.run([sys.executable, str(PATH), "--requirements", str(self.req)],
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("não verifica cobertura por tarefa", result.stdout)
+
+    def test_requirements_only_rejects_bad_header_and_duplicates(self):
+        self.replace(self.req, "| CA-002 |", "| CA-001 |")
+        command = [sys.executable, str(PATH), "--requirements", str(self.req)]
+        result = subprocess.run(command, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("CA duplicado: CA-001", result.stderr)
+        self.replace(self.req, "História/requisito/regra", "Origem")
+        result = subprocess.run(command, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("cabeçalho/tabela ausente", result.stderr)
+
+    def test_requirements_only_cannot_claim_plan_validation(self):
+        result = subprocess.run([sys.executable, str(PATH), "--requirements", str(self.req),
+                                 "--plan", str(self.plan)], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("plano exige índice de tarefas", result.stderr)
+
     def test_valid_mixed_and_plan(self):
         self.assertEqual(self.check(self.plan), ([], [["F001-T001"], ["F001-T002"]]))
 

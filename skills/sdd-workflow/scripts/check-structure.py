@@ -103,7 +103,7 @@ def task_data(text, task_id, level, raw):
     return deps, local, origins
 
 
-def check(requirements, index, plan=None):
+def check(requirements, index=None, plan=None):
     errors = []
     req = table(section(read(requirements), "Critérios de aceitação", 3),
                 ["ID", "História/requisito/regra", "Condição e resultado esperado"])
@@ -111,6 +111,10 @@ def check(requirements, index, plan=None):
     if not all(re.fullmatch(CA, v) for v in expected):
         raise Unsupported("IDs de CA da feature não canônicos")
     errors += ["CA duplicado: " + v for v in duplicates(expected)]
+    if index is None:
+        if plan is not None:
+            raise Unsupported("plano exige índice de tarefas")
+        return errors, []
     source = read(index)
     rows = table(section(source, "Índice e ordem", 2),
                  ["ID", "Título", "Link (quando individualizada)", "Ordem / onda estrutural"])
@@ -192,7 +196,7 @@ def check(requirements, index, plan=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--requirements", type=Path, required=True, help="PRD ou spec dona dos CA")
-    parser.add_argument("--tasks", type=Path, required=True, help="tasks.md canônico")
+    parser.add_argument("--tasks", type=Path, help="tasks.md canônico; omita para conferir apenas requisitos antes de G1")
     parser.add_argument("--plan", type=Path, help="plano da tarefa elegível, quando existente")
     args = parser.parse_args()
     try:
@@ -204,8 +208,11 @@ def main():
         for error in errors:
             print("ERRO:", error, file=sys.stderr)
         return 1
-    print("Estrutura verificada: IDs, cobertura referencial, dependências e plano quando fornecido.")
-    print("Ondas estruturais (todos os nós, não elegibilidade):", waves)
+    if args.tasks is None:
+        print("Estrutura dos requisitos verificada: formato e IDs dos CA; não verifica cobertura por tarefa.")
+    else:
+        print("Estrutura verificada: IDs, cobertura referencial, dependências e plano quando fornecido.")
+        print("Ondas estruturais (todos os nós, não elegibilidade):", waves)
     print("Não verifica semântica, decisões compartilhadas, aprovações, testes ou G0–G4.")
     return 0
 
