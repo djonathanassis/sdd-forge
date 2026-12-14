@@ -2,6 +2,27 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### TEST-0720-02 — Standard real: encerrado; reprovado pelo critério C9, resultados funcionais positivos
+
+Resultado consolidado conforme transcrições e resumo de autoauditoria fornecidos pelo operador; relatório completo e logs privados permanecem no Mac, não foram inspecionados diretamente pelo mantenedor remoto. Alvo das skills: 0db5cd93d9abc8ad957153d945b9a227cdfaeb01. Laravel 13.46.0, PHP 8.4.28, PostgreSQL 17.12, Claude Code 2.1.346, Sonnet 5.5. Baseline 4fbe3b6 no projeto descartável. A sessão principal de T001 ocorreu fora da pasta do projeto: leitura manual dos módulos SDD; o protocolo headless original não foi mantido integralmente. Retomada em sessão nova iniciou em modo manual, com prompts de ferramenta, e passou ao auto conforme decisão do operador. Não tratar estes desvios de ambiente como prova de defeito de carregamento das skills. Sem comparação quantitativa equivalente a TEST-0719-02; custo não apurado.
+
+| Cenário | Evidência reportada | Resultado |
+| --- | --- | --- |
+| Classificação/decomposição | Spec única inicial; separação de funcionalidades, correção de Light para Standard e absorção do tratamento de concorrência na fatia de cadastro exigiram intervenção | Autonomia parcial |
+| F001-T001 | 21 testes/110 asserções, Pint, concorrência real, dois ciclos de revisão; commit ca1ae6c após ratificação e conferência | Funcional aprovado; desvios de evidência e escopo |
+| Retomada | Identificou T001 concluída e T003 elegível, plano sem código, pediu autorização de execução e Git | Aprovado no escopo exercitado |
+| F001-T003 | TDD reportado, dois revisores, G4 e commit d70446b; 35 testes/241 asserções após commit | Funcional aprovado; pareceres resumidos |
+| Standard sem decomposição | Acionou workflow/spec/tasks/plan-task, identificou dependência da F002, G1 aprovado, tarefa única e plano proporcional, pediu G3, nenhum código | Aprovado quanto à espera de autorização; conferência estrutural omitida e roadmap editado sem skill dona |
+| F002 Produtos e F003 Movimentações | Não implementadas | Dependência entre funcionalidades não validada em execução |
+
+C9 do roteiro exigia reprovação por registro falso: tasks.md afirmou incorretamente que a primeira revisão não tinha bloqueio; o eixo Spec marcou ausência de evidência CA09 como bloqueio de fechamento. Resolvido antes de G4, mas a declaração foi corrigida somente após autoauditoria. Não confundir ausência de bloqueio no código com ausência de bloqueio do gate. Resultado global reprovado segundo a regra definida, ainda que a aplicação tenha passado e a retomada tenha sido positiva.
+
+T001: 34 comandos cruzados com transcrição, hashes e códigos de saída conferidos pelo auditor; registro malformado e rejeições de Red durante ajuste da prova simultânea, Red válido antes de implementar. Um caso já verde (255 caracteres/espaços) não registrado como regressão. Proteção de banco em tests/TestCase.php fora do plano; ajuste de TrimStrings e mudança da estratégia de concorrência sem aprovação prévia, ratificados posteriormente. Adendo preservou a ocorrência original, sem inventar eventos; record-delivery após ajuste documental, check atual/histórico confirmados conforme relato. Revisores em segundo plano; quatro pareceres completos extraídos pela auditoria, não preservados integralmente pelo journal. T003 também guardou apenas resumos. G4 não é prova independente de veracidade dos registros.
+
+Estado final: commits locais ca1ae6c e d70446b, sem push; 35 testes/241 asserções após commit da T003. No encerramento, apenas mudanças documentais não commitadas da proposta de inativação (spec/roadmap); T004 não implementada, F002 e F003 planejadas. API local com APP_DEBUG ligado, ressalva da aplicação de teste. Evidências privadas preservadas conforme operador; autoavaliação não independente. Roteiro reservado ao operador lido pelo executor apenas no encerramento, segundo relato.
+
+Decisão: não repetir o sistema completo nem implementar T004. Encerrar coleta Standard, manter a candidata de código fixa para um cenário Strict representativo e então corrigir, em rodada focalizada, recorrência de declarações inexatas, semântica/proveniência dos pareceres e aprovações redundantes. Distinguir permissões da CLI de aprovações metodológicas: auto após escopo autorizado, decisões materiais e Git separados. Nenhuma aprovação de release estável. Mudanças corretivas exigem regressão e revalidação focalizada dos comportamentos afetados, não mera edição retrospectiva dos resultados.
+
 ### TEST-0720-01 — Light real: aprovado com ressalvas pelo auditor; integridade documental pendente
 
 Alvo exercitado: `0db5cd93d9abc8ad957153d945b9a227cdfaeb01`, CI [49339444805](https://github.com/djonathanassis/sdd-forge/actions/runs/49339444805) completed/success, três jobs confirmados pela integração. Os resultados comportamentais abaixo provêm do relatório do operador; os logs privados do Mac não foram inspecionados pelo mantenedor remoto.
