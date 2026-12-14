@@ -13,4 +13,4 @@
 <!-- Enumere origens individuais separadas por vírgula. Critério técnico adicional: Origem: técnica, com justificativa e referência ao requisito/contrato; não conta como cobertura de CA. -->
 
 ## Evidências e bloqueios
-<!-- Resultados reais, limitações, bloqueios e link ao plano quando criado. Não invente aprovação ou conclusão. -->
+<!-- Resultados reais, limitações, bloqueios e link ao plano quando criado. Não invente aprovação ou conclusão. Não registre estado transitório do Git (commit, hash, push). -->

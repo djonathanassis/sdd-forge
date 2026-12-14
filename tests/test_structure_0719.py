@@ -39,6 +39,8 @@ Pendente
 - Bloqueada por: Nenhuma
 ## Critérios de aceite
 - [ ] F001-T001-CA01 — Um (Origem: CA-001)
+## Evidências e bloqueios
+Pendente
 """)
         self.plan = self.write("plan.md", """# Plano — F001-T001: Um
 ## 2. Critérios e verificação
@@ -104,6 +106,45 @@ Pendente
     def test_foreign_local_id(self):
         self.replace(self.task, "F001-T001-CA01", "F001-T002-CA01")
         self.assertTrue(any("critério local de outra tarefa" in e for e in self.check()[0]))
+
+    def test_missing_evidence_section_rejected(self):
+        for path, heading in ((self.index, "#### Evidências e bloqueios"),
+                              (self.task, "## Evidências e bloqueios")):
+            with self.subTest(path=path.name):
+                original = path.read_text(encoding="utf-8")
+                self.replace(path, heading, heading + " extras")
+                with self.assertRaisesRegex(checker.Unsupported, "F001-T00.: .*Evidências"):
+                    self.check()
+                path.write_text(original, encoding="utf-8")
+
+    def test_evidence_heading_agrees_with_close(self):
+        """check-structure must accept exactly what delivery_normalized accepts at close."""
+        spec = importlib.util.spec_from_file_location(
+            "check_execution", PATH.parents[2] / "sdd-implement/scripts/check-execution.py")
+        execution = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(execution)
+        h = "#### Evidências e bloqueios"
+        block = ("### F001-T002 — Dois\n- Status: A fazer\n- Bloqueada por: F001-T001\n"
+                 "#### Critérios de aceite\n- [ ] CA1 — Dois (Origem: CA-002)\n")
+        index = self.index.read_text(encoding="utf-8").split("### F001-T002")[0]
+        for name, tail in (("canonical", h + "\nok\n"), ("trailing space", h + " \nok\n"),
+                           ("indented", " " + h + "\nok\n"), ("missing", "ok\n"),
+                           ("duplicated in code block", h + "\n```\n" + h + "\n```\n"),
+                           ("duplicated in comment", h + "\n<!--\n" + h + "\n-->\n"),
+                           ("after code heading", "```\n# shell\n```\n" + h + "\n")):
+            with self.subTest(name):
+                self.index.write_text(index + block + tail, encoding="utf-8")
+                try:
+                    execution.delivery_normalized(self.index.read_bytes(), "F001-T002", "tasks.md")
+                    closes = True
+                except execution.JournalError:
+                    closes = False
+                try:
+                    self.check()
+                    structured = True
+                except checker.Unsupported:
+                    structured = False
+                self.assertEqual(structured, closes)
 
     def test_comments_not_counted(self):
         self.replace(self.task, "## Critérios de aceite", "## Critérios de aceite\n<!-- - [ ] CA99 — Exemplo (Origem: CA-999) -->")

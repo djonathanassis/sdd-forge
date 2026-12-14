@@ -32,7 +32,7 @@ Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios
 | test-write | event com ids automatizáveis após escrever/alterar teste, antes de Red; não é change |
 | red | comando focalizado, --ca CA1,CA3 se o mesmo teste realmente comprovar a falha esperada de ambos |
 | change | event com ids afetados, material e environment booleanos, após implementação/delta e antes dos testes |
-| green | comando focalizado, --ca CA1,CA3, somente primeira comprovação de cada CA |
+| green | comando focalizado, --ca CA1,CA3, primeira comprovação de cada CA ou fechamento de fatia aberta por novo Red |
 | regression | comando com --ca IDs já verdes ou critérios de regressão; nunca substitui primeiro Red/Green |
 | preflight | verificações determinísticas aplicáveis antes da revisão, sem substituir testes ou revisão |
 | manual | event com id e prova real, antes de verify |
@@ -44,6 +44,21 @@ python3 "$S" green "$J" --ca CA1,CA3 --ref "teste do contrato" -- docker compose
 ~~~
 
 Eventos sem comando usam `event "$J"` com JSON stdin: kind, ref real e campos da tabela. Leia e registre read com name scaffolds/revisao/verificacao antes da etapa correspondente. Transições inválidas são rejeitadas antes de aceitar evento ou executar comando tipado. Não declare exit/receipts/target. O executor registra argv, cwd, horários, duração, exit, log privado e associação; Red exige exit 1–125, mas confira motivo e cobertura no log (uma falha de status não prova por si só outro critério). Não associe CA sem prova; agrupe critérios inseparáveis no plano quando apropriado. Se falha não for a esperada, registre event red-reject com ids e motivo real antes de implementar; repita Red válido. Não fabrique falha. Green/regression exigem exit 0. Falha tipada preserva log e sucessos anteriores, não satisfaz a etapa; repita com mesmos --ref/--ca (referência estável à finalidade) após corrigir. Tentativa final falha não pode ser mascarada por outro comando bem-sucedido. Comando interrompido mantém pendência; não edite o journal. `run` + `event`/ `discard` continuam para diagnóstico/compatibilidade, não são fluxo normal. Rejeições privadas em rejections.jsonl. Confira saída real, leia log completo se necessário.
+
+## Fatias sucessivas do mesmo CA
+
+O primeiro ciclo Red → change → Green é obrigatório para CA `new`. Depois do Green, cada fatia com comportamento ainda ausente repete: test-write → red → change → green, com `--ref` distinto dos ciclos anteriores do CA.
+
+- Novo Red exige Green ou regressão do CA sem nenhum change depois, seguido de test-write. Change que cite o CA, ou change sem ids com `material` ou `environment` verdadeiro, invalida o Green: rode `regression` antes de abrir a fatia. Change sem ids, não material e sem ambiente, não invalida.
+- Com ciclo reaberto, change material ou de ambiente sem ids é recusado; identifique os CA.
+- Ciclo aberto bloqueia revisão e handoff. Regressão, `run`/`discard` e evidência manual não o fecham.
+- `red-reject` (event com ids e `ref` = motivo real) descarta uma tentativa por vez, antes do change: primeiro a que nasceu verde, se houver; senão o Red aceito mais recente. Os demais Reds permanecem, e o ciclo só fecha quando não resta Red aceito. O registro original é preservado e não conta como Red nem Green.
+- Red tipado que nasce verde fica pendente: registre `red-reject` com o motivo e exatamente os CA do comando, antes de implementar. Se não restar Red aceito no ciclo, registre depois a `regression`. No primeiro ciclo isso não dispensa o Red: se o comportamento já existe, o CA foi classificado errado, e o workflow decide.
+- Teste de comportamento existente é `regression`. Sondagem, diagnóstico e controle negativo (proteção desativada de propósito) usam `run` + `discard`, nunca `red`.
+
+O journal não detecta código removido para fabricar falha; revisores e workflow conferem o motivo de cada Red no log. Journals com mais de um ciclo, ou com `red-reject` de Red nascido verde, exigem este verificador ou posterior.
+
+Limitações: depois de um `red-reject` é preciso novo test-write; a distinção entre `--ref` é textual e separada por Red e Green; um Red que falhou ao executar (exit 126 ou superior) só se resolve repetindo o mesmo `--ref/--ca` com falha válida.
 
 ## Revisão e encerramento
 

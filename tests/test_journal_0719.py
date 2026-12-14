@@ -1,4 +1,5 @@
 """Journal command capture and closure, not proof of agent compliance."""
+import importlib.util
 import json
 import subprocess
 import sys
@@ -474,3 +475,395 @@ class Journal(unittest.TestCase):
         self.step("bootstrap")
         self.step("verify")
         self.event("handoff")
+
+
+class Slices(unittest.TestCase):
+    """Successive Red–Green cycles per criterion (MEL-100)."""
+    setUp = Journal.setUp
+    call = Journal.call
+    event = Journal.event
+    step = Journal.step
+    review_result = Journal.review_result
+    finish_ref = "final"
+
+    def change(self, *ids, expected=0, material=True):
+        return self.event("change", ids=list(ids), material=material, environment=False, expected=expected)
+
+    def write_test(self, *ids):
+        self.event("test-write", ids=list(ids or ("CA1",)))
+
+    def cycle(self, n, ca="CA1"):
+        self.write_test(*ca.split(","))
+        self.step("red", 1, ca, ref=f"{ca} slice {n} red")
+        self.change(*ca.split(","))
+        self.step("green", ca=ca, ref=f"{ca} slice {n} green")
+
+    def first(self, ca="CA1"):
+        self.event("tdd")
+        self.cycle(1, ca)
+
+    def review(self, expected=0):
+        self.event("read", name="revisao")
+        out = self.event("review-start", expected=expected)
+        if not expected:
+            self.review_result()
+        return out
+
+    def refused(self, output, reason):
+        self.assertIn(reason, output)
+
+    def reject(self, *ids, expected=0, ref="real reason"):
+        return self.call("event", data={"kind": "red-reject", "ids": list(ids or ("CA1",)), "ref": ref},
+                         expected=expected)
+
+    def born_green(self, ref, ca="CA1"):
+        self.refused(self.step("red", 0, ca, ref=ref, expected=2), "TENTATIVA NÃO COMPROVADA")
+
+    def close(self):
+        self.event("read", name="verificacao")
+        self.step("verify", ref=self.finish_ref)
+        self.event("handoff")
+        self.call("close", "ATENDIDO", "workflow checked")
+
+    def two_criteria(self):
+        self.path.unlink()
+        self.call("init", data={"criteria": [{"id": c, "kind": "new"} for c in ("CA1", "CA2")], "ref": "plan"})
+
+    def events(self, kind):
+        rows = [json.loads(line) for line in self.path.read_text().splitlines()]
+        return [r["event"] for r in rows if r.get("event", {}).get("kind") == kind]
+
+    def test_successive_cycles_preserve_history(self):
+        self.first()
+        history = self.path.read_bytes()
+        self.cycle(2)
+        self.cycle(3)
+        self.assertTrue(self.path.read_bytes().startswith(history))
+        self.assertEqual([e["ref"] for e in self.events("red")], [f"CA1 slice {n} red" for n in (1, 2, 3)])
+        self.assertEqual(len(self.events("green")), 3)
+        self.review()
+        self.close()
+
+    def test_new_red_requires_test_written_after_previous_green(self):
+        self.first()
+        before = self.path.read_bytes()
+        self.refused(self.step("red", 1, "CA1", ref="slice 2", expected=2),
+                     "Red deve preceder implementação nova")
+        self.assertEqual(self.path.read_bytes(), before)
+        self.write_test()
+        self.step("regression", ca="CA1", ref="born green")
+        self.refused(self.step("red", 1, "CA1", ref="slice 2", expected=2),
+                     "Red deve preceder implementação nova")
+
+    def test_new_red_must_precede_implementation(self):
+        self.first()
+        self.write_test()
+        self.change("CA1")
+        self.refused(self.step("red", 1, "CA1", ref="retroactive", expected=2),
+                     "Red deve preceder implementação nova")
+
+    def test_undeclared_material_change_disarms(self):
+        self.first()
+        self.write_test()
+        self.change()
+        self.refused(self.step("red", 1, "CA1", ref="retroactive", expected=2),
+                     "Red deve preceder implementação nova")
+
+    def test_open_cycle_blocks_shortcuts_and_review(self):
+        self.first()
+        self.write_test()
+        self.step("red", 1, "CA1", ref="slice 2 red")
+        self.refused(self.step("regression", ca="CA1", ref="substitute", expected=2), "ciclo aberto")
+        self.refused(self.step("green", ca="CA1", ref="no implementation", expected=2),
+                     "novo sem Red/implementação")
+        self.call("run", "--", sys.executable, "-c", "raise SystemExit(0)")
+        self.call("discard", "diagnostic is not a Green")
+        self.refused(self.review(expected=2), "revisão exige evidência")
+        self.write_test()
+        self.refused(self.step("regression", ca="CA1", ref="rewritten test passes", expected=2), "ciclo aberto")
+        self.refused(self.change("CA1", expected=2), "alteração antes de Red")
+        self.step("red", 1, "CA1", ref="slice 2 red again")
+        self.change("CA1")
+        self.refused(self.review(expected=2), "revisão exige evidência")
+        self.step("green", ca="CA1", ref="slice 2 green")
+        self.review()
+
+    def test_cycle_references_are_distinct(self):
+        self.first()
+        self.write_test()
+        self.refused(self.step("red", 1, "CA1", ref="CA1 slice 1 red", expected=2),
+                     "referência distinta")
+        self.step("red", 1, "CA1", ref="slice 2 red")
+        self.change("CA1")
+        self.refused(self.step("green", ca="CA1", ref="CA1 slice 1 green", expected=2),
+                     "referência distinta")
+        self.step("green", ca="CA1", ref="slice 2 green")
+
+    def test_red_reject_restores_previous_state(self):
+        self.first()
+        self.write_test()
+        self.step("red", 1, "CA1", ref="wrong reason")
+        self.write_test()
+        self.event("red-reject", ids=["CA1"])
+        self.step("regression", ca="CA1", ref="behaviour already there")
+        self.review()
+
+    def test_red_reject_cannot_close_implemented_cycle(self):
+        self.first()
+        self.write_test()
+        self.step("red", 1, "CA1", ref="slice 2")
+        self.change("CA1")
+        self.refused(self.reject(expected=2), "rejeite Red antes de implementar")
+
+    def test_red_born_green_is_rejected_with_reason(self):
+        self.first()
+        self.write_test()
+        self.born_green("born green")
+        history = self.path.read_bytes()
+        self.refused(self.reject(ref=" ", expected=2), "evento inválido")
+        self.refused(self.event("red-reject", ids=["CA1"], born_green=["CA1"], expected=2),
+                     "born_green é coletado")
+        self.event("red-reject", ids=["CA1"])
+        self.assertTrue(self.path.read_bytes().startswith(history))
+        self.assertEqual(len(self.events("red")), 1)
+        self.refused(self.step("red", 1, "CA1", ref="needs a new test", expected=2),
+                     "Red deve preceder implementação nova")
+        self.step("regression", ca="CA1", ref="born green as regression")
+        self.review()
+        self.close()
+
+    def test_born_green_slice_blocks_implementation_until_rejected(self):
+        self.first()
+        self.write_test()
+        self.born_green("born green")
+        self.refused(self.change("CA1", expected=2), "Red tipado sem comprovação")
+        self.refused(self.change(expected=2), "Red tipado sem comprovação")
+        self.event("red-reject", ids=["CA1"])
+        self.change("CA1")
+
+    def test_born_green_does_not_replace_first_cycle(self):
+        self.event("tdd")
+        self.write_test()
+        self.born_green("born green")
+        self.event("red-reject", ids=["CA1"])
+        self.refused(self.change("CA1", expected=2), "alteração antes de Red")
+        self.refused(self.step("regression", ca="CA1", ref="substitute", expected=2),
+                     "não substitui primeiro Red/Green")
+        self.refused(self.step("green", ca="CA1", ref="substitute", expected=2), "novo sem Red/implementação")
+        self.refused(self.review(expected=2), "revisão exige evidência")
+
+    def test_born_green_requires_all_criteria_of_the_command(self):
+        self.two_criteria()
+        self.event("tdd")
+        self.write_test("CA1", "CA2")
+        self.born_green("born green", "CA1,CA2")
+        self.refused(self.reject("CA1", expected=2), "exatamente os CA do comando")
+        self.event("red-reject", ids=["CA1", "CA2"])
+
+    def test_cycles_are_isolated_between_criteria(self):
+        self.two_criteria()
+        self.event("tdd")
+        self.cycle(1, "CA1")
+        self.cycle(1, "CA2")
+        self.write_test("CA1")
+        self.step("red", 1, "CA1", ref="CA1 slice 2 red")
+        self.refused(self.step("red", 1, "CA2", ref="CA2 without test", expected=2),
+                     "Red deve preceder implementação nova")
+        self.step("regression", ca="CA2", ref="CA2 untouched")
+        self.refused(self.event("red-reject", ids=["CA2"], expected=2),
+                     "rejeite Red antes de implementar")
+        self.change("CA1")
+        self.step("green", ca="CA1", ref="CA1 slice 2 green")
+        self.review()
+
+    def test_reopening_keeps_global_restrictions(self):
+        self.event("read", name="scaffolds")
+        self.first()
+        self.write_test()
+        self.step("red", 1, "CA1", ref="slice 2")
+        self.refused(self.step("prepare", ref="late preparation", expected=2), "preparação inicial fora de ordem")
+        self.refused(self.event("scaffold", environment=False, expected=2), "scaffold inicial deve preceder")
+
+    def test_slice_after_review_requires_review_and_verify_again(self):
+        self.first()
+        self.review()
+        self.event("read", name="verificacao")
+        self.step("verify", ref="before slice")
+        self.cycle(2)
+        self.refused(self.event("handoff", expected=2), "revisão do delta final pendente")
+        self.review()
+        self.refused(self.event("handoff", expected=2), "alvo atual não corresponde")
+        self.close()
+
+    def test_every_accepted_red_reference_of_a_cycle_is_reserved(self):
+        self.event("tdd")
+        self.write_test()
+        self.step("red", 1, "CA1", ref="first attempt")
+        self.write_test()
+        self.step("red", 1, "CA1", ref="second attempt")
+        self.change("CA1")
+        self.step("green", ca="CA1", ref="green")
+        self.write_test()
+        self.refused(self.step("red", 1, "CA1", ref="first attempt", expected=2),
+                     "referência distinta")
+
+    def test_unproven_slice_red_blocks_implementation_instead_of_sealing_journal(self):
+        self.first()
+        self.write_test()
+        self.call("red", "--ref", "slice 2", "--ca", "CA1", "--",
+                  str(self.path.parent / "missing-executable"), expected=127)
+        self.refused(self.change("CA1", expected=2), "Red tipado sem comprovação")
+        self.step("red", 1, "CA1", ref="slice 2")
+        self.change("CA1")
+
+    # A1: a material change that invalidates the Green blocks a new cycle
+    def test_change_before_test_write_cannot_open_cycle(self):
+        for name, ids, material, environment in (("declared", ["CA1"], True, False),
+                                                 ("material without ids", [], True, False),
+                                                 ("environment without ids", [], False, True)):
+            with self.subTest(name):
+                self.setUp()  # fresh journal and logs
+                self.first()
+                self.event("change", ids=ids, material=material, environment=environment)
+                self.write_test()
+                self.refused(self.step("red", 1, "CA1", ref="after implementation", expected=2),
+                             "Red deve preceder implementação nova")
+
+    def test_regression_restores_eligibility_after_a_change(self):
+        self.first()
+        self.change("CA1")
+        self.step("regression", ca="CA1", ref="still green")
+        self.cycle(2)
+
+    def test_immaterial_change_without_ids_keeps_green_valid(self):
+        self.first()
+        self.change(material=False)
+        self.cycle(2)
+
+    def test_change_of_another_criterion_keeps_eligibility(self):
+        self.two_criteria()
+        self.event("tdd")
+        self.cycle(1, "CA1")
+        self.cycle(1, "CA2")
+        self.change("CA2")
+        self.cycle(2, "CA1")
+
+    # S1: rejecting an attempt keeps every other Red and pending attempt
+    def test_born_green_rejection_keeps_legitimate_red(self):
+        self.first()
+        self.write_test()
+        self.step("red", 1, "CA1", ref="legitimate")
+        self.born_green("second")
+        self.reject()
+        self.change("CA1")
+        self.step("green", ca="CA1", ref="slice 2 green")
+        self.assertEqual(len(self.events("red")), 2)
+
+    def test_born_green_multi_criteria_rejection_keeps_legitimate_red(self):
+        self.two_criteria()
+        self.event("tdd")
+        self.cycle(1, "CA1")
+        self.cycle(1, "CA2")
+        self.write_test("CA1")
+        self.step("red", 1, "CA1", ref="CA1 legitimate")
+        self.write_test("CA2")
+        self.born_green("both", "CA1,CA2")
+        self.refused(self.reject("CA1", expected=2), "exatamente os CA do comando")
+        self.reject("CA1", "CA2")
+        self.change("CA1")
+        self.step("green", ca="CA1", ref="CA1 slice 2 green")
+
+    def test_red_reject_discharges_one_pending_attempt_at_a_time(self):
+        self.first()
+        self.write_test()
+        self.born_green("attempt a")
+        self.born_green("attempt b")
+        self.reject()
+        self.refused(self.change("CA1", expected=2), "Red tipado sem comprovação")
+        self.reject()
+        self.step("regression", ca="CA1", ref="born green as regression")
+        self.review()
+
+    def test_red_reject_drops_only_the_latest_accepted_red(self):
+        self.first()
+        self.write_test()
+        self.step("red", 1, "CA1", ref="legitimate")
+        self.step("red", 1, "CA1", ref="wrong reason")
+        self.reject()
+        self.refused(self.step("regression", ca="CA1", ref="substitute", expected=2), "ciclo aberto")
+        self.change("CA1")
+        self.step("green", ca="CA1", ref="slice 2 green")
+
+    def test_rejecting_every_first_cycle_red_requires_a_new_red(self):
+        self.event("tdd")
+        self.write_test()
+        self.step("red", 1, "CA1", ref="a")
+        self.step("red", 1, "CA1", ref="b")
+        self.reject()
+        self.reject()
+        self.refused(self.change("CA1", expected=2), "alteração antes de Red")
+
+    # S2
+    def test_unidentified_material_change_refused_while_cycle_open(self):
+        self.first()
+        self.write_test()
+        self.step("red", 1, "CA1", ref="slice 2")
+        for material, environment in ((True, False), (False, True)):
+            self.refused(self.event("change", ids=[], material=material, environment=environment, expected=2),
+                         "change material sem ids com ciclo reaberto")
+        self.change(material=False)
+        self.change("CA1")
+        self.refused(self.change(expected=2), "change material sem ids com ciclo reaberto")
+        self.step("green", ca="CA1", ref="slice 2 green")
+        self.change()
+
+
+class Orderings(unittest.TestCase):
+    """Every ordering of slice events after a first cycle, judged by an independent oracle."""
+
+    def test_no_accepted_ordering_breaks_red_before_implementation(self):
+        spec = importlib.util.spec_from_file_location("check_execution", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        def ev(kind, **kw):
+            return dict(kind=kind, ref=f"{kind}-{kw.pop('n', 0)}", **kw)
+
+        def change(ids, n):
+            return ev("change", ids=ids, material=True, environment=False, n=n)
+
+        first = [ev("plan"), ev("tdd"), ev("test-write", ids=["A"]), ev("red", id="A", exit=1),
+                 change(["A"], 0), ev("green", id="A", exit=0)]
+        alphabet = {"write": lambda n: ev("test-write", ids=["A"], n=n),
+                    "red": lambda n: ev("red", id="A", exit=1, n=n),
+                    "change": lambda n: change(["A"], n),
+                    "anon": lambda n: change([], n),
+                    "green": lambda n: ev("green", id="A", exit=0, n=n),
+                    "regression": lambda n: ev("regression", ids=["A"], exit=0, n=n),
+                    "reject": lambda n: ev("red-reject", ids=["A"], n=n)}
+        criteria = [{"id": "A", "kind": "new"}]
+        accepted = 0
+
+        def walk(events, names):
+            nonlocal accepted
+            # Oracle state, derived from the names alone.
+            since = names[max([i for i, x in enumerate(names) if x in ("green", "regression")], default=-1) + 1:]
+            for name, build in alphabet.items():
+                candidate = events + [build(len(names) + 1)]
+                if module.check({"criteria": criteria, "events": candidate}, final=False):
+                    continue
+                accepted += 1
+                path = names + [name]
+                if name == "red":
+                    self.assertIn("write", since, path)
+                    self.assertFalse({"change", "anon"} & set(since), path)
+                if name == "green":
+                    self.assertIn("red", since, path)
+                    self.assertIn("change", since[since.index("red"):], path)
+                if name == "anon" and "red" in since:
+                    self.assertIn("reject", since[since.index("red"):], path)
+                if len(path) < 6:
+                    walk(candidate, path)
+
+        walk(first, [])
+        self.assertGreater(accepted, 100)

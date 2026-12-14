@@ -64,12 +64,30 @@ def duplicates(values):
     return sorted(v for v, n in Counter(values).items() if n > 1)
 
 
-def task_data(text, task_id, level):
+def evidence_heading(raw, task_id, level):
+    """Same predicate as delivery_normalized (check-execution.py), on the unstripped file."""
+    lines, top = raw.splitlines(keepends=True), level - 1
+    start = [i for i, line in enumerate(lines)
+             if re.match("^" + "#" * top + " " + re.escape(task_id) + r"(?:\s|$)", line)]
+    heading = "#" * level + " Evidências e bloqueios"
+    if len(start) == 1:
+        end = next((i for i in range(start[0] + 1, len(lines))
+                    if re.match(r"^ {0,3}#{1," + str(top) + r"}(?:\s|$)", lines[i])), len(lines))
+        if sum(line.rstrip("\r\n") == heading for line in lines[start[0] + 1:end]) == 1:
+            return
+    raise Unsupported("seção ausente/ambígua: " + heading)
+
+
+def task_data(text, task_id, level, raw):
     fields = re.findall(r"(?m)^- Bloqueada por: (.+)$", text)
     if len(fields) != 1:
         raise Unsupported(task_id + ": dependências ausentes/ambíguas")
     deps = [] if fields[0].strip().lower() == "nenhuma" else ids(fields[0], TASK)
-    criteria = section(text, "Critérios de aceite", level)
+    try:
+        criteria = section(text, "Critérios de aceite", level)
+        evidence_heading(raw, task_id, level)  # close --task requires it
+    except Unsupported as exc:
+        raise Unsupported(task_id + ": " + str(exc)) from exc
     local, origins = [], []
     for line in criteria.splitlines():
         if not line.strip():
@@ -111,6 +129,7 @@ def check(requirements, index, plan=None):
                 raise Unsupported(task_id + ": tarefa Standard não localizada")
             body = section(source, heads[0], 3)
             level = 4
+            raw = index.read_text(encoding="utf-8")
         else:
             individual_ids.add(task_id)
             match = re.fullmatch(r"\[[^\]]+\]\((tasks/[^()\s]+/task\.md)\)", link)
@@ -121,10 +140,11 @@ def check(requirements, index, plan=None):
                 raise Unsupported(task_id + ": link fora da área ou repetido")
             paths.add(path)
             body = read(path)
+            raw = path.read_text(encoding="utf-8")
             if not re.match(r"^# " + re.escape(task_id) + r" — .+", body):
                 errors.append(task_id + ": ID do documento diverge do índice")
             level = 2
-        deps, local, origins = task_data(body, task_id, level)
+        deps, local, origins = task_data(body, task_id, level, raw)
         errors += [task_id + ": critério local de outra tarefa " + v for v in local
                    if re.match(TASK + r"-", v) and not v.startswith(task_id + "-")]
         graph[task_id] = set(deps)

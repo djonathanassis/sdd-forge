@@ -20,11 +20,11 @@ IDs MEL propostos após as validações TEST-02 a TEST-05 e manutenção da dist
 | MEL-014 | Alta | TEST-03 VAL-033 | Descarte autorizado de recursos exclusivos e descartáveis | Implementado; revalidação v0.7.17 pendente |
 | MEL-015 | Média | TEST-03 VAL-033 | Ambiente isolado para validação | Implementado; revalidação v0.7.17 pendente |
 | MEL-016 | Alta | Discussão pós TEST-03 | Prompt mínimo, políticas recuperadas automaticamente | Exercitado TEST-05: prompt curto, classificação Light e continuidade |
-| MEL-017 | Alta | TEST-04 relato final | AGENTS.md sem estado transitório | Implementado; revalidação v0.7.17 pendente |
+| MEL-017 | Alta | TEST-04 relato final | AGENTS.md sem estado transitório | Implementado; revalidação v0.7.17 pendente. TEST-0719-02: “Sem commit” ficou desatualizado em tasks.md; regra estendida a documentos de tarefa (instrucional, testes textuais; sessão real pendente). |
 | MEL-018 | Alta | TEST-04 revisão Spec | Inspecionar efeitos extras de scaffolds | Implementado; revalidação v0.7.17 pendente |
 | MEL-019 | Alta | TEST-04 correção sem efeito | Verificar resultado observado de cada correção | Parcial: TEST-05 registrou correção e reexecução; saídas parcialmente ocultadas |
 | MEL-020 | Média | TEST-04 Context7 | Fontes alternativas compatíveis com a versão | Implementado; revalidação v0.7.17 pendente |
-| MEL-021 | Alta | TEST-04 commit após continue | Autorização Git inequívoca | Exercitado TEST-05: continue recusado; commit local explícito 72512d5, sem push |
+| MEL-021 | Alta | TEST-04 commit após continue | Autorização Git inequívoca | Exercitado TEST-05: continue recusado; commit local explícito 72512d5, sem push. TEST-0719-02: 17 arquivos autorizados, 18 commitados (desvio do agente); conferência exata dos caminhos incorporada, sem mecanismo de Git; sessão real pendente. |
 | MEL-022 | Baixa | TEST-04 idioma | Respeitar idioma confirmado | Exercitado TEST-05: documentação e comunicação em português |
 | MEL-023 | Alta | Manutenção da distribuição | Atualização explícita via releases privadas, preflight, seleção, dry-run, preservação e doctor | Implementado; 16 testes do atualizador e integração isolada aprovados no UPD-03 e revalidados na candidata UPD-04; TEST-UPD-01 aprovado no escopo Claude Code por projeto; escopo global e OpenCode reais pendentes |
 | MEL-024 | Alta | MEL-023 | Generalizar snapshots/migração, incluindo v0.7.17; preservar symlinks e alterações | Implementado; 8 testes de descoberta, 3 de integração isolada e 59 regressões históricas aprovados no UPD-03; revalidação final UPD-04 aprovada (86/86); migração real TEST-UPD-01 aprovada no escopo Claude Code por projeto; 11 backups íntegros e idempotência comprovada |
@@ -47,7 +47,7 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-032 | Alta | EGM | Automatizar protocolo compatível, isolamento, consolidação, revisão focalizada, limites e retomada; confirmar Major/Blocker no alvo final. | Em desenvolvimento; validação pendente |
 | MEL-033 | Alta | Revisão | Um review.md permanente por feature; temporários exclusivos, evidência consolidada, preservar legado e retomada. | Em desenvolvimento; validação pendente |
 | MEL-034 | Alta | Brownfield | Análise estrutural obrigatória antes de G1; preferir untangle-codebase compatível e diagnóstico sem escrita, fallback nativo, refatoração só autorizada. | Em desenvolvimento; validação pendente |
-| MEL-035 | Alta | Documentos | Templates proporcionais, fonte canônica, reduzir spec/plan/tasks, verificar cobertura, referências e consistência. | Templates e verificador estrutural implementados; validação pendente |
+| MEL-035 | Alta | Documentos | Templates proporcionais, fonte canônica, reduzir spec/plan/tasks, verificar cobertura, referências e consistência. | Templates e verificador estrutural implementados; validação pendente. TEST-0719-02: seção de evidências ausente falhou só no close; check-structure.py agora a exige (testes offline; sessão real pendente). Não bloqueante, sem correção na v0.7.19: com ID divergente em task.md, o verificador acusa seção de evidências ausente (exit 2) em vez de ID divergente (exit 1); o documento continua rejeitado. |
 | MEL-036 | Média | Visual | Mermaid proporcional nos documentos existentes; IDs, consistência e sintaxe. | Diretrizes e pontos de inserção implementados; renderização real pendente |
 | MEL-037 | Alta | Execução | Dependências, critérios integrais, contratos compartilhados, TDD, revisão, G4 e retomada sem repetir trabalho válido. | Em desenvolvimento; validação pendente |
 | MEL-038 | Alta | Confiabilidade | Pré-requisitos, Docker, fontes oficiais, falhas de scripts, privacidade, isolamento, idempotência; conciliar MEL-002–028. | Em desenvolvimento; validação pendente |
@@ -63,11 +63,11 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-048 | Média | TEST-0719-01B | Referências de implementação somente na etapa pertinente. | Implementado; medir contexto real |
 | MEL-049 | Média | TEST-0719-01B | Avisos de preparação/origem namespaced não interrompem instalação íntegra; preservar falhas e diagnóstico normal. | Implementado; validação pendente |
 
-| MEL-050 | Crítica | TEST-0719-01C | Journal incremental privado, comandos capturados e histórico sem reconstrução. | Implementado; validação pendente |
+| MEL-050 | Crítica | TEST-0719-01C | Journal incremental privado, comandos capturados e histórico sem reconstrução. | Implementado; validação pendente. TEST-0719-02: recorrência de execuções citadas fora do journal (controle de concorrência, F003-T001). |
 | MEL-051 | Crítica | TEST-0719-01C | Handoff explícito com journal e retorno ao workflow na mesma sessão. | Implementado; validação real pendente |
 | MEL-052 | Crítica | TEST-0719-01C | Decisão G4 ATENDIDO/PENDENTE/BLOQUEADO; fechamento separado do check. | Implementado; validação real pendente |
-| MEL-053 | Alta | TEST-0719-01C | Captura de argv, cwd, exit e log; passos separados e falhas não mascaradas. | Implementado; validação pendente |
-| MEL-054 | Alta | TEST-0719-01C | Pareceres Standards/Spec e reinvocação code-review no delta material. | Implementado; validação real pendente |
+| MEL-053 | Alta | TEST-0719-01C | Captura de argv, cwd, exit e log; passos separados e falhas não mascaradas. | Implementado; validação pendente. TEST-0719-02: ambiente de testes não registrado além do argv; complemento candidato: lista restrita (versões, imagem, hash de overrides), sem segredos. |
+| MEL-054 | Alta | TEST-0719-01C | Pareceres Standards/Spec e reinvocação code-review no delta material. | Implementado; validação real pendente. TEST-0719-02: journal guarda só referências; complemento candidato: persistir o texto dos pareceres junto ao journal. |
 | MEL-055 | Alta | TEST-0719-01C | Referências antes da etapa correspondente, journal antes do scaffold. | Implementado; validação real pendente |
 | MEL-056 | Crítica | TEST-0719-01D | Fingerprint do worktree no início/fim da revisão, comandos finais e fechamento; detectar delta não declarado. | Implementado; validação pendente |
 | MEL-057 | Alta | TEST-0719-01D | Evento regression separado de Green inicial; preparação capturada em prepare. | Implementado; validação pendente |
@@ -97,7 +97,7 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-081 | Média | TEST-0719-01F | review-pass tipado, mesmo schema e validação de alvo/pareceres. | Implementado; testes pendentes |
 | MEL-082 | Média | TEST-0719-01F | Ajuda explícita de verify/CA e exemplo correto; não confundir up/stop com prova. | Implementado; testes pendentes |
 | MEL-083 | Média | TEST-0719-01F | Preflight verifica overrides EditorConfig, sem confundir Compose config com lint. | Política implementada; validação real pendente |
-| MEL-084 | Alta | TEST-0719-01F | Respeitar foreground/background do contrato real; alternativa autorizada se indisponível. | Política implementada; validação real pendente |
+| MEL-084 | Alta | TEST-0719-01F | Respeitar foreground/background do contrato real; alternativa autorizada se indisponível. | Política implementada; validação real pendente. TEST-0719-02: não surtiu efeito; 14 chamadas de agente sem definir primeiro plano (recorrência do 01F). |
 
 | MEL-085 | Alta | TEST-0719-02 G0 | Separar classificação de risco da abrangência. | Candidata |
 | MEL-086 | Alta | TEST-0719-02 G0 | Identificar produto antes de definir features. | Candidata |
@@ -107,10 +107,12 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-090 | Média | TEST-0719-02 G0 | Justificar módulos dispensados no registro G0. | Candidata |
 | MEL-091 | Média | TEST-0719-02 planejamento | Agrupar aprovações materiais relacionadas. | Candidata |
 | MEL-092 | Alta | TEST-0719-02 HLD | Avaliar exposição de rede sem autenticação. | Candidata |
-| MEL-093 | Alta | TEST-0719-02 planejamento | Confirmar invocação efetiva das skills donas. | Candidata |
-| MEL-094 | Alta | TEST-0719-02 specs | Rastreabilidade de critérios compartilhados entre features. | Candidata |
+| MEL-093 | Alta | TEST-0719-02 planejamento | Confirmar invocação efetiva das skills donas. | Candidata. TEST-0719-02: sdd-hld, sdd-lld e sdd-roadmap lidas pelo shell e nunca invocadas; divergência direta/skill na atualização de status. |
+| MEL-094 | Alta | TEST-0719-02 specs | Rastreabilidade de critérios compartilhados entre features. | Candidata. TEST-0719-02: CA-013 contraditório com CA-002/005 só detectado na validação final; complemento candidato: conferência cruzada de CA antes do G1. |
 | MEL-095 | Alta | TEST-0719-02 specs | Verificador estrutural e referências entre specs. | Candidata |
 | MEL-096 | Alta | TEST-0719-02 specs | Preservar specs aprovadas durante redistribuição. | Candidata |
-| MEL-097 | Crítica | TEST-0719-02 F001-T002 | Snapshot no close e registro de entrega restrito a status/CA/evidências canônicos; fingerprint completo preservado, rejeitar delta material. | Implementado; testes e sessão real pendentes |
-| MEL-098 | Alta | TEST-0719-02 F001-T002 | Check histórico separado de check atual; exigir close e logs íntegros, não usar histórico como prova de alvo novo. | Implementado; testes e sessão real pendentes |
-| MEL-099 | Alta | TEST-0719-02 F001 | Journal e logs privados persistentes fora do worktree, referências duráveis, sem reconstruir registros antigos. | Política implementada; sessão real pendente |
+| MEL-097 | Crítica | TEST-0719-02 F001-T002 | Snapshot no close e registro de entrega restrito a status/CA/evidências canônicos; fingerprint completo preservado, rejeitar delta material. | Exercitado no TEST-0719-02: quatro record-delivery em tarefas sucessivas. Rejeição de delta material comprovada só offline. |
+| MEL-098 | Alta | TEST-0719-02 F001-T002 | Check histórico separado de check atual; exigir close e logs íntegros, não usar histórico como prova de alvo novo. | Exercitado no TEST-0719-02: check --historical ATENDIDO em seis journals. Recusa de log adulterado não exercitada em sessão real. |
+| MEL-099 | Alta | TEST-0719-02 F001 | Journal e logs privados persistentes fora do worktree, referências duráveis, sem reconstruir registros antigos. | Parcial no TEST-0719-02: journals persistidos fora do worktree. A cópia privada da F001 não levou os 10 pareceres nem a spec original; a metodologia não grava pareceres. |
+| MEL-100 | Alta | TEST-0719-02 achados 1 e 2 | Múltiplos ciclos Red–Green por CA (fatias), com referências distintas, red-reject para Red que nasce verde e ciclo incompleto bloqueando o handoff; schema 3. | Implementado; 1ª revisão independente não aprovou; 2ª aprovou com ressalvas, sem bloqueadores; sessão real pendente. Bloqueia a publicação. red-reject descarta um Red aceito por vez. Não bloqueantes, sem implementação na v0.7.19 (avaliar depois): novo test-write após red-reject; referências comparadas como texto, por Red e Green; Red que falha ao executar só se resolve pela mesma referência; estado redundante e muitos conjuntos em check(); cobertura de mutação parcial; com Red que falhou ao executar pendente em ciclo reaberto, red-reject descarta o Red aceito (recuperável por regression, test-write e a mesma referência). |
+| MEL-101 | Média | TEST-0719-02 achados 3 e 10 | Validação integrada de features e releases, incluindo quando repetir a instalação limpa. | Candidata para versão futura; não implementada. |

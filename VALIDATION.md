@@ -1,4 +1,36 @@
-# Validação — SDD Forge v0.7.18 (candidata)
+# Validação — SDD Forge v0.7.19 (candidata)
+
+## TEST-0719-02 — encerramento, aprovado com ressalvas
+
+Greenfield Standard, Claude Code; commit final 9c5a1ef no projeto de validação. F001 a F003 entregues. Validação final V1 em instalação limpa, antes do commit final: CA-001 a CA-017 passaram, 43 testes/334 asserções, 1 teste de concorrência/22 asserções, 66/66 verificações de contrato. O journal V1 fica PENDENTE por desenho (sem revisão nem verify). Seis journals de tarefa com check --historical ATENDIDO, conferidos em cópias na auditoria.
+
+Ressalvas: quatro defeitos da aplicação fora dos critérios, não corrigidos (UTF-8 inválido em name, byte NUL, mensagem 422 em inglês, page fora do intervalo); CA-013 contraditório na spec; execuções citadas fora do journal; commit com 18 arquivos para 17 autorizados; revisores em segundo plano; skills donas de HLD/LLD/roadmap não invocadas; segundo Red por CA recusado (MEL-100). Não cobre Strict, G2, Brownfield, OpenCode nem migração.
+
+## Correção MEL-100 e achados 5, 6 e 9 — offline
+
+Base 65d09c9, alterações não commitadas.
+
+Primeira versão: 182 testes OK e seis journals idênticos. A revisão independente Standards e Spec (dois subagentes de contexto limpo, em segundo plano, mutação parcial) **não aprovou**: Red retroativo após change (A1), descarte que apagava o Red legítimo (S1), change sem ids encerrável por red-reject (S2), rename invisível na conferência de commit (S3), critério de título divergente do close (S4), testes negativos sem conferir o motivo (M1) e inconsistências documentais. Pareceres preservados fora do repositório.
+
+Correção: testes antes, com falha pelo motivo esperado nos casos A1, S1, S2, S3 e S4; testes negativos passaram a conferir a mensagem; teste de ordens de eventos (até seis) com oráculo independente. Suíte completa: 194 testes, OK. Seis journals do TEST-0719-02 e o V1, em cópias, com a mesma saída da base no check --historical; originais inalterados. Orientações 6 e 9 verificadas apenas textualmente.
+
+Segunda revisão independente, alvo d0322320 (diff sobre 65d09c9), Standards e Spec sem mutação: **aprovada com ressalvas, sem bloqueadores**, aceita pelo usuário. Suíte completa sobre o alvo: 194 testes, OK. Ressalvas não bloqueantes, sem correção na v0.7.19: diagnóstico do check-structure.py com ID divergente (MEL-035) e red-reject com Red que falhou ao executar pendente (MEL-100). Depois da revisão, só documentos mudaram. Os revisores não reexecutaram a suíte completa nem testaram sessão real de agente.
+
+## Matriz antes da publicação
+
+| Cenário | Situação |
+| --- | --- |
+| Light Greenfield (TEST-0719-01F) e Standard Greenfield (TEST-0719-02) | Cobertos com ressalvas, em verificador anterior |
+| Retomada em Claude Code | Exercitada no TEST-0719-02 |
+| Múltiplas fatias TDD em sessão nova (MEL-100) | Pendente, obrigatório |
+| Brownfield com Untangle; Strict com G2 e EGM | Pendente, obrigatório (pode ser um único cenário) |
+| Migração real v0.7.18 → v0.7.19 | Pendente, obrigatória (só offline) |
+| OpenCode (setup, retomada) | Pendente; só sai com dispensa registrada pelo usuário |
+| Paralelismo, PR, renderização Mermaid, tokens, seleção Context7 | Podem seguir como limitações declaradas |
+
+---
+
+## Histórico v0.7.18
 
 ## UPD-03 — evidência de 11/12/2026
 

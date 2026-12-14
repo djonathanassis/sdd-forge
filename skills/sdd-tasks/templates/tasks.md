@@ -28,7 +28,7 @@
 - [ ] <ID local estável> — <novo/regressão; resultado verificável> (Origem: <CA da feature>)
 
 #### Evidências e bloqueios
-<resultados reais quando disponíveis>
+<resultados reais quando disponíveis; sem estado transitório do Git>
 
 ## Validação da decomposição
 

@@ -1,5 +1,15 @@
 # Changelog — SDD Forge
 
+## v0.7.19 — Workflow automático e journal de execução (candidata, não publicada)
+
+- Workflow automático, referências seletivas, templates proporcionais, review.md único, análise Brownfield com Untangle, setup Matt integrado, verificador estrutural e journal schema 3 (MEL-029 a 084); estado de validação de cada item no BACKLOG.md.
+- MEL-097 a 099: record-delivery, check --historical e journals persistentes; exercitados no TEST-0719-02 com as ressalvas do backlog.
+- MEL-100: ciclos Red–Green sucessivos por CA, sem mudar o schema. Novo Red exige Green ainda válido (sem change que cite o CA nem change sem ids material ou de ambiente) seguido de test-write, com referências distintas; red-reject descarta uma tentativa por vez; change material ou de ambiente sem ids é recusado com ciclo reaberto; change que cite CA com Red tipado sem comprovação, ou sem ids, é recusado. Journals com mais de um ciclo, ou com red-reject de Red nascido verde, exigem este verificador.
+- Revisão independente da MEL-100: a primeira rodada não aprovou (Red retroativo após change, descarte de Red legítimo e change sem ids encerrável); correções aplicadas; a segunda rodada aprovou com ressalvas, sem bloqueadores.
+- check-structure.py exige a seção de evidências em cada tarefa: documentos sem ela passam a sair com código 2.
+- Skills: sem estado transitório do Git em tarefas; conferência exata dos caminhos autorizados antes do commit.
+- Limitações: depois de red-reject é preciso novo test-write; distinção de referências é textual; Red que falha ao executar só se resolve repetindo a mesma referência; a metodologia não persiste pareceres; sem validação integrada de release (MEL-101, futura); matriz real incompleta (VALIDATION.md).
+
 ## v0.7.18 — Atualizador de versões e migração segura (candidata)
 
 - MEL-023: update.sh e scripts/update.py consultam releases privadas via GitHub CLI; seleção de versão, dry-run, bloqueio de conflitos e downgrade, validação do pacote, instalação core-only e diagnóstico.

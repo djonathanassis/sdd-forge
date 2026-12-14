@@ -34,6 +34,10 @@ def check(record, final=True):
     plan = tdd = review = bootstrap = verify = -1
     last_change = last_material = last_env = -1
     reds, greens, changed, ever_green = {}, {}, set(), set()
+    # Successive slices: fresh = Green not followed by any change; armed = test written while fresh;
+    # cycle = reopened and not yet Green. reds = accepted Red refs per criterion, newest last.
+    # implemented never reopens: it guards preparation/scaffold. used = refs of completed cycles.
+    armed, cycle, implemented, used, red_refs, fresh = set(), set(), False, set(), {}, set()
     allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
                "green", "regression", "prepare", "test-write", "red-reject", "preflight", "manual", "review", "review-manual", "bootstrap", "verify", "handoff"}
     for n, e in enumerate(events):
@@ -54,18 +58,33 @@ def check(record, final=True):
             if cid not in kinds:
                 raise ValueError("critério desconhecido")
             if k == "red":
-                require(kinds[cid] == "new" and tdd >= 0 and cid not in changed,
+                require(kinds[cid] == "new" and tdd >= 0 and (cid not in changed or cid in armed),
                         f"{cid}: Red deve preceder implementação nova e seguir TDD")
                 require(type(e.get("exit")) is int and e["exit"] != 0, f"{cid}: Red sem falha")
-                reds[cid] = n
+                if cid in armed:
+                    armed.discard(cid)
+                    changed.discard(cid)
+                    cycle.add(cid)
+                if cid in cycle:
+                    require((cid, k, e["ref"]) not in used, f"{cid}: novo ciclo exige referência distinta")
+                reds.setdefault(cid, []).append(e["ref"])
+                red_refs.setdefault(cid, set()).add(e["ref"])
             elif k == "green":
                 require(kinds[cid] != "manual" and tdd >= 0, f"{cid}: Green sem TDD")
                 require(type(e.get("exit")) is int and e["exit"] == 0, f"{cid}: Green sem sucesso")
                 if kinds[cid] == "new":
                     require(cid in changed and cid in reds, f"{cid}: novo sem Red/implementação")
-                require(cid not in ever_green, f"{cid}: use regressão após o primeiro Green")
+                require(cid not in ever_green or cid in cycle, f"{cid}: use regressão após o primeiro Green")
+                if cid in cycle:
+                    require((cid, k, e["ref"]) not in used, f"{cid}: novo ciclo exige referência distinta")
                 greens[cid] = n
                 ever_green.add(cid)
+                fresh.add(cid)
+                reds.pop(cid, None)
+                used.update((cid, "red", ref) for ref in red_refs.pop(cid, ()))
+                used.add((cid, "green", e["ref"]))
+                cycle.discard(cid)
+                armed.discard(cid)
             else:
                 require(kinds[cid] == "manual", f"{cid}: evidência manual incompatível")
                 greens[cid] = n
@@ -77,18 +96,36 @@ def check(record, final=True):
             for cid in ids:
                 require(kinds[cid] == "regression" or cid in ever_green,
                         f"{cid}: regressão não substitui primeiro Red/Green ou evidência manual")
+                require(cid not in cycle, f"{cid}: ciclo aberto exige Red/Green; regressão não substitui")
+                armed.discard(cid)
                 greens[cid] = n
                 ever_green.add(cid)
+                fresh.add(cid)
         if k == "prepare":
-            require(not changed and not greens and review < 0 and type(e.get("exit")) is int and e["exit"] == 0,
+            require(not implemented and not greens and review < 0 and type(e.get("exit")) is int and e["exit"] == 0,
                     "preparação inicial fora de ordem ou sem sucesso")
         if k == "red-reject":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
                 raise ValueError("red-reject exige critérios conhecidos")
-            for cid in ids:
-                require(cid in reds and cid not in changed, f"{cid}: rejeite Red antes de implementar")
-                reds.pop(cid, None)
+            if e.get("born_green"):
+                armed.difference_update(ids)  # only the pending attempt goes; accepted Reds stay
+            else:
+                for cid in ids:
+                    require(cid not in changed and (cid in cycle or cid in reds),
+                            f"{cid}: rejeite Red antes de implementar")
+                    accepted = reds.get(cid)
+                    if accepted:  # drop only the newest accepted Red
+                        ref = accepted.pop()
+                        if accepted:
+                            if ref not in accepted:
+                                red_refs.get(cid, set()).discard(ref)
+                            continue
+                    reds.pop(cid, None)
+                    red_refs.pop(cid, None)  # rejected attempts may be repeated
+                    if cid in cycle:
+                        cycle.discard(cid)
+                        changed.add(cid)
         if k == "test-write":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds or kinds[cid] == "manual" for cid in ids):
@@ -99,6 +136,8 @@ def check(record, final=True):
                 greens.pop(cid, None)
                 if cid not in changed:
                     reds.pop(cid, None)
+                if cid in fresh and cid not in cycle:
+                    armed.add(cid)
         if k == "preflight":
             require(type(e.get("exit")) is int and e["exit"] == 0, "preflight sem sucesso")
         if k in ("scaffold", "change"):
@@ -108,7 +147,7 @@ def check(record, final=True):
             if e["environment"]:
                 last_env = n
             if k == "scaffold":
-                require(not changed, "scaffold inicial deve preceder comportamento; use change para correções")
+                require(not implemented, "scaffold inicial deve preceder comportamento; use change para correções")
                 last_material = n
             else:
                 ids = e["ids"]
@@ -122,7 +161,16 @@ def check(record, final=True):
                     if kinds[cid] == "new" and cid not in changed:
                         require(cid in reds, f"{cid}: alteração antes de Red")
                     changed.add(cid)
+                    implemented = True
                     greens.pop(cid, None)
+                # An undeclared material delta may be the implementation of any criterion.
+                if ids:
+                    armed.difference_update(ids)
+                    fresh.difference_update(ids)
+                elif e["material"] or e["environment"]:
+                    require(not cycle, "change material sem ids com ciclo reaberto; identifique os CA")
+                    armed.clear()
+                    fresh.clear()
         if k in ("review", "review-manual"):
             require(all(cid in greens for cid in kinds if kinds[cid] != "manual"),
                     "revisão antes de testes automatizados aplicáveis")
@@ -389,6 +437,7 @@ def replay(path, extra=None):
          "journal de schema anterior; preserve-o, não reconstrua evidências")
     review_start = reviewed = verified = None
     record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}], "failed_steps": set()}
+    born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
     # Validate criterion schema immediately, even for an unfinished execution.
     check(record)
     refs, pending, active, closed, count = set(), [], None, False, 0
@@ -447,6 +496,9 @@ def replay(path, extra=None):
             for receipt in pending:
                 if receipt.get("intent"):
                     record["failed_steps"].add(step_key(receipt["intent"]))
+                    if receipt["intent"]["kind"] == "red" and receipt["exit"] == 0:
+                        key = step_key(receipt["intent"])
+                        born_green = [k for k in born_green if k != key] + [key]
             pending.clear()
         elif typ == "event":
             need(active is None, "comando interrompido; não reconstrua resultado")
@@ -477,6 +529,7 @@ def replay(path, extra=None):
                 e["receipts"] = [r["seq"] for r in pending]
                 for intent in intents:
                     record["failed_steps"].discard(step_key(intent))
+                    born_green = [k for k in born_green if k != step_key(intent)]
                 pending.clear()
             else:
                 need(not pending, "associe comandos ao evento antes de prosseguir")
@@ -530,9 +583,29 @@ def replay(path, extra=None):
                 need(target == reviewed == verified, "alvo atual não corresponde à revisão/verificação")
                 errors = check(dict(record, events=record["events"] + [e]))
                 need(not errors, "handoff inconsistente: " + "; ".join(errors))
+            discharged = None
+            need("born_green" not in e, "born_green é coletado pelo journal, não declarado")
+            if k == "red-reject" and isinstance(e.get("ids"), list):
+                discharged = next((key for key in reversed(born_green) if set(key[1]) == set(e["ids"])), None)
+                if discharged:
+                    e["born_green"] = list(discharged[1])
+                elif row is extra:
+                    need(not any(set(key[1]) & set(e["ids"]) for key in born_green),
+                         "há Red que nasceu verde: informe exatamente os CA do comando")
+            # Append-time guard only, so preserved journals replay unchanged.
+            # A Red still unproven could never be repeated after the change.
+            unproven = {key for key in record["failed_steps"] if key[0] == "red"}
+            if row is extra and k == "change" and unproven:
+                ids = e.get("ids") or [cid for key in unproven for cid in key[1]]
+                need(not any(set(key[1]) & set(ids) for key in unproven),
+                     "Red tipado sem comprovação: repita com mesmos --ref/--ca antes de implementar "
+                     "(se nasceu verde, red-reject com motivo)")
             events = criterion_events(e, record["criteria"])
             validate_prefix(record, events)
             record["events"].extend(events)
+            if discharged:
+                born_green.remove(discharged)
+                record["failed_steps"].discard(discharged)
         else:
             raise ValueError("entrada desconhecida")
     return record, pending, active, closed, count, refs, reviewed, verified
@@ -704,7 +777,8 @@ def journal_main():
                     failed = {"type": "discard", "ref": "tentativa tipada não comprovada; consulte log e repita a mesma finalidade"}
                     replay(path, failed)
                     append(path, failed)
-                    print(f"TENTATIVA NÃO COMPROVADA: {exc}; repita com mesmos --ref/--ca")
+                    print(f"TENTATIVA NÃO COMPROVADA: {exc}; repita com mesmos --ref/--ca"
+                          + ("; Red que nasceu verde: registre red-reject com motivo" if intent["kind"] == "red" and not code else ""))
                     return code if code else 2
                 append(path, entry)
                 print(f"EVIDÊNCIA REGISTRADA: {intent['kind']}; comando {seq}")

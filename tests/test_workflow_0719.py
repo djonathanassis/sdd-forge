@@ -106,6 +106,24 @@ class Followup0719(unittest.TestCase):
         self.assertIn('se exigir foreground, lance em primeiro plano', review)
         self.assertIn('não fabrique Red', review)
 
+    def test_task_records_and_commit_scope_contract(self):
+        implement = (SKILLS / 'sdd-implement/SKILL.md').read_text()
+        self.assertIn('estado transitório do Git', implement)
+        self.assertIn('git diff --cached --name-only --no-renames', implement)
+        self.assertIn('caminho a mais ou a menos', implement)
+        self.assertIn('fora dos limites', implement)
+        self.assertIn('confira a seção `Evidências e bloqueios`', implement)
+        for name in ('tasks.md', 'task.md'):
+            template = (SKILLS / 'sdd-tasks/templates' / name).read_text()
+            self.assertIn('estado transitório do Git', template)
+
+    def test_successive_slices_contract(self):
+        evidence = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        self.assertIn('Fatias sucessivas', evidence)
+        self.assertIn('controle negativo', evidence)
+        self.assertIn('red-reject', evidence)
+
+
 class Migration0718(unittest.TestCase):
     setUp = baseline.Distribution.setUp
     run_cmd = baseline.Distribution.run_cmd
