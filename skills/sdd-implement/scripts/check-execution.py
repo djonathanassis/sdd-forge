@@ -710,6 +710,7 @@ def report(state, root, historical=False):
     review = next((e for e in reversed(events) if e["kind"] in ("review", "review-manual")), {})
     result = {"schema": 3, "scope": "historical" if historical else "current",
               "g4": status, "closed": closed, "last_decision": record["last_decision"],
+              "task": record.get("delivery", {}).get("task"),
               "criteria": criteria, "errors": errors,
               "commands": {"started": count, "completed": len(record["command_exits"]),
                            "interrupted": active is not None, "unassociated": len(pending),

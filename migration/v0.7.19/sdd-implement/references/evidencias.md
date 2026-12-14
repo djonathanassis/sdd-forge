@@ -1,0 +1,106 @@
+# Journal privado de execução (schema 3)
+
+Leia antes da primeira escrita/scaffold. Python 3.10+ da metodologia, não runtime da aplicação. Um journal por tarefa, um escritor, fora do worktree em diretório privado persistente. Prefira um diretório de estado do usuário (não /tmp nem scratchpad da sessão), ou destino privado já autorizado. Inicie na raiz Git após apresentar CA/plano. Resolva S (caminho absoluto de scripts/check-execution.py da skill instalada) e J (caminho absoluto journal.jsonl). Preserve journals anteriores, não migre nem reconstrua evidências. Não registre segredos. Sem Git/alvo suportado, alternativa manual autorizada. O journal não intercepta ferramentas nem comprova independência.
+
+## Fluxo normal
+
+~~~sh
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/sdd-forge/journals"
+JDIR="$(umask 077; mkdir -p "$STATE" && mktemp -d "$STATE/task.XXXXXXXX")"
+J="$JDIR/journal.jsonl"
+~~~
+
+Confira sucesso e caminho privado fora do worktree antes de init. Não sobrescreva journals anteriores; preserve logs e referências/pareceres pertinentes junto ao journal, sem segredos. Não faça upload, commit, descarte ou cópia de credenciais automaticamente. Registre caminho e alvo no artefato canônico; não dependa da memória da sessão.
+
+~~~sh
+python3 "$S" init "$J" <<'JSON'
+{"criteria":[{"id":"CA1","kind":"new"},{"id":"CA3","kind":"new"}],"ref":"mensagem real com CA/plano"}
+JSON
+python3 "$S" event "$J" <<'JSON'
+{"kind":"read","name":"scaffolds","ref":"leitura real"}
+JSON
+python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
+~~~
+
+Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios new, regression, manual. Use subcomandos tipados abaixo, um comando real por chamada. Não agrupe comandos em variável de shell nem use pipeline que mascare falha. Use argv literal, argumentos entre aspas e caminhos absolutos; funciona em Bash/Zsh. Para executar em outro diretório, use subshell `(cd "$DIR" && python3 "$S" ...)` ou opção nativa do comando. Nunca execute runtime da aplicação no host.
+
+| Ação | Registro |
+|---|---|
+| prepare | Cada comando de preparação (gerador, importação, install, build, key); sucesso associado imediatamente |
+| scaffold | event com environment booleano após importação/preparação; sem comportamento de produto |
+| tdd | event com invocação real e seams confirmados; tdd-manual exige authorization prévia |
+| test-write | event com ids automatizáveis após escrever/alterar teste, antes de Red; não é change |
+| red | comando focalizado, --ca CA1,CA3 se o mesmo teste realmente comprovar a falha esperada de ambos |
+| change | event com ids afetados, material e environment booleanos, após implementação/delta e antes dos testes |
+| green | comando focalizado, --ca CA1,CA3, primeira comprovação de cada CA ou fechamento de fatia aberta por novo Red |
+| regression | comando com --ca IDs já verdes ou critérios de regressão; nunca substitui primeiro Red/Green |
+| preflight | verificações determinísticas aplicáveis antes da revisão, sem substituir testes ou revisão |
+| manual | event com id e prova real, antes de verify |
+
+~~~sh
+python3 "$S" red "$J" --ca CA1,CA3 --ref "falha esperada: rota ausente" -- docker compose run --rm app php artisan test --filter=HelloTest
+# Após implementar e registrar change:
+python3 "$S" green "$J" --ca CA1,CA3 --ref "teste do contrato" -- docker compose run --rm app php artisan test --filter=HelloTest
+~~~
+
+Eventos sem comando usam `event "$J"` com JSON stdin: kind, ref real e campos da tabela. Leia e registre read com name scaffolds/revisao/verificacao antes da etapa correspondente. Transições inválidas são rejeitadas antes de aceitar evento ou executar comando tipado. Não declare exit/receipts/target. O executor registra argv, cwd, horários, duração, exit, log privado e associação; Red exige exit 1–125, mas confira motivo e cobertura no log (uma falha de status não prova por si só outro critério). Não associe CA sem prova; agrupe critérios inseparáveis no plano quando apropriado. Se falha não for a esperada, registre event red-reject com ids e motivo real antes de implementar; repita Red válido. Não fabrique falha. Green/regression exigem exit 0. Falha tipada preserva log e sucessos anteriores, não satisfaz a etapa; repita com mesmos --ref/--ca (referência estável à finalidade) após corrigir. Tentativa final falha não pode ser mascarada por outro comando bem-sucedido. Comando interrompido mantém pendência; não edite o journal. `run` + `event`/ `discard` continuam para diagnóstico/compatibilidade, não são fluxo normal. Rejeições privadas em rejections.jsonl. Confira saída real, leia log completo se necessário.
+
+## Fatias sucessivas do mesmo CA
+
+O primeiro ciclo Red → change → Green é obrigatório para CA `new`. Depois do Green, cada fatia com comportamento ainda ausente repete: test-write → red → change → green, com `--ref` distinto dos ciclos anteriores do CA.
+
+- Novo Red exige Green ou regressão do CA sem nenhum change depois, seguido de test-write. Change que cite o CA, ou change sem ids com `material` ou `environment` verdadeiro, invalida o Green: rode `regression` antes de abrir a fatia. Change sem ids, não material e sem ambiente, não invalida.
+- Com ciclo reaberto, change material ou de ambiente sem ids é recusado; identifique os CA.
+- Ciclo aberto bloqueia revisão e handoff. Regressão, `run`/`discard` e evidência manual não o fecham.
+- `red-reject` (event com ids e `ref` = motivo real) descarta uma tentativa por vez, antes do change: primeiro a que nasceu verde, se houver; senão o Red aceito mais recente. Os demais Reds permanecem, e o ciclo só fecha quando não resta Red aceito. O registro original é preservado e não conta como Red nem Green.
+- Red tipado que nasce verde fica pendente: registre `red-reject` com o motivo e exatamente os CA do comando, antes de implementar. Se não restar Red aceito no ciclo, registre depois a `regression`. No primeiro ciclo isso não dispensa o Red: se o comportamento já existe, o CA foi classificado errado, e o workflow decide.
+- Teste de comportamento existente é `regression`. Sondagem, diagnóstico e controle negativo (proteção desativada de propósito) usam `run` + `discard`, nunca `red`.
+
+O journal não detecta código removido para fabricar falha; revisores e workflow conferem o motivo de cada Red no log. Journals com mais de um ciclo, ou com `red-reject` de Red nascido verde, exigem este verificador ou posterior.
+
+Limitações: depois de um `red-reject` é preciso novo test-write; a distinção entre `--ref` é textual e separada por Red e Green; um Red que falhou ao executar (exit 126 ou superior) só se resolve repetindo o mesmo `--ref/--ca` com falha válida.
+
+## Revisão e encerramento
+
+Antes de cada rodada, leia revisao, registre review-start e invoque efetivamente code-review conforme contrato instalado. Aguarde ambos os pareceres sem editar. Se houver correção, registre change/test-write, regressão e novo review-start; reinvoque a skill, não prompts livres. Com os dois pareceres reais sem bloqueio, prefira o comando tipado (não executa revisão):
+ 
+~~~sh
+python3 "$S" review-pass "$J" --standards "referência real Standards" --spec "referência real Spec" --ref "conferência dos dois pareceres sem bloqueio"
+~~~
+
+Equivale ao evento review com axes ["Standards","Spec"], reports como objeto {"Standards":"ref1","Spec":"ref2"} (não lista), blocking false e ref real. Não use se houver bloqueio ou parecer ausente; review-manual exige authorization prévia e limitações. Sincronize documentos antes da revisão final.
+
+Leia verificacao após revisão e registre read. Capture cada passo da cópia limpa com bootstrap, cada verificação final com verify, ambos com --ref estável e argv após --. Registre evidência manual antes de verify, após obter a prova (por exemplo, bootstrap). Apenas red/green/regression aceitam --ca; bootstrap/verify/preflight/prepare não aceitam. Consulte `python3 "$S" verify --help` se necessário. Exemplo de sintaxe: `python3 "$S" verify "$J" --ref "suíte final" -- docker compose run --rm app php artisan test`. Execute asserções HTTP reais; up/stop isolados não comprovam resposta. Se uma chamada for rejeitada antes de executar, corrija a sintaxe e repita a sequência necessária, sem alegar prova da tentativa incompleta. Se bootstrap falhar, repita a tentativa limpa completa; não use cleanup para mascarar falha. Confirme cobertura completa, não apenas exit 0. Registre handoff com ref do resumo real e execute:
+
+~~~sh
+python3 "$S" check "$J"
+python3 "$S" close "$J" ATENDIDO "referência à conferência real do workflow"
+~~~
+
+O implement entrega S/J, CA, logs, pareceres e limites; somente o workflow confere e decide close na mesma sessão. Se haverá atualização de status/evidência canônica após close, use a forma abaixo em vez do close simples. Check consistente não é aprovação. PENDENTE/BLOQUEADO com motivo registra decisão sem selar (exit 1). Se handoff precisar correção, use reopen "$J" "motivo". Sem evidência equivalente, não encerre. Alternativa manual excepcional: autorização explícita informada, conferência das provas e limitações pelo workflow; `close-manual "$J" --authorization "referência real da autorização" --ref "decisão fundamentada, provas e limites"` sela como manual, check permanece não zero. Não é aprovação automática nem cura ausência de evidência; se journal indisponível/interrompido, registre decisão no artefato canônico. Não recomende manual só para contornar erro operacional. Não solicite Git sem G4 atendido e autorização específica.
+
+## Registro de entrega e histórico
+
+Antes de close, indique a tarefa e os registros canônicos existentes que terão somente status/evidências atualizados. Exemplo Standard (Strict usa task.md individualizado; roadmap/backlog só quando existente e aplicável):
+
+~~~sh
+python3 "$S" close "$J" ATENDIDO "conferência real do workflow" --task F001-T002 --delivery-file docs/features/F001-categorias/tasks.md --delivery-file docs/roadmap.md
+# Após close, atualize apenas status, caixas comprovadas e evidências da tarefa; status da feature somente se integrada e entregue.
+# Confira o diff real contra o estado fechado, incluindo semântica e condição de entrega.
+python3 "$S" record-delivery "$J" --ref "referência real à conferência do delta de entrega"
+python3 "$S" check "$J"
+~~~
+
+O close guarda hashes dos registros existentes no alvo revisado; record-delivery reconstrói o fingerprint original em memória, exigindo os demais arquivos idênticos e formato canônico. Aceita apenas status da tarefa identificada, marcações dos seus CA sem mudar texto, conteúdo da seção existente de evidências e status da linha da feature no roadmap/backlog. Não exclui documentos do fingerprint. A conferência semântica do delta pelo workflow é obrigatória: texto em evidências não autoriza requisito, decisão, contrato, escopo ou mudança de outro dono. O comando não revisa código, não autoriza Git e não prova semântica. Se o delta não for suportado, não force normalização nem edite journal: preserve histórico e valide a mudança aplicável em nova execução, sem fabricar Red ou repetir etapas não afetadas. Em Light sem registro em arquivo, use close simples; não crie documento só para o journal.
+
+Antes de commit/avanço, check atual deve corresponder ao alvo revisado ou ao último registro de entrega aceito. Após iniciar outra tarefa, mudanças legítimas tornam o alvo anterior diferente; não reabra automaticamente tarefa concluída por isso. Para auditoria de fechamento anterior (inclusive schema 3 sem snapshot e cópia privada com logs intactos):
+
+~~~sh
+python3 "$S" check "$J" --historical
+~~~
+
+Exige close ATENDIDO e replay consistente com logs; não exige o worktree original, não valida estado atual, não aceita close-manual ou handoff aberto. Não substitui check atual antes de entrega. Journals antigos não ganham snapshot retroativo: confira delta e baseline real com evidências preservadas, registre limites e valide o que falta antes de avançar. Não confunda registro histórico com aprovação de mudanças posteriores.
+
+## Limites
+
+Fingerprint SHA-256 dos caminhos, bytes e bit executável rastreados/não ignorados, incluindo ausência de rastreado. review-start/review, comandos finais antes/depois, handoff/check/close exigem alvo idêntico. Não cobre ignorados, cópia isolada, serviços externos ou mudanças transitórias revertidas. Symlinks/submódulos/especiais não suportados. Qualquer mudança coberta antes de close exige revisão/verificação novamente; não ignore arquivos para passar. Após close, somente o registro controlado acima preserva o check atual sem nova revisão. Preserve evidências privadas além da sessão; consolide só evidência pertinente no registro canônico. O schema 3 continua legível; registros delivery novos exigem o verificador atualizado. Registre métricas observadas (horários, comandos/rejeições, tokens por eixo quando disponíveis), não estime ausentes. Modo JSON stdin legado é diagnóstico, não G4.

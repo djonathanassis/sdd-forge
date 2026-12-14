@@ -29,7 +29,7 @@ Padrão: OpenCode global. EGM OpenCode experimental exige versão 1.18.29
 --no-egm / --no-matt / --no-untangle pulam a integração selecionada sem desinstalar cópias.
 Untangle Codebase é instalado por padrão a partir de SHA fixado; não é executado.
 Matt usa SHA fixado por padrão; --matt-ref permite selecionar outro ref.
-Diagnóstico automático após instalação (inclusive parcial); --no-doctor desativa.
+Diagnóstico automático após instalação (inclusive parcial); conflito no preflight não instala nem executa doctor. --no-doctor desativa.
 --dry-run não executa o diagnóstico.
 HELP
 }
@@ -89,6 +89,37 @@ if ((EXPERIMENTAL)); then
   need python3
   [[ "$(opencode --version)" == 1.18.29 ]] || fail 'Adaptador EGM experimental requer OpenCode 1.18.29; nenhuma versão será substituída'
   python3 -c 'import sys; sys.exit(sys.version_info < (3,10))' || fail 'Python 3.10+ necessário'
+fi
+# Preflight the complete owned set before migrating/installing any module.
+# This prevents known conflicts from producing a mixed core; it is not transactional
+# against concurrent edits, I/O failures or interruption after preflight.
+core_compatible(){
+  local name="$1" target="$DEST/$1" ver snapshot
+  [[ -e "$target" || -L "$target" ]] || return 0
+  [[ ! -L "$target" && -d "$target" ]] || return 1
+  [[ -z "$(find "$target" -type l -print -quit)" ]] || return 1
+  if [[ -d "$ROOT/skills/$name" ]] && diff -qr "$ROOT/skills/$name" "$target" >/dev/null 2>&1; then return 0; fi
+  while IFS= read -r ver; do
+    [[ -n "$ver" ]] || continue
+    snapshot="$ROOT/migration/$ver/$name"
+    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then return 0; fi
+  done < <(migration_candidates)
+  if [[ "$name" == sdd-workflow || "$name" == sdd-design ]]; then
+    snapshot="$ROOT/migration/v0.6/$name"
+    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then return 0; fi
+  fi
+  return 1
+}
+CONFLICT=0
+for name in "${OWN[@]}" sdd-design; do
+  if ! core_compatible "$name"; then
+    warn "Conflito preservado: $DEST/$name (revise versão e compatibilidade)"
+    CONFLICT=1
+  fi
+done
+if ((CONFLICT)); then
+  warn 'Núcleo bloqueado antes de qualquer instalação/migração (código 2); resolva conflitos antes de usar.'
+  exit 2
 fi
 mkdir -p -- "$DEST"
 PENDING=0

@@ -1,0 +1,844 @@
+#!/usr/bin/env python3
+"""Check execution journal and captured commands, not agent compliance or authorization."""
+import argparse
+from datetime import datetime, timezone
+import stat
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+
+def check(record, final=True):
+    if not isinstance(record, dict):
+        raise ValueError("registro deve ser objeto")
+    criteria, events = record["criteria"], record["events"]
+    if not isinstance(criteria, list) or not criteria or not isinstance(events, list):
+        raise ValueError("criteria/events inválidos")
+    def nonempty(value):
+        return isinstance(value, str) and bool(value.strip())
+    kinds = {}
+    for c in criteria:
+        cid, kind = c["id"], c["kind"]
+        if not nonempty(cid) or cid in kinds or kind not in ("new", "regression", "manual"):
+            raise ValueError("critério inválido/duplicado")
+        kinds[cid] = kind
+    errors = []
+    def require(ok, message):
+        if not ok:
+            errors.append(message)
+    plan = tdd = review = bootstrap = verify = -1
+    last_change = last_material = last_env = -1
+    reds, greens, changed, ever_green = {}, {}, set(), set()
+    # Successive slices: fresh = Green not followed by any change; armed = test written while fresh;
+    # cycle = reopened and not yet Green. reds = accepted Red refs per criterion, newest last.
+    # implemented never reopens: it guards preparation/scaffold. used = refs of completed cycles.
+    armed, cycle, implemented, used, red_refs, fresh = set(), set(), False, set(), {}, set()
+    allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
+               "green", "regression", "prepare", "test-write", "red-reject", "preflight", "manual", "review", "review-manual", "bootstrap", "verify", "handoff"}
+    for n, e in enumerate(events):
+        k = e["kind"]
+        if k not in allowed or not nonempty(e.get("ref")):
+            raise ValueError("evento sem tipo/referência válida")
+        if k == "plan":
+            require(n == 0, "plano deve preceder execução")
+            plan = n
+        else:
+            require(plan == 0, "plano ausente")
+        if k in ("tdd", "tdd-manual"):
+            if k == "tdd-manual":
+                require(nonempty(e.get("authorization")), "alternativa TDD sem autorização prévia")
+            tdd = n
+        if k in ("red", "green", "manual"):
+            cid = e["id"]
+            if cid not in kinds:
+                raise ValueError("critério desconhecido")
+            if k == "red":
+                require(kinds[cid] == "new" and tdd >= 0 and (cid not in changed or cid in armed),
+                        f"{cid}: Red deve preceder implementação nova e seguir TDD")
+                require(type(e.get("exit")) is int and e["exit"] != 0, f"{cid}: Red sem falha")
+                if cid in armed:
+                    armed.discard(cid)
+                    changed.discard(cid)
+                    cycle.add(cid)
+                if cid in cycle:
+                    require((cid, k, e["ref"]) not in used, f"{cid}: novo ciclo exige referência distinta")
+                reds.setdefault(cid, []).append(e["ref"])
+                red_refs.setdefault(cid, set()).add(e["ref"])
+            elif k == "green":
+                require(kinds[cid] != "manual" and tdd >= 0, f"{cid}: Green sem TDD")
+                require(type(e.get("exit")) is int and e["exit"] == 0, f"{cid}: Green sem sucesso")
+                if kinds[cid] == "new":
+                    require(cid in changed and cid in reds, f"{cid}: novo sem Red/implementação")
+                require(cid not in ever_green or cid in cycle, f"{cid}: use regressão após o primeiro Green")
+                if cid in cycle:
+                    require((cid, k, e["ref"]) not in used, f"{cid}: novo ciclo exige referência distinta")
+                greens[cid] = n
+                ever_green.add(cid)
+                fresh.add(cid)
+                reds.pop(cid, None)
+                used.update((cid, "red", ref) for ref in red_refs.pop(cid, ()))
+                used.add((cid, "green", e["ref"]))
+                cycle.discard(cid)
+                armed.discard(cid)
+            else:
+                require(kinds[cid] == "manual", f"{cid}: evidência manual incompatível")
+                greens[cid] = n
+        if k == "regression":
+            ids = e["ids"]
+            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
+                raise ValueError("ids de regressão inválidos")
+            require(tdd >= 0 and type(e.get("exit")) is int and e["exit"] == 0, "regressão sem teste bem-sucedido")
+            for cid in ids:
+                require(kinds[cid] == "regression" or cid in ever_green,
+                        f"{cid}: regressão não substitui primeiro Red/Green ou evidência manual")
+                require(cid not in cycle, f"{cid}: ciclo aberto exige Red/Green; regressão não substitui")
+                armed.discard(cid)
+                greens[cid] = n
+                ever_green.add(cid)
+                fresh.add(cid)
+        if k == "prepare":
+            require(not implemented and not greens and review < 0 and type(e.get("exit")) is int and e["exit"] == 0,
+                    "preparação inicial fora de ordem ou sem sucesso")
+        if k == "red-reject":
+            ids = e["ids"]
+            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
+                raise ValueError("red-reject exige critérios conhecidos")
+            if e.get("born_green"):
+                armed.difference_update(ids)  # only the pending attempt goes; accepted Reds stay
+            else:
+                for cid in ids:
+                    require(cid not in changed and (cid in cycle or cid in reds),
+                            f"{cid}: rejeite Red antes de implementar")
+                    accepted = reds.get(cid)
+                    if accepted:  # drop only the newest accepted Red
+                        ref = accepted.pop()
+                        if accepted:
+                            if ref not in accepted:
+                                red_refs.get(cid, set()).discard(ref)
+                            continue
+                    reds.pop(cid, None)
+                    red_refs.pop(cid, None)  # rejected attempts may be repeated
+                    if cid in cycle:
+                        cycle.discard(cid)
+                        changed.add(cid)
+        if k == "test-write":
+            ids = e["ids"]
+            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds or kinds[cid] == "manual" for cid in ids):
+                raise ValueError("test-write exige critérios automatizáveis")
+            require(tdd >= 0, "escrita de teste antes de TDD")
+            last_change = last_material = n
+            for cid in ids:
+                greens.pop(cid, None)
+                if cid not in changed:
+                    reds.pop(cid, None)
+                if cid in fresh and cid not in cycle:
+                    armed.add(cid)
+        if k == "preflight":
+            require(type(e.get("exit")) is int and e["exit"] == 0, "preflight sem sucesso")
+        if k in ("scaffold", "change"):
+            if type(e.get("environment")) is not bool:
+                raise ValueError("environment deve ser booleano")
+            last_change = n
+            if e["environment"]:
+                last_env = n
+            if k == "scaffold":
+                require(not implemented, "scaffold inicial deve preceder comportamento; use change para correções")
+                last_material = n
+            else:
+                ids = e["ids"]
+                if not isinstance(ids, list) or any(cid not in kinds for cid in ids) or type(e.get("material")) is not bool:
+                    raise ValueError("change inválido")
+                if e["material"] or e["environment"]:
+                    last_material = n
+                for cid in ids:
+                    if kinds[cid] != "manual":
+                        require(tdd >= 0, f"{cid}: alteração antes de TDD")
+                    if kinds[cid] == "new" and cid not in changed:
+                        require(cid in reds, f"{cid}: alteração antes de Red")
+                    changed.add(cid)
+                    implemented = True
+                    greens.pop(cid, None)
+                # An undeclared material delta may be the implementation of any criterion.
+                if ids:
+                    armed.difference_update(ids)
+                    fresh.difference_update(ids)
+                elif e["material"] or e["environment"]:
+                    require(not cycle, "change material sem ids com ciclo reaberto; identifique os CA")
+                    armed.clear()
+                    fresh.clear()
+        if k in ("review", "review-manual"):
+            require(all(cid in greens for cid in kinds if kinds[cid] != "manual"),
+                    "revisão antes de testes automatizados aplicáveis")
+            if k == "review":
+                require(isinstance(e.get("axes"), list) and set(e["axes"]) == {"Standards", "Spec"},
+                        "revisão sem dois eixos")
+            else:
+                require(nonempty(e.get("authorization")), "revisão alternativa sem autorização")
+            review = n
+        if k in ("bootstrap", "verify"):
+            require(type(e.get("exit")) is int and e["exit"] == 0, f"{k}: saída não comprova sucesso")
+            if k == "bootstrap":
+                bootstrap = n
+            else:
+                verify = n
+        if k == "handoff":
+            require(n == len(events) - 1, "handoff deve ser último")
+    if not final:
+        return errors
+    require(not record.get("failed_steps"), "tentativa tipada sem repetição bem-sucedida")
+    require(not record.get("manual_close"), "encerramento manual registrado; não é G4 automático")
+    for cid in kinds:
+        require(cid in greens, f"{cid}: evidência final ausente")
+    require(review >= 0 and review > last_material, "revisão do delta final pendente")
+    require(last_env < 0 or bootstrap > max(last_env, review), "bootstrap limpo final pendente")
+    require(verify >= 0 and verify > max(last_change, review, bootstrap, *greens.values()),
+            "verificação completa final pendente")
+    require(bool(events) and events[-1]["kind"] == "handoff", "handoff ausente")
+    return errors
+
+
+def legacy_main():
+    try:
+        errors = check(json.load(sys.stdin))
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        print(f"ENTRADA INVÁLIDA: {exc}")
+        return 2
+    if errors:
+        print("G4 PENDENTE: " + "; ".join(errors))
+        return 1
+    print("REGISTRO CONSISTENTE — confirme evidências reais; não é aprovação de G4.")
+    return 0
+
+
+# Journal mode: single writer, private directory outside worktree, no agent-specific hooks.
+# The legacy stdin mode remains a diagnostic, never a G4 handoff.
+COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "bootstrap", "verify"}
+TARGET_EVENTS = {"review-start", "review", "review-manual", "bootstrap", "verify", "handoff"}
+REFERENCES = {"scaffolds", "revisao", "verificacao"}
+
+
+class JournalError(ValueError):
+    pass
+
+
+def need(ok, message):
+    if not ok:
+        raise JournalError(message)
+
+
+def nonempty(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        h = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def git_root(cwd=None):
+    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True)
+    need(result.returncode == 0, "fingerprint exige worktree Git; alternativa manual autorizada se indisponível")
+    return Path(os.fsdecode(result.stdout.rstrip(b"\n"))).resolve()
+
+
+def delivery_normalized(raw, task, name):
+    """Conservative canonical Markdown metadata only; not a semantic review."""
+    lines = raw.decode("utf-8").splitlines(keepends=True)
+    feature = task.rsplit("-T", 1)[0]
+    if name in ("roadmap.md", "backlog.md"):
+        matches = []
+        for i, line in enumerate(lines):
+            parts = line.rstrip("\r\n").split("|")
+            if len(parts) > 1 and parts[1].strip() == feature:
+                need(len(parts) == 8 and not parts[0].strip() and not parts[-1].strip()
+                     and parts[5].strip() in ("Planejada", "PRD pronto", "Spec pronta", "Em andamento", "Concluída"),
+                     "linha de roadmap fora do formato canônico")
+                parts[5] = " <status> "
+                lines[i] = "|".join(parts) + line[len(line.rstrip("\r\n")):]
+                matches.append(i)
+        need(len(matches) == 1, "feature de entrega ausente ou duplicada no roadmap")
+        return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
+
+    level = 3 if name == "tasks.md" else 1
+    heading = re.compile(r"^" + "#" * level + r" " + re.escape(task) + r"(?:\s|$)")
+    starts = [i for i, line in enumerate(lines) if heading.match(line)]
+    need(len(starts) == 1, "tarefa de entrega ausente ou duplicada")
+    start = starts[0]
+    end = next((i for i in range(start + 1, len(lines))
+                if re.match(r"^ {0,3}#{1," + str(level) + r"}(?:\s|$)", lines[i])), len(lines))
+    status = [i for i in range(start + 1, end) if lines[i].startswith("- Status: ")]
+    need(len(status) == 1 and lines[status[0]].strip()[10:] in
+         ("A fazer", "Em andamento", "Bloqueada", "Concluída"), "status de tarefa fora do formato canônico")
+    i = status[0]
+    lines[i] = "- Status: <status>" + lines[i][len(lines[i].rstrip("\r\n")):]
+    prefix = "#" * (4 if name == "tasks.md" else 2)
+    def section(title):
+        hits = [i for i in range(start + 1, end) if lines[i].rstrip("\r\n") == prefix + " " + title]
+        need(len(hits) == 1, "seção canônica ausente ou duplicada: " + title)
+        i = hits[0]
+        return i + 1, next((j for j in range(i + 1, end) if re.match(r"^ {0,3}#{1,6}(?:\s|$)", lines[j])), end)
+    first, last = section("Critérios de aceite")
+    checkbox = re.compile(r"^- \[[ xX]\] (?=" + re.escape(task) + r"-CA[0-9]+\b)")
+    for i in range(first, last):
+        lines[i] = checkbox.sub("- [ ] ", lines[i])
+    first, last = section("Evidências e bloqueios")
+    # Only this existing evidence block is mutable. New headings or any
+    # changes to scope, dependencies, criterion text or other tasks remain visible.
+    lines[first:last] = ["<evidencias>\n"]
+    return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
+
+
+def delivery_path(name):
+    p = Path(name)
+    return (not p.is_absolute() and p.as_posix() == name and ".." not in p.parts
+            and (name in ("docs/roadmap.md", "docs/backlog.md")
+                 or (len(p.parts) >= 4 and p.parts[:2] == ("docs", "features")
+                     and p.name in ("tasks.md", "task.md"))))
+
+
+def delivery_snapshot(root, task, files):
+    need(re.fullmatch(r"F[0-9]+-T[0-9]+", task or "") and files and len(set(files)) == len(files),
+         "entrega exige ID de tarefa canônico e arquivos distintos")
+    need(sum(Path(name).name in ("tasks.md", "task.md") for name in files) == 1,
+         "indique exatamente a fonte canônica da tarefa")
+    result = {}
+    for name in files:
+        need(delivery_path(name), "arquivo não é registro canônico de entrega")
+        p = root / name
+        need(p.resolve().is_relative_to(root) and p.is_file() and not p.is_symlink()
+             and not any(parent.is_symlink() for parent in p.parents if parent != root and parent.is_relative_to(root)),
+             "registro de entrega ausente ou não regular")
+        raw = p.read_bytes()
+        result[name] = {"sha256": hashlib.sha256(raw).hexdigest(),
+                        "normalized": delivery_normalized(raw, task, p.name),
+                        "executable": bool(p.stat().st_mode & 0o111)}
+    return {"task": task, "files": result}
+
+
+def valid_delivery(value):
+    return (isinstance(value, dict) and isinstance(value.get("task"), str)
+            and re.fullmatch(r"F[0-9]+-T[0-9]+", value["task"])
+            and isinstance(value.get("files"), dict) and bool(value["files"])
+            and sum(Path(name).name in ("tasks.md", "task.md") for name in value["files"]) == 1
+            and all(delivery_path(name) and isinstance(item, dict)
+                    and valid_target(item.get("sha256")) and valid_target(item.get("normalized"))
+                    and type(item.get("executable")) is bool for name, item in value["files"].items()))
+
+
+def fingerprint(root, restore=None):
+    """Hash tracked and nonignored untracked working files, not index blobs."""
+    need(git_root(root) == root, "raiz Git original mudou")
+    result = subprocess.run(["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "-z"],
+                            capture_output=True)
+    need(result.returncode == 0, "não foi possível inventariar o worktree")
+    h = hashlib.sha256()
+    remaining = set(restore["files"]) if restore else set()
+    for raw in sorted(set(result.stdout.split(b"\0")) - {b""}):
+        path = root / os.fsdecode(raw)
+        need(path.is_relative_to(root) and path.resolve().is_relative_to(root),
+             "caminho fora do worktree; use alternativa autorizada")
+        h.update(len(raw).to_bytes(8, "big") + raw)
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            need(os.fsdecode(raw) not in remaining, "registro de entrega removido")
+            h.update(b"missing\0")
+            continue
+        need(stat.S_ISREG(info.st_mode) and not any(parent.is_symlink() for parent in path.parents if parent != root and parent.is_relative_to(root)),
+             "fingerprint não suporta symlink, submódulo ou arquivo especial; use alternativa autorizada")
+        name = os.fsdecode(raw)
+        executable = bool(info.st_mode & 0o111)
+        if name in remaining:
+            item = restore["files"][name]
+            need(executable == item["executable"] and
+                 delivery_normalized(path.read_bytes(), restore["task"], path.name) == item["normalized"],
+                 "delta de entrega altera conteúdo não permitido: " + name)
+            sha = item["sha256"]
+            remaining.remove(name)
+        else:
+            sha = digest(path)
+        h.update(b"file\0" + bytes([executable]) + bytes.fromhex(sha))
+        after = path.lstat()
+        need((info.st_ino, info.st_size, info.st_mtime_ns, info.st_mode) ==
+             (after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode),
+             "arquivo mudou durante fingerprint; repita com worktree estável")
+    need(not remaining, "registro de entrega fora do inventário Git")
+    return h.hexdigest()
+
+
+def valid_target(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def append(path, entry, create=False):
+    entry = dict(entry, at=datetime.now(timezone.utc).isoformat())
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL if create else os.O_WRONLY | os.O_APPEND
+    with os.fdopen(os.open(path, flags, 0o600), "w", encoding="utf-8") as stream:
+        stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def reject(path, action, reason, error_type):
+    """Best-effort private diagnostic, never a receipt."""
+    try:
+        if path.is_file() and not path.is_symlink() and not (path.parent.stat().st_mode & 0o077):
+            rejected = path.parent / "rejections.jsonl"
+            if not rejected.is_symlink():
+                append(rejected, {"type": "rejection", "action": action, "reason": reason,
+                                  "error_type": error_type}, create=not rejected.exists())
+    except OSError:
+        pass
+
+
+def criterion_events(e, criteria):
+    """One captured Red/Green may cover several explicit criteria."""
+    if e["kind"] not in ("red", "green"):
+        return [e]
+    need(not ("id" in e and "ids" in e), "use id ou ids, não ambos")
+    ids = e.get("ids", [e.get("id")])
+    known = {c["id"] for c in criteria}
+    need(isinstance(ids, list) and ids and all(isinstance(cid, str) and cid in known for cid in ids)
+         and len(set(ids)) == len(ids), "critérios Red/Green inválidos")
+    return [dict({k: v for k, v in e.items() if k != "ids"}, id=cid) for cid in ids]
+
+
+def validate_prefix(record, events):
+    errors = check({"criteria": record["criteria"], "events": record["events"] + events}, final=False)
+    need(not errors, "transição inválida: " + "; ".join(errors))
+    if events[-1]["kind"] == "verify":
+        # Validate ordering before executing/accepting final verification; failed
+        # attempts remain a separate handoff condition so a retry can proceed.
+        errors = check({"criteria": record["criteria"],
+                        "events": record["events"] + events + [{"kind": "handoff", "ref": "ordem de verificação"}]})
+        need(not errors, "verificação fora de ordem: " + "; ".join(errors))
+
+
+def step_key(intent):
+    return (intent["kind"], tuple(sorted(intent.get("ids", []))), intent["ref"])
+
+
+def replay(path, extra=None):
+    need(path.is_file() and not path.is_symlink(), "journal ausente ou inválido")
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    if extra is not None:
+        rows.append(extra)
+    need(rows and rows[0]["type"] == "init", "init ausente")
+    header = rows[0]
+    need(header.get("schema") == 3 and nonempty(header.get("root")),
+         "journal de schema anterior; preserve-o, não reconstrua evidências")
+    review_start = reviewed = verified = None
+    record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}], "failed_steps": set()}
+    born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
+    # Validate criterion schema immediately, even for an unfinished execution.
+    check(record)
+    refs, pending, active, closed, count = set(), [], None, False, 0
+    for row in rows[1:]:
+        typ = row["type"]
+        if typ == "delivery":
+            need(closed and not record.get("manual_close") and record.get("delivery")
+                 and nonempty(row.get("ref")) and valid_target(row.get("target"))
+                 and row.get("before") == record.get("delivery_target", verified),
+                 "registro de entrega sem fechamento ou alvo anterior válido")
+            record["delivery_target"] = row["target"]
+            continue
+        need(not closed, "journal já encerrado")
+        if typ == "decision":
+            need(row.get("state") in ("PENDENTE", "BLOQUEADO") and nonempty(row.get("ref")), "decisão inválida")
+            continue
+        if typ == "close-manual":
+            need(active is None and not pending and nonempty(row.get("authorization"))
+                 and nonempty(row.get("ref")), "encerramento manual sem autorização, fundamento ou com comando pendente")
+            record["manual_close"] = True
+            closed = True
+            continue
+        if typ == "reopen":
+            need(active is None and not pending and record["events"][-1]["kind"] == "handoff"
+                 and nonempty(row.get("ref")), "reabertura inválida")
+            record["events"].pop()
+            continue
+        if typ == "close":
+            need(active is None and not pending and not check(record)
+                 and nonempty(row.get("ref")) and row.get("target") == verified, "encerramento sem handoff consistente")
+            if "delivery" in row:
+                need(valid_delivery(row["delivery"]), "snapshot de entrega inválido")
+                record["delivery"] = row["delivery"]
+            closed = True
+            continue
+        need(record["events"][-1]["kind"] != "handoff", "handoff já emitido; reabra com motivo")
+        if typ == "start":
+            need(active is None and row["seq"] == count + 1, "comando interrompido ou fora de ordem")
+            need(isinstance(row["argv"], list) and row["argv"] and nonempty(row["argv"][0]) and all(isinstance(x, str) for x in row["argv"])
+                 and nonempty(row["cwd"]), "comando inválido")
+            count += 1
+            active = row
+        elif typ == "result":
+            need(active is not None and row["seq"] == active["seq"] and type(row["exit"]) is int,
+                 "resultado sem comando correspondente")
+            log = path.parent / f"command-{count:04}.log"
+            need(log.is_file() and not log.is_symlink() and digest(log) == row["sha256"],
+                 "log ausente ou alterado")
+            if "verificacao" in refs:
+                need(valid_target(active.get("target")) and valid_target(row.get("target")),
+                     "comando final sem fingerprint")
+            pending.append(dict(row, before=active.get("target"), intent=active.get("intent")))
+            active = None
+        elif typ == "discard":
+            need(active is None and pending and nonempty(row.get("ref")), "descarte exige tentativa capturada e motivo")
+            for receipt in pending:
+                if receipt.get("intent"):
+                    record["failed_steps"].add(step_key(receipt["intent"]))
+                    if receipt["intent"]["kind"] == "red" and receipt["exit"] == 0:
+                        key = step_key(receipt["intent"])
+                        born_green = [k for k in born_green if k != key] + [key]
+            pending.clear()
+        elif typ == "event":
+            need(active is None, "comando interrompido; não reconstrua resultado")
+            e = dict(row["event"])
+            k = e["kind"]
+            target = e.get("target")
+            if k in TARGET_EVENTS:
+                need(valid_target(target), "evento sem fingerprint")
+            need(nonempty(e.get("ref")) and k != "plan" and "exit" not in e and "receipts" not in e,
+                 "evento inválido; exit/receipts são coletados pelo journal")
+            if k in COMMAND_EVENTS:
+                need(bool(pending), "evento sem comandos capturados")
+                intents = [r["intent"] for r in pending if r.get("intent")]
+                if intents:
+                    need(len(pending) == 1 and intents[0] == {key: value for key, value in e.items() if key != "target"},
+                         "comando tipado só pode comprovar sua intenção original")
+                if k in ("red", "green"):
+                    need(len(pending) == 1, "Red/Green exige um comando focalizado")
+                    if k == "red":
+                        need(0 < pending[0]["exit"] < 126, "Red não pode ser erro de lançamento ou interrupção")
+                if k in ("bootstrap", "verify"):
+                    need("verificacao" in refs, "leia verificacao antes dos comandos")
+                    need(target == reviewed and all(r.get("before") == target == r.get("target") for r in pending),
+                         "alvo mudou desde revisão ou durante comandos finais; revise e verifique novamente")
+                e["exit"] = next((r["exit"] for r in pending if r["exit"] != 0), 0)
+                need((e["exit"] != 0) if k == "red" else (e["exit"] == 0),
+                     "resultado incompatível; registre tentativa falha e corrija")
+                e["receipts"] = [r["seq"] for r in pending]
+                for intent in intents:
+                    record["failed_steps"].discard(step_key(intent))
+                    born_green = [k for k in born_green if k != step_key(intent)]
+                pending.clear()
+            else:
+                need(not pending, "associe comandos ao evento antes de prosseguir")
+            if k == "review-start":
+                need("revisao" in refs, "leia revisao antes de iniciar revisão")
+                events = record["events"]
+                covered = set()
+                for item in events:
+                    if item["kind"] in ("change", "test-write"):
+                        covered.difference_update(item["ids"])
+                    elif item["kind"] == "green":
+                        covered.add(item["id"])
+                    elif item["kind"] == "regression":
+                        covered.update(item["ids"])
+                need(not any(key[0] not in ("bootstrap", "verify") for key in record["failed_steps"]),
+                     "tentativa anterior à revisão ainda não repetida com sucesso")
+                need(all(c["id"] in covered for c in record["criteria"] if c["kind"] != "manual"),
+                     "revisão exige evidência automatizada dos critérios afetados")
+                review_start = target
+                reviewed = verified = None
+                refs.discard("verificacao")
+                continue
+            if k == "read":
+                name = e["name"]
+                need(name in REFERENCES, "referência desconhecida")
+                if name == "verificacao":
+                    need(reviewed is not None,
+                         "leia verificacao após revisão")
+                refs.add(name)
+                continue
+            if k == "scaffold":
+                need("scaffolds" in refs, "leia scaffolds antes de importar")
+                if e.get("environment"):
+                    need(any(item["kind"] == "prepare" for item in record["events"]),
+                         "scaffold de ambiente exige preparação capturada")
+            if k in ("review", "review-manual"):
+                need("revisao" in refs, "leia revisao antes de revisar")
+                need(review_start is not None and target == review_start,
+                     "alvo alterado durante revisão ou review-start ausente; reinvoque revisão")
+                reviewed = target
+                review_start = None
+                if k == "review":
+                    reports = e.get("reports", {})
+                    need(isinstance(reports, dict) and set(reports) == {"Standards", "Spec"}
+                         and all(nonempty(v) for v in reports.values())
+                         and len(set(reports.values())) == 2 and e.get("blocking") is False,
+                         "pareceres distintos dos dois eixos e ausência de bloqueio exigidos; use reports como objeto Standards/Spec ou review-pass")
+            if k == "verify":
+                verified = target
+            if k == "handoff":
+                need(target == reviewed == verified, "alvo atual não corresponde à revisão/verificação")
+                errors = check(dict(record, events=record["events"] + [e]))
+                need(not errors, "handoff inconsistente: " + "; ".join(errors))
+            discharged = None
+            need("born_green" not in e, "born_green é coletado pelo journal, não declarado")
+            if k == "red-reject" and isinstance(e.get("ids"), list):
+                discharged = next((key for key in reversed(born_green) if set(key[1]) == set(e["ids"])), None)
+                if discharged:
+                    e["born_green"] = list(discharged[1])
+                elif row is extra:
+                    need(not any(set(key[1]) & set(e["ids"]) for key in born_green),
+                         "há Red que nasceu verde: informe exatamente os CA do comando")
+            # Append-time guard only, so preserved journals replay unchanged.
+            # A Red still unproven could never be repeated after the change.
+            unproven = {key for key in record["failed_steps"] if key[0] == "red"}
+            if row is extra and k == "change" and unproven:
+                ids = e.get("ids") or [cid for key in unproven for cid in key[1]]
+                need(not any(set(key[1]) & set(ids) for key in unproven),
+                     "Red tipado sem comprovação: repita com mesmos --ref/--ca antes de implementar "
+                     "(se nasceu verde, red-reject com motivo)")
+            events = criterion_events(e, record["criteria"])
+            validate_prefix(record, events)
+            record["events"].extend(events)
+            if discharged:
+                born_green.remove(discharged)
+                record["failed_steps"].discard(discharged)
+        else:
+            raise ValueError("entrada desconhecida")
+    return record, pending, active, closed, count, refs, reviewed, verified
+
+
+def journal_errors(state, root, historical=False):
+    record, pending, active, closed, _, _, reviewed, verified = state
+    errors = check(record)
+    if pending or active is not None:
+        errors.append("comando sem associação ou interrompido")
+    if historical:
+        if not closed or record.get("manual_close"):
+            errors.append("histórico exige close ATENDIDO")
+    elif record["events"][-1]["kind"] == "handoff":
+        expected = record.get("delivery_target", verified) if closed else verified
+        if not (reviewed == verified and fingerprint(root) == expected):
+            errors.append("worktree mudou após revisão/verificação; " +
+                          ("G4 histórico não valida o alvo atual; confira entrega ou revalide" if closed else "reabra e revalide"))
+    return errors
+
+
+def journal_main():
+    parser = argparse.ArgumentParser(description="Registro incremental de execução SDD (Python 3.10+)")
+    sub = parser.add_subparsers(dest="action", required=True)
+    # Split only the command separator; argparse must see options before argv.
+    cli = sys.argv[1:]
+    command = None
+    if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
+        index = cli.index("--")
+        command, cli = cli[index + 1:], cli[:index]
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "record-delivery", *sorted(COMMAND_EVENTS)):
+        descriptions = {
+            "review-pass": "Registre dois pareceres reais, distintos e sem bloqueio, após review-start.",
+            "verify": "Verificação final do alvo revisado. Sem --ca; registre CA manual antes. Use --ref e -- comando.",
+            "bootstrap": "Passo do bootstrap limpo após revisão. Sem --ca; use --ref e -- comando.",
+        }
+        p = sub.add_parser(action, description=descriptions.get(action))
+        p.add_argument("journal", type=Path)
+        if action == "review-pass":
+            p.add_argument("--standards", required=True, help="referência ao parecer Standards real")
+            p.add_argument("--spec", required=True, help="referência ao parecer Spec real")
+            p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres sem bloqueio")
+        if action == "check":
+            p.add_argument("--historical", action="store_true", help="valida fechamento e logs, não o worktree atual")
+        if action == "record-delivery":
+            p.add_argument("--ref", required=True, help="conferência real do delta de status/evidências pelo workflow")
+        if action == "run":
+            p.add_argument("argv", nargs=argparse.REMAINDER)
+        if action in COMMAND_EVENTS:
+            p.add_argument("--ref", required=True)
+            if action in ("red", "green", "regression"):
+                p.add_argument("--ca", required=True, help="IDs separados por vírgula")
+        if action == "close-manual":
+            p.add_argument("--authorization", required=True)
+            p.add_argument("--ref", required=True)
+        if action in ("discard", "reopen"):
+            p.add_argument("ref")
+        if action == "close":
+            p.add_argument("state", choices=("ATENDIDO", "PENDENTE", "BLOQUEADO"))
+            p.add_argument("ref")
+            p.add_argument("--task", help="ID da tarefa canônica para registro posterior")
+            p.add_argument("--delivery-file", action="append", default=[], help="registro canônico existente; repita para roadmap")
+    args = parser.parse_args(cli)
+    path = args.journal.absolute()
+    try:
+        need(path.parent.is_dir() and not (path.parent.stat().st_mode & 0o077)
+             and not path.is_symlink(), "use journal em diretório privado (mktemp -d em armazenamento persistente)")
+        if args.action == "init":
+            data = json.load(sys.stdin)
+            need(nonempty(data.get("ref")), "referência ao plano apresentada é obrigatória")
+            check({"criteria": data["criteria"], "events": [{"kind": "plan", "ref": data["ref"]}]})
+            root = git_root()
+            need(Path.cwd().resolve() == root, "inicie journal na raiz Git do projeto")
+            need(not path.parent.resolve().is_relative_to(root), "journal deve ficar fora do worktree")
+            append(path, {"type": "init", "schema": 3, "root": str(root), "criteria": data["criteria"], "ref": data["ref"]}, create=True)
+            print(f"JOURNAL INICIADO: {path}")
+            return 0
+        state = replay(path)
+        record, pending, active, closed, count, refs, reviewed, verified = state
+        root = Path(json.loads(path.read_text(encoding="utf-8").splitlines()[0])["root"])
+        if args.action == "check" and args.historical:
+            errors = journal_errors(state, root, historical=True)
+            if errors:
+                print("G4 PENDENTE: " + "; ".join(errors))
+                return 1
+            print(f"G4 HISTÓRICO ATENDIDO — alvo revisado={verified}; não valida o worktree atual nem autoriza Git.")
+            return 0
+        need(root.is_dir(), "worktree original indisponível")
+        if args.action == "check":
+            if record.get("manual_close"):
+                print("G4 MANUAL REGISTRADO — não equivale a journal consistente.")
+                return 1
+            errors = journal_errors(state, root)
+            if errors:
+                print("G4 PENDENTE: " + "; ".join(errors))
+                return 1
+            if record.get("delivery_target"):
+                print(f"JOURNAL CONSISTENTE — alvo revisado={verified}; registro de entrega={record['delivery_target']}; confira evidências reais.")
+            else:
+                print(f"JOURNAL CONSISTENTE — alvo={verified}; confirme evidências reais; não é aprovação de G4.")
+            return 0
+        if args.action == "record-delivery":
+            need(closed and not record.get("manual_close") and record.get("delivery")
+                 and nonempty(args.ref), "entrega exige close ATENDIDO com snapshot prévio e conferência real")
+            current = fingerprint(root)
+            need(fingerprint(root, restore=record["delivery"]) == verified and fingerprint(root) == current,
+                 "delta fora dos registros de entrega ou alvo instável; revalide")
+            before = record.get("delivery_target", verified)
+            if current != before:
+                entry = {"type": "delivery", "before": before, "target": current, "ref": args.ref}
+                replay(path, entry)
+                append(path, entry)
+            print(f"REGISTRO DE ENTREGA CONFERIDO — alvo revisado={verified}; alvo registrado={current}; não é nova revisão nem autorização Git.")
+            return 0
+        need(not closed, "journal já encerrado")
+        if args.action == "run" or args.action in COMMAND_EVENTS:
+            intent = None
+            argv = args.argv if args.action == "run" else command
+            if args.action in COMMAND_EVENTS:
+                need(not pending and nonempty(args.ref), "resolva comando pendente; informe referência real")
+                intent = {"kind": args.action, "ref": args.ref}
+                if args.action in ("red", "green", "regression"):
+                    intent["ids"] = args.ca.split(",")
+                expected = dict(intent, exit=1 if args.action == "red" else 0)
+                validate_prefix(record, criterion_events(expected, record["criteria"]))
+                if args.action in ("bootstrap", "verify"):
+                    need("verificacao" in refs and reviewed == fingerprint(root),
+                         "comando final exige revisão do alvo atual e leitura de verificacao")
+            if argv and argv[0] == "--":
+                argv = argv[1:]
+            need(argv and active is None and record["events"][-1]["kind"] != "handoff",
+                 "comando ausente, interrompido ou após handoff")
+            seq = count + 1
+            start = {"type": "start", "seq": seq, "argv": argv, "cwd": os.getcwd()}
+            if intent:
+                start["intent"] = intent
+            if "verificacao" in refs:
+                start["target"] = fingerprint(root)
+            replay(path, start)
+            append(path, start)
+            log = path.parent / f"command-{seq:04}.log"
+            started = time.monotonic()
+            with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as stream:
+                try:
+                    code = subprocess.run(argv, stdout=stream, stderr=subprocess.STDOUT).returncode
+                    if code < 0:
+                        code = 128 - code
+                except OSError as exc:
+                    stream.write(str(exc).encode("utf-8", errors="replace"))
+                    code = 127
+            result = {"type": "result", "seq": seq, "exit": code, "sha256": digest(log),
+                      "duration_ms": round((time.monotonic() - started) * 1000)}
+            if "target" in start:
+                result["target"] = fingerprint(root)
+            append(path, result)
+            with log.open("rb") as stream:
+                stream.seek(max(0, log.stat().st_size - 16384))
+                print(stream.read().decode("utf-8", errors="replace"))
+            print(f"COMANDO {seq}: exit={code}; log={log}")
+            if intent:
+                event = dict(intent)
+                if intent["kind"] in TARGET_EVENTS:
+                    event["target"] = fingerprint(root)
+                entry = {"type": "event", "event": event}
+                try:
+                    replay(path, entry)
+                except (JournalError, ValueError, KeyError, TypeError) as exc:
+                    reject(path, args.action, str(exc), type(exc).__name__)
+                    failed = {"type": "discard", "ref": "tentativa tipada não comprovada; consulte log e repita a mesma finalidade"}
+                    replay(path, failed)
+                    append(path, failed)
+                    print(f"TENTATIVA NÃO COMPROVADA: {exc}; repita com mesmos --ref/--ca"
+                          + ("; Red que nasceu verde: registre red-reject com motivo" if intent["kind"] == "red" and not code else ""))
+                    return code if code else 2
+                append(path, entry)
+                print(f"EVIDÊNCIA REGISTRADA: {intent['kind']}; comando {seq}")
+            return code
+        if args.action in ("event", "review-pass"):
+            if args.action == "review-pass":
+                event = {"kind": "review", "axes": ["Standards", "Spec"],
+                         "reports": {"Standards": args.standards, "Spec": args.spec},
+                         "blocking": False, "ref": args.ref}
+            else:
+                event = json.load(sys.stdin)
+            need("target" not in event, "fingerprint é coletado pelo journal, não declarado")
+            if event["kind"] in TARGET_EVENTS:
+                event["target"] = fingerprint(root)
+            entry = {"type": "event", "event": event}
+        elif args.action in ("discard", "reopen"):
+            entry = {"type": args.action, "ref": args.ref}
+        elif args.action == "close-manual":
+            entry = {"type": "close-manual", "authorization": args.authorization, "ref": args.ref}
+            replay(path, entry)
+            append(path, entry)
+            print("G4 MANUAL REGISTRADO — decisão excepcional do workflow; não autoriza Git.")
+            return 0
+        elif args.action == "close":
+            need(nonempty(args.ref), "fundamente a decisão do workflow")
+            need(bool(args.task) == bool(args.delivery_file) and
+                 (args.state == "ATENDIDO" or not args.delivery_file),
+                 "snapshot de entrega somente no close ATENDIDO, com --task e --delivery-file")
+            if args.state != "ATENDIDO":
+                entry = {"type": "decision", "state": args.state, "ref": args.ref}
+                replay(path, entry)
+                append(path, entry)
+                print(f"G4 {args.state}: {args.ref}")
+                return 1
+            errors = journal_errors(state, root)
+            if errors:
+                reject(path, "close", "; ".join(errors), "PendingEvidence")
+                print("G4 PENDENTE: " + "; ".join(errors))
+                return 1
+            entry = {"type": "close", "ref": args.ref, "target": fingerprint(root)}
+            if args.delivery_file:
+                snapshot = delivery_snapshot(root, args.task, args.delivery_file)
+                need(fingerprint(root, restore=snapshot) == verified and fingerprint(root) == verified,
+                     "snapshot não corresponde ao alvo revisado")
+                entry["delivery"] = snapshot
+        replay(path, entry)
+        append(path, entry)
+        print("G4 ATENDIDO — decisão registrada pelo workflow; não autoriza Git." if args.action == "close"
+              else "EVENTO REGISTRADO")
+        if args.action in ("event", "review-pass") and "target" in entry["event"]:
+            print(f"ALVO SHA-256: {entry['event']['target']}")
+        return 0
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RuntimeError) as exc:
+        # Rejections are diagnostic, not accepted evidence; do not copy input or argv.
+        if args.action not in ("init", "check"):
+            reject(path, args.action, str(exc) if isinstance(exc, JournalError) else "entrada ou operação inválida",
+                   type(exc).__name__)
+        print(f"ENTRADA INVÁLIDA: {exc}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(journal_main() if len(sys.argv) > 1 else legacy_main())

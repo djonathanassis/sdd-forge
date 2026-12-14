@@ -1,6 +1,10 @@
 # Changelog — SDD Forge
 
-## v0.7.20 — em desenvolvimento (não publicada)
+## v0.7.20 — candidata em desenvolvimento (não publicada)
+
+- R20-02 (incremento de entrega): preflight opt-in `delivery` exige recibo declarado de commit, journal atual fechado e vinculado à tarefa, documentos cobertos pelo fingerprint, escopo e bytes/modo staged correspondentes. Não autentica aprovadores, não é sandbox e não executa Git de escrita.
+- R20-05: confirmação de capacidades por finalidade, reaproveitamento na sessão, modo EGM proporcional com garantia de G2 mantida, fallback nativo Untangle somente leitura e preservação opcional dos pareceres Matt. Sem mudanças nas dependências upstream.
+- R20-06: preflight de conflitos no conjunto próprio antes de instalar/migrar; retorno 2 sem escrever nem executar doctor diante de conflito detectado. Snapshot integral v0.7.19 e marcadores 0.7.20 na candidata. CI offline proposta para Linux (Python 3.10/3.13) e macOS (3.13). Não há rollback transacional nem validação real da nova release.
 
 - R20-04 (incremento 2): tabela única de gates e decisões humanas; aprovação agrupada com tratamento explícito de respostas parciais e condições, invalidação seletiva e retomada sem repetir etapas válidas. Relatório do journal opcional na retomada, sem substituir check atual ou aprovação. Autorização Git continua separada.
 
@@ -12,7 +16,7 @@
 
 - R20-02: protótipo opt-in de preflight vinculado à tarefa, spec/plano e escopo staged; não é sandbox, não autentica aprovação humana, não substitui G4 e não executa commit.
 - R20-03 (incremento 1): interface tipada para init e declarações do journal, preservando JSON legado, schema 3, fingerprints e o mecanismo de replay existente.
-- Roadmap atualizado com etapas R20-01 a R20-06. VERSION permanece 0.7.19 até a preparação autorizada da candidata; nenhuma mudança nas integrações externas ou nas 11 skills como conjunto.
+- Roadmap atualizado com etapas R20-01 a R20-06. VERSION 0.7.20 identifica a candidata de desenvolvimento; nenhuma mudança nas integrações externas ou nas 11 skills como conjunto.
 
 ## v0.7.19 — Workflow automático e journal de execução (pre-release)
 

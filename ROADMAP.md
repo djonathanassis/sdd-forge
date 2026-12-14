@@ -1,19 +1,19 @@
 # Roadmap — SDD Forge
 
-## Próximo ciclo — v0.7.20 (desenvolvimento; não publicável)
+## Ciclo v0.7.20 — candidata em desenvolvimento (não publicada)
 
 Baseline: main `255ad843052d94294407715ee3fc87150dcd3075`; pre-release v0.7.19 encerrada. Objetivo: reduzir operação manual sem enfraquecer critérios, aprovações, TDD, revisão e evidências. Preservar 11 skills, Concepts Brief/EGM, Matt Pocock, três perfis, gates e schema 3 até evidência que justifique alteração.
 
 | Etapa | Entrega | Estado |
 | --- | --- | --- |
-| R20-01 | Diagnóstico de responsabilidades e evidências (MEL-029–039, 082, 085–101) | Inicial realizado; arquitetura final ainda não aprovada |
-| R20-02 | Preflight de autorização e fronteira de execução | Protótipo opt-in; não autentica humano nem impede bypass |
+| R20-01 | Diagnóstico de responsabilidades e evidências (MEL-029–039, 082, 085–101) | Diagnóstico inicial realizado; fronteira experimental delimitada |
+| R20-02 | Preflight de autorização e fronteira de execução | Preflight opt-in de implementação e entrega com journal atual, tarefa vinculada e bytes/modo do índice; não autentica humano nem impede bypass |
 | R20-03 | Simplificação do journal | Declarações tipadas, preservação opcional de pareceres aceitos e relatório JSON derivado do replay; captura automática de escritas e demais pareceres pendentes |
 | R20-04 | Classificação, skills e documentos proporcionais | Incrementos 1–2: risco separado de abrangência, roteamento enxuto, conferência de contratos, diagnóstico estrutural e política única de gates/aprovações/retomada; validação real pendente |
-| R20-05 | Integrações proporcionais e fallback | Pendente; preservar EGM, Matt, validar Untangle e capacidades reais |
-| R20-06 | Regressões, validação comportamental, migração e publicação | Pendente; comparar cenários e manter OpenCode experimental até validação |
+| R20-05 | Integrações proporcionais e fallback | Política de capacidades por finalidade, reutilização na sessão, revisão proporcional e fallback explícito; validação real pendente |
+| R20-06 | Regressões, validação comportamental, migração e publicação | Snapshot íntegro v0.7.19, VERSION 0.7.20, preflight do instalador e CI proposta; regressão integral, agentes e atualização real pendentes |
 
-R20-02 permanece isolado do workflow. Não adotar preflight como garantia de autorização nem instalar o checkout experimental como se fosse a tag v0.7.19. R20-03 preserva a API JSON anterior e o replay do journal. R20-04 consolidou classificação, roteamento e aprovações; seguir com R20-05 e validar comportamento; controles de escrita externos ao agente seguem pendentes; não alterar VERSION, tag ou release antes da validação da candidata. Resultados em VALIDATION.md. As tabelas abaixo são o histórico das versões anteriores.
+Os incrementos de código acima estão na candidata, não constituem aprovação de release. R20-02 permanece opt-in; bloqueia a entrega no CLI suportado, não a escrita direta. Não impor a opção a Light nem declarar identidade humana autenticada. R20-03 preserva API JSON e replay schema 3; falta captura automática de escritas e pareceres bloqueantes. R20-04/05 mantêm exigências de gates, revisão e integrações existentes. A candidata não deve ser instalada em produção nem publicada sem regressões completas, validação real comparável Light/Standard/Strict, decisão explícita sobre limitações e autorização de release. OpenCode continua experimental. Resultados em VALIDATION.md. As tabelas abaixo são o histórico das versões anteriores.
 
 Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Modular SDD é a metodologia. Preserve os três perfis (Light, Standard e Strict), as 11 skills e os contratos vigentes até evidência que justifique mudança.
 

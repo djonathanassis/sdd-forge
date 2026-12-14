@@ -1,6 +1,6 @@
 # Atualizador de versões — v0.7.19 (pre-release, MEL-023/024)
 
-A v0.7.19 é distribuída como pre-release. Na anterior, v0.7.18, a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A última release publicada permanece a v0.7.19 (pre-release). A candidata v0.7.20 está na branch de desenvolvimento; o atualizador não a oferece até publicação autorizada. Na anterior, v0.7.18, a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
@@ -20,7 +20,7 @@ Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou
 
 ## Validação e pendências
 
-v0.7.19: atualização real v0.7.18 → v0.7.19 **aprovada** em projeto Claude Code no macOS, com o `update.sh` da tag v0.7.18 e a release publicada: 11 skills e 11 backups íntegros, preservação, repetição sem alterações e, diante de um conflito, nenhum arquivo alterado. Detalhes em VALIDATION.md. A migração por `install.sh` em projeto Claude Code foi exercitada no TEST-0719-05; nela, um conflito deixa o `sdd-workflow` na versão antiga. OpenCode, escopo global, Linux e WSL permanecem sem validação.
+v0.7.19: atualização real v0.7.18 → v0.7.19 **aprovada** em projeto Claude Code no macOS, com o `update.sh` da tag v0.7.18 e a release publicada: 11 skills e 11 backups íntegros, preservação, repetição sem alterações e, diante de um conflito, nenhum arquivo alterado. Detalhes em VALIDATION.md. A migração por `install.sh` v0.7.19 em projeto Claude Code foi exercitada no TEST-0719-05; nela, um conflito deixou o `sdd-workflow` na versão antiga. Na candidata v0.7.20, o preflight do núcleo recusa conflitos detectáveis antes de escrever; não é rollback transacional. OpenCode, escopo global, Linux e WSL permanecem sem validação.
 
 Histórico da v0.7.18:
 

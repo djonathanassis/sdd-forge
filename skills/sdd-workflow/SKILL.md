@@ -7,9 +7,9 @@ description: >-
   o contexto e o risco, reutiliza documentação e controla a aprovação antes de codificar.
 ---
 
-<!-- Modular SDD release: 0.7.19 -->
+<!-- Modular SDD release: 0.7.20 -->
 
-# Modular SDD — v0.7.19
+# Modular SDD — v0.7.20
 
 ## Objetivo
 
@@ -110,7 +110,7 @@ Descubra somente as capacidades necessárias à etapa e os comandos realmente di
 - Revisão: use egm-review/egm-resolve apenas com artefatos e ambiente compatíveis; não presuma que um spec.md é aceito diretamente. Em risco rigoroso, exija revisão independente ou revisão humana explicitamente registrada. Se não for possível, mantenha o gate pendente.
 - Implementação: delegue a execução de uma única tarefa/mudança elegível à sdd-implement após os gates e aprovações aplicáveis. Ela coordena TDD, simplify opcional, code-review, conferência de critérios e contratos, sincronização documental, verificação completa e entrega. Invoque efetivamente `sdd-implement` antes da primeira alteração de implementação, inclusive bootstrap/scaffold, em todos os perfis. Não execute diretamente essas etapas no workflow nem confunda citar a skill com invocá-la; receba as evidências, verifique G4 e a condição de entrega antes de avançar. Se indisponível, procedimento manual equivalente somente quando autorizado. Não declare testes aprovados sem executá-los.
 
-Se um módulo necessário não tiver ferramenta, execute o procedimento manual equivalente quando autorizado, deixando clara a diferença. Nunca simule subagentes independentes.
+Confirme capacidade por finalidade na etapa que a usa: origem/versão carregada, interface e permissões necessárias, e execução observada (ou pendência). Reutilize a confirmação na mesma sessão enquanto a configuração e o contrato não mudarem; não execute doctor, setup, consultas pagas ou sondagens repetidas por rotina. Instalação e leitura não comprovam execução. Se a interface estiver indisponível, ofereça uma única alternativa compatível e autorizada para a capacidade afetada, sem rebaixar risco nem simular subagentes independentes. Quando o pedido natural não acionar o workflow, oriente a entrada explícita suportada pelo agente (`/sdd-workflow` em Claude Code, se exposta); ela não constitui enforcement nem aprovação.
 
 ### Revisão independente
 
@@ -155,6 +155,8 @@ Quando todas as propostas estiverem completas, uma resposta pode aprovar várias
 Na entrada ou retomada (interrupção, compactação, falha), confira fontes canônicas, Git quando houver, aprovações da revisão atual, diff e evidências; use tasks.md e task.md individuais no Strict. Derive o último gate comprovado; não repita módulos válidos nem entrevistas resolvidas. Resolva conflitos na fonte dona antes de avançar. Corrija instruções só com autorização, sem estado transitório em AGENTS.md. Se houver journal, use report do verificador instalado quando disponível para localizar pendências; CONSISTENTE_SEM_CLOSE não significa aprovação, ATENDIDO_HISTORICO não valida o alvo atual. O resumo não substitui decisão, revisão ou check atual. Não prometa execução em segundo plano.
 
 ### Autorização Git (separada)
+
+O preflight experimental é opt-in, descrito em `references/preflight-experimental.md`; não é uma autorização nem uma fronteira de escrita. Não o imponha por rotina, nem crie recibos em nome do humano para contornar aprovações.
 
 Política opcional de commits locais por feature exige autorização explícita para a feature identificada; padrão desligado. Registre em `tasks.md` da feature ID, escopo/arquivos ou limites, data, evidência da autorização e eventual revogação. AGENTS.md apenas habilita a política, não autoriza uma feature. Só execute commit após G4 da tarefa, dentro do registro vigente; sem registro válido, peça autorização específica. Não crie índice de tarefas só para autorizar commit em Light; nesse caso, use autorização específica por commit. Push, publicação de PR e merge sempre dependem de autorização específica. A autorização Git não autoriza G3 de outra tarefa. Respostas genéricas como `continue`, `prosseguir`, `ok` ou silêncio não autorizam commit, stage, push, PR ou merge. Confirme a ação nomeada e o escopo: por exemplo, “Autorizo o commit local da F002 com os arquivos apresentados, sem push”. Uma autorização anterior específica e vigente continua válida dentro do seu escopo; não pergunte novamente. Não transforme permissão de implementação em permissão Git. Antes de pedir autorização, confira a lista real de arquivos e o diff; se o escopo material mudar, peça nova autorização.
 

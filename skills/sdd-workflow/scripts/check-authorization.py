@@ -116,6 +116,50 @@ def verify(args):
     return root
 
 
+def verify_delivery(root, args):
+    """Experimental read-only delivery preflight, not commit or approval."""
+    journal = Path(args.journal).absolute()
+    require(not journal.is_symlink(), 'journal-symlink')
+    journal = journal.resolve(strict=True)
+    require(journal.is_file() and not journal.is_relative_to(root), 'journal-not-private-file')
+    require(not (journal.stat().st_mode & 0o077) and not (journal.parent.stat().st_mode & 0o077),
+            'journal-not-private')
+    with journal.open(encoding='utf-8') as stream:
+        header = json.loads(stream.readline())
+    require(isinstance(header, dict) and header.get('root') == str(root), 'journal-project-mismatch')
+    verifier = Path(__file__).resolve().parents[2] / 'sdd-implement/scripts/check-execution.py'
+    result = subprocess.run([sys.executable, str(verifier), 'report', str(journal)],
+                            cwd=root, capture_output=True, text=True)
+    require(result.returncode == 0, 'journal-current-check-failed')
+    report = json.loads(result.stdout)
+    require(report.get('g4') == 'ATENDIDO_REGISTRADO' and report.get('closed') is True,
+            'journal-not-closed-attended')
+    require(report.get('task') == args.task, 'journal-task-mismatch-or-unbound')
+    inventory = {os.fsdecode(p) for p in git(root, 'ls-files', '-co', '--exclude-standard', '-z').split(b'\0') if p}
+    require({args.spec, args.plan} <= inventory, 'documents-not-covered-by-fingerprint')
+    # Compare actual index bytes and mode, not merely paths or git diff worktree flags.
+    for name in args.path:
+        path = safe_path(root, name)
+        entries = git(root, '--literal-pathspecs', 'ls-files', '--stage', '-z', '--', name)
+        if not entries:
+            require(not path.exists(), 'staged-content-mismatch: ' + name)
+            continue
+        records = entries.rstrip(b'\0').split(b'\0')
+        require(len(records) == 1, 'unmerged-index: ' + name)
+        meta, raw_name = records[0].split(b'\t', 1)
+        mode, oid, stage = meta.split()
+        require(os.fsdecode(raw_name) == name and stage == b'0' and mode in (b'100644', b'100755')
+                and path.is_file(), 'unsupported-index-entry: ' + name)
+        require((mode == b'100755') == bool(path.stat().st_mode & 0o111)
+                and git(root, 'cat-file', 'blob', oid.decode('ascii')) == path.read_bytes(),
+                'staged-content-mismatch: ' + name)
+    # Same scope and current target again to detect changes during inspection.
+    verify(args)
+    final = subprocess.run([sys.executable, str(verifier), 'report', str(journal)],
+                           cwd=root, capture_output=True, text=True)
+    require(final.returncode == 0 and final.stdout == result.stdout, 'journal-changed-during-preflight')
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     command = []
@@ -124,7 +168,7 @@ def main(argv=None):
         command, argv = argv[pos + 1:], argv[:pos]
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='operation', required=True)
-    for name in ('proposal', 'check', 'run'):
+    for name in ('proposal', 'check', 'run', 'delivery'):
         p = sub.add_parser(name)
         p.add_argument('--project', required=True)
         p.add_argument('--task', required=True)
@@ -135,6 +179,8 @@ def main(argv=None):
         if name != 'proposal':
             p.add_argument('--receipt', required=True)
             p.add_argument('--allow-declared', action='store_true', help='somente experimento; identidade humana não autenticada')
+        if name == 'delivery':
+            p.add_argument('--journal', required=True, help='journal privado fechado da tarefa')
     args = parser.parse_args(argv)
     try:
         if args.operation == 'proposal':
@@ -147,6 +193,10 @@ def main(argv=None):
         if args.operation == 'run':
             require(args.action == 'implement' and command, 'run-only-supports-implementation-command')
         root = verify(args)
+        if args.operation == 'delivery':
+            require(args.action == 'commit', 'delivery-only-supports-commit-preflight')
+            verify_delivery(root, args)
+            print('ENTREGA CONFERIDA — journal atual fechado e índice conferido; não autoriza nem executa commit.')
         print('PREFLIGHT OK — autorização declarada, identidade humana NÃO autenticada; '
               'não é sandbox nem aprovação G4/Git.', flush=True)
         if args.operation == 'run':

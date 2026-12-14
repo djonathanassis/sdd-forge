@@ -1,0 +1,78 @@
+"""Installer preflight: a known conflict cannot partially migrate the core."""
+from pathlib import Path
+import unittest
+import test_distribution as baseline
+
+
+class InstallPreflight(unittest.TestCase):
+    setUp = baseline.Distribution.setUp
+    run_cmd = baseline.Distribution.run_cmd
+    install = baseline.Distribution.install
+    installed = baseline.Distribution.installed
+    copy_old = baseline.Distribution.copy_old
+
+    def snapshot(self, path):
+        return {p.relative_to(path).as_posix(): p.read_bytes()
+                for p in path.rglob('*') if p.is_file() and not p.is_symlink()}
+
+    def test_existing_local_conflict_blocks_all_migration(self):
+        self.copy_old('v0.7.18')
+        path = self.installed() / 'sdd-spec/SKILL.md'
+        path.write_text(path.read_text() + '\nlocal edit\n')
+        before = self.snapshot(self.installed())
+        out = self.install(expected=2)
+        self.assertIn('Conflito preservado', out)
+        self.assertIn('Núcleo bloqueado antes', out)
+        self.assertNotIn('Conflito preservado: ' + str(self.installed() / 'sdd-workflow'), out)
+        self.assertEqual(self.snapshot(self.installed()), before)
+        self.assertFalse((self.installed().parent / 'modular-sdd-backups').exists())
+
+    def test_candidate_migrates_0719_and_keeps_backups(self):
+        for agent in ('claude-code', 'opencode'):
+            with self.subTest(agent=agent):
+                self.copy_old('v0.7.19', agent)
+                target = self.installed(agent)
+                old = self.snapshot(target)
+                self.install(agent)
+                self.assertEqual(self.snapshot(target), self.snapshot(baseline.SKILLS))
+                backups = target.parent / 'modular-sdd-backups'
+                archived = {p.parent.name + '/' + f.relative_to(p.parent).as_posix(): f.read_bytes()
+                            for p in backups.glob('v0.7.19.*/*/SKILL.md')
+                            for f in p.parent.rglob('*') if f.is_file()}
+                self.assertEqual(archived, old)
+                self.assertEqual(len(list(backups.glob('v0.7.19.*/*/SKILL.md'))), 11)
+                self.install(agent)
+                self.assertEqual(len(list(backups.glob('v0.7.19.*/*/SKILL.md'))), 11)
+
+    def test_0719_conflict_preserves_entire_set(self):
+        self.copy_old('v0.7.19')
+        path = self.installed() / 'sdd-workflow/SKILL.md'
+        path.write_text(path.read_text() + '\nlocal edit\n')
+        before = self.snapshot(self.installed())
+        self.install(expected=2)
+        self.assertEqual(self.snapshot(self.installed()), before)
+        self.assertFalse((self.installed().parent / 'modular-sdd-backups').exists())
+
+    def test_symlink_conflict_blocks_new_modules(self):
+        self.installed().mkdir(parents=True)
+        external = self.root / 'external'
+        external.mkdir()
+        (external / 'SKILL.md').write_text('user skill')
+        link = self.installed() / 'sdd-spec'
+        link.symlink_to(external, target_is_directory=True)
+        self.install(expected=2)
+        self.assertEqual(list(self.installed().iterdir()), [link])
+        self.assertTrue(link.is_symlink())
+        self.assertEqual((external / 'SKILL.md').read_text(), 'user skill')
+
+    def test_unknown_legacy_design_blocks_before_install(self):
+        legacy = self.installed() / 'sdd-design'
+        legacy.mkdir(parents=True)
+        (legacy / 'SKILL.md').write_text('unknown legacy')
+        out = self.install(expected=2)
+        self.assertIn(str(legacy), out)
+        self.assertEqual(list(self.installed().iterdir()), [legacy])
+
+
+if __name__ == '__main__':
+    unittest.main()

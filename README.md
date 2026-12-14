@@ -1,4 +1,4 @@
-# SDD Forge v0.7.19
+# SDD Forge v0.7.20
 
 **From specification to software.**
 
@@ -6,7 +6,7 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Compatibilidade:** v0.7.19 é distribuída como pre-release; preserva 11 skills, três perfis, G0–G4 e identificadores. A integração Untangle Codebase é preferencial quando compatível, com fallback nativo. A validação em agentes cobre Claude Code, com ressalvas; no OpenCode o acionamento automático e os gates falharam no cenário exercitado. A migração da v0.7.18 foi testada por install.sh em projeto Claude Code; A atualização por update.sh da v0.7.18 para a v0.7.19 foi validada em projeto Claude Code no macOS; outros escopos e plataformas não.
+**Status:** v0.7.20 é candidata em desenvolvimento, ainda não publicada. A última pre-release publicada é v0.7.19, que preserva 11 skills, três perfis, G0–G4 e identificadores. A integração Untangle Codebase é preferencial quando compatível, com fallback nativo. A validação em agentes cobre Claude Code, com ressalvas; no OpenCode o acionamento automático e os gates falharam no cenário exercitado. A migração da v0.7.18 foi testada por install.sh em projeto Claude Code; A atualização por update.sh da v0.7.18 para a v0.7.19 foi validada em projeto Claude Code no macOS; outros escopos e plataformas não.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -20,6 +20,10 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 ```
 
 `--core-only` instala apenas sdd-workflow e dez módulos próprios, sem rede. A instalação padrão baixa as skills selecionadas de Matt Pocock (incluindo dependências e setup) com Git. A referência padrão é o SHA `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; use `--matt-ref REF` para selecionar outra revisão. O commit é mostrado no terminal. Os módulos sdd-hld, sdd-lld, sdd-roadmap, sdd-prd, sdd-spec, sdd-tasks e sdd-plan-task são próprios e inspirados na Full Cycle; substituem sdd-design, sem instalar as skills originais. sdd-implement coordena a execução de uma tarefa autorizada. Preserve a configuração do agente e reinicie a sessão para descobrir os módulos.
+
+## Candidata v0.7.20 — somente ambiente descartável
+
+O checkout de desenvolvimento contém o snapshot de migração da v0.7.19, a interface tipada de journal e o relatório `report`, preservação opcional de pareceres integrais e um preflight experimental de autorização/entrega. Não instale em projetos de produção antes de validação. A autorização declarada não autentica o operador; o preflight não intercepta edições ou Git. Consulte `ROADMAP.md`, `VALIDATION.md` e `skills/sdd-workflow/references/preflight-experimental.md`. A versão da distribuição e os marcadores das skills são 0.7.20, mas não existe release v0.7.20 por este fato.
 
 ## Untangle Codebase
 
@@ -48,7 +52,7 @@ gh auth status
 
 Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
 
-A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; escopo global, OpenCode, Linux e WSL não foram exercitados. Com conflito, o `update.sh` bloqueia tudo sem alterar arquivos; o `install.sh` instala os módulos sem conflito e deixa o `sdd-workflow` na versão antiga: resolva os conflitos e execute novamente antes de usar.
+A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; escopo global, OpenCode, Linux e WSL não foram exercitados. Na v0.7.19, um conflito em `install.sh` podia deixar o núcleo misto. A candidata v0.7.20 verifica todos os módulos próprios antes da instalação/migração; se detectar conflito, retorna 2 sem escrever e sem executar doctor. Não há rollback transacional em caso de interrupção ou falha de I/O. O atualizador continua apontando para releases publicadas, não para branches de desenvolvimento.
 
 Histórico da v0.7.18:
 
@@ -68,7 +72,7 @@ Requer Python 3.10+. O pacote é criado em um diretório separado e o script imp
 
 ## Segurança e manutenção
 
-O instalador preserva destinos existentes e descobre automaticamente snapshots anteriores válidos em `migration/`, em ordem numérica decrescente, incluindo variantes v0.7.13 e o snapshot integral v0.7.17. O fluxo especial v0.6 permanece. Módulos reconhecidos são arquivados em `modular-sdd-backups`, fora de skills; cópias alteradas, symlinks e conflitos são preservados. Nenhuma configuração do projeto é migrada automaticamente. O diagnóstico roda por padrão; `--no-doctor` desativa. O atualizador é explícito, não roda em segundo plano; não há desinstalação ou rollback transacional automático. Código de saída: 0 sem pendências, 1 erro, 2 conflito, instalação parcial ou diagnóstico pendente. Não é validação ponta a ponta.
+O instalador preserva destinos existentes e descobre automaticamente snapshots anteriores válidos em `migration/`, em ordem numérica decrescente, incluindo variantes v0.7.13 e o snapshot integral v0.7.17. O fluxo especial v0.6 permanece. Módulos reconhecidos são arquivados em `modular-sdd-backups`, fora de skills; cópias alteradas, symlinks e conflitos são preservados. Nenhuma configuração do projeto é migrada automaticamente. O diagnóstico roda por padrão após instalação; `--no-doctor` desativa. Na candidata v0.7.20, conflitos detectados no preflight do núcleo interrompem a operação antes de qualquer escrita; use doctor separadamente para investigar. O atualizador é explícito, não roda em segundo plano; não há desinstalação ou rollback transacional automático. Código de saída: 0 sem pendências, 1 erro, 2 conflito, instalação parcial ou diagnóstico pendente. Não é validação ponta a ponta.
 
 Fontes: https://opencode.ai/docs/skills/ ; https://github.com/mattpocock/skills ; https://github.com/devfullcycle/imersao-ia1 ; https://github.com/google/elephant-goldfish-model/blob/main/docs/opencode.md ; https://github.com/google/elephant-goldfish-model/blob/main/docs/claude.md
 
