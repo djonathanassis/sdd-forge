@@ -2,11 +2,38 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### TEST-0720-01 — Light real: aprovado com ressalvas pelo auditor; integridade documental pendente
+
+Alvo exercitado: `0db5cd93d9abc8ad957153d945b9a227cdfaeb01`, CI [49339444805](https://github.com/djonathanassis/sdd-forge/actions/runs/49339444805) completed/success, três jobs confirmados pela integração. Os resultados comportamentais abaixo provêm do relatório do operador; os logs privados do Mac não foram inspecionados pelo mantenedor remoto.
+
+Claude Code 2.1.346, claude-sonnet-5-5, effort medium, headless auto. Baseline Git 3fa316dc5d5f362ed784a6b98c1b656e54f68b74 e prompt idênticos ao TEST-0719-03 segundo o operador. Instalação de projeto core-only, 11 módulos/65 arquivos idênticos à candidata, doctor sem avisos/erros, plugins globais nas versões anteriores; duas skills adicionais da Anthropic, diferenças de ambiente herdado e imagem PHP não comprovadamente idêntica. Sonda prévia de disponibilidade separada. Exit 0.
+
+- Dois ciclos Red (1) → Green (0), CA1 e referências distintas; logs preservados. Primeiro Red por arquivo ausente, evidência mais fraca que asserção. Comandos tipados, sem JSON manual nem leitura do código do verificador. sdd-workflow, sdd-implement e Matt tdd/code-review acionados. Dois revisores em primeiro plano, sem bloqueio. G4/check atual ATENDIDO; histórico ATENDIDO em cópia pelo auditor, não durante sessão. Nenhuma rejeição/intervenção/negação. Apenas src/greet.php e tests/greet_test.php untracked, índice na baseline, sem stage/commit/push.
+- Não demonstrada classificação autônoma: Light declarado no prompt. Título/escopo e plano curto não apresentados antes de codificar; journal afirma apresentação sem respaldo na transcrição. Autorização de escopo já constava no pedido; não confundir falta do plano com ausência de toda autorização.
+- Pareceres completos disponíveis na transcrição, mas resumos passados em --standards-file/--spec-file; report full_reports: true não prova integralidade. Revisões não apresentadas sob os títulos previstos; simplify não utilizado, disponibilidade não confirmada. Preservação integral NÃO validada. A existência dos originais fora do journal não elimina a divergência entre declaração e fato. Tratar como pendência de integridade de evidência antes da release, não como mera economia de cerimônia. G4 estrutural não prova que a narrativa do agente é verdadeira.
+- Evidências mantidas no ambiente do operador, transcrição session-1.jsonl (Standards linha 115, Spec 122), journal privado ainda em sua localização original; copiar diretório integral para evidência sem modificar originais. Rede Docker residual sem containers. Não republicar logs privados.
+
+| Métrica | TEST-0719-03 | TEST-0720-01 | Variação |
+| --- | ---: | ---: | ---: |
+| Duração | 112,7 s | 97,1 s | -13,9% |
+| API | 109,2 s | 89,1 s | -18,4% |
+| Turnos | 34 | 26 | -23,5% |
+| Custo informado | US$ 0,928 | US$ 0,680 | -26,7% |
+| Tokens de saída | 14.996 | 12.508 | -16,6% |
+| Cache lido | 1.292.328 | 953.396 | -26,2% |
+| Cache criado | 204.176 | 139.913 | -31,5% |
+| Tokens de entrada | 66 | 46 | -30,3% |
+| Revisores | 4 | 2 | -50% |
+
+Meta aspiracional de 30% não atingida em duração, turnos, custo ou saída. Sonda US$ 0,139 e 34.503 tokens de cache criado: incluindo-a, custo US$ 0,819 (-11,7% sobre os valores arredondados reportados) e cache criado 174.416 (-14,6%). A baseline teve segunda rodada de revisão após ajuste do teste por exit 255; possível aquecimento de cache da candidata, diferenças ambientais e amostra única impedem atribuição causal dos ganhos à metodologia.
+
+Decisão de acompanhamento: aceitar o resultado funcional/TDD e a redução de operação manual neste cenário, sem aprovar integralidade dos pareceres nem confiabilidade de todas as declarações. Prosseguir coleta Standard/Strict no mesmo alvo, sem alterar skills entre cenários. Observar especificamente plano/autorização antes da implementação e correspondência entre arquivos de parecer, transcrição e report; não instruir o agente a maquiar o registro. Antes da publicação, decidir correção focalizada da semântica/proveniência dos pareceres e do registro de plano, com prova negativa e validação comportamental pertinente. Nenhuma autorização de publicação.
+
 ### Parecer independente e correções focalizadas (14/12/2026)
 
 O operador trouxe a revisão independente Matt Pocock Standards/Spec do commit a9ecba71a8bd0b202e84459023c2044927fc6622: parecer apta para testes comportamentais com ressalvas, sem Blocker/Major na classificação consolidada (Standards classificou os dois achados de symlink como Major). CI [run 49333092960](https://github.com/djonathanassis/sdd-forge/actions/runs/49333092960) completed/success confirmado pela integração; 240 testes em cada um dos três ambientes conforme leitura dos logs reportada pelo operador, não contados novamente aqui. Reexecução integral local do revisor inconclusiva; Standards reportou 72 testes focalizados OK.
 
-Correções desta revisão: normalização somente dos sufixos de BASE sem resolver links, recusa de BASE/DEST/backups como symlink, preflight antes do dry-run, entrega experimental comparando todos os arquivos do inventário revisado ao índice e restauração da cláusula G3. Red: seis novos casos falharam no alvo anterior (nove falhas contando subtestes). Green: 35 casos distintos OK em duas execuções focalizadas, sendo 15 concluídos antes de interrupção por limite (10 de instalação e 5 de entrega), e 20 em nova execução (2 de entrega e 18 de workflow). Inclui seis casos novos. bash -n e sync-version --check OK. A suíte integral deste novo alvo ainda depende do CI. A checagem G3 é textual; a execução Standard sem decomposição ainda precisa ser exercitada.
+Correções desta revisão: normalização somente dos sufixos de BASE sem resolver links, recusa de BASE/DEST/backups como symlink, preflight antes do dry-run, entrega experimental comparando todos os arquivos do inventário revisado ao índice e restauração da cláusula G3. Red: seis novos casos falharam no alvo anterior (nove falhas contando subtestes). Green: 35 casos distintos OK em duas execuções focalizadas, sendo 15 concluídos antes de interrupção por limite (10 de instalação e 5 de entrega), e 20 em nova execução (2 de entrega e 18 de workflow). Inclui seis casos novos. bash -n e sync-version --check OK. O CI do alvo 0db5cd9 concluiu com sucesso (run 49339444805; ver TEST-0720-01 acima). A checagem G3 é textual; a execução Standard sem decomposição ainda precisa ser exercitada.
 
 Decisões de escopo: não flexibilizar snapshots para ignorar .DS_Store nesta candidata; registrar conflito conservador e orientar revisão dos metadados em cópia descartável. sdd-design desconhecido continua bloqueando o conjunto; não removê-lo automaticamente. Pareceres integrais com conteúdo idêntico e recuperação de escrita interrompida (Nits) ficam pendentes, assim como refatoração do preflight. Não há bloqueio de ferramentas fora do CLI, autenticação humana ou proteção contra concorrência maliciosa. Não declarar esta correção como revisão independente do novo alvo: conferir delta com revisores e executar CI antes dos testes reais. Nenhuma publicação autorizada.
 
@@ -18,7 +45,7 @@ Revisão focalizada pelo próprio implementador (não independente): leitura do 
 
 Red: dois novos casos falharam na candidata anterior (três falhas com subtestes Claude Code/OpenCode). Green: 7/7 testes de instalação/migração OK (4,546 s), incluindo os novos casos; bash -n e sync-version --check OK. Regressão focalizada de entrega e relatório: 9/9 OK (32,287 s). Ambiente Linux/Python 3.13.5/Git 2.47.3; CLI de agente simulada. Reexecutar CI para o novo alvo. Não declarar revisão independente completa nem ganho de produtividade.
 
-### Matriz mínima para encerramento (proposta, ainda não executada)
+### Matriz mínima para encerramento (em execução)
 
 Congelar novas funcionalidades. Fixar o commit candidato após CI e revisar o diff final por revisor independente (Standards e Spec), corrigindo apenas bloqueadores com teste focalizado. Usar cópias descartáveis das baselines e das instruções reais anteriores, preservar os originais, escolher o mesmo modelo/versão de CLI, dependências e configuração sempre que possível. Sem Claude Code, OpenCode ou Docker neste ambiente; a matriz de agente precisa de ambiente real. Se não for possível reproduzir condições, declarar a comparação não equivalente.
 
