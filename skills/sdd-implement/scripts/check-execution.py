@@ -13,7 +13,7 @@ import sys
 import time
 
 
-def check(record, final=True):
+def check(record, final=True, coverage=None):
     if not isinstance(record, dict):
         raise ValueError("registro deve ser objeto")
     criteria, events = record["criteria"], record["events"]
@@ -188,6 +188,8 @@ def check(record, final=True):
                 verify = n
         if k == "handoff":
             require(n == len(events) - 1, "handoff deve ser último")
+    if coverage is not None:
+        coverage.update({cid: events[index] for cid, index in greens.items()})
     if not final:
         return errors
     require(not record.get("failed_steps"), "tentativa tipada sem repetição bem-sucedida")
@@ -483,7 +485,8 @@ def replay(path, extra=None):
     need(header.get("schema") == 3 and nonempty(header.get("root")),
          "journal de schema anterior; preserve-o, não reconstrua evidências")
     review_start = reviewed = verified = None
-    record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}], "failed_steps": set()}
+    record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}], "failed_steps": set(),
+              "command_exits": [], "last_decision": None}
     born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
     # Validate criterion schema immediately, even for an unfinished execution.
     check(record)
@@ -500,11 +503,13 @@ def replay(path, extra=None):
         need(not closed, "journal já encerrado")
         if typ == "decision":
             need(row.get("state") in ("PENDENTE", "BLOQUEADO") and nonempty(row.get("ref")), "decisão inválida")
+            record["last_decision"] = row["state"]
             continue
         if typ == "close-manual":
             need(active is None and not pending and nonempty(row.get("authorization"))
                  and nonempty(row.get("ref")), "encerramento manual sem autorização, fundamento ou com comando pendente")
             record["manual_close"] = True
+            record["last_decision"] = "MANUAL"
             closed = True
             continue
         if typ == "reopen":
@@ -518,6 +523,7 @@ def replay(path, extra=None):
             if "delivery" in row:
                 need(valid_delivery(row["delivery"]), "snapshot de entrega inválido")
                 record["delivery"] = row["delivery"]
+            record["last_decision"] = "ATENDIDO"
             closed = True
             continue
         need(record["events"][-1]["kind"] != "handoff", "handoff já emitido; reabra com motivo")
@@ -536,6 +542,7 @@ def replay(path, extra=None):
             if "verificacao" in refs:
                 need(valid_target(active.get("target")) and valid_target(row.get("target")),
                      "comando final sem fingerprint")
+            record["command_exits"].append(row["exit"])
             pending.append(dict(row, before=active.get("target"), intent=active.get("intent")))
             active = None
         elif typ == "discard":
@@ -661,9 +668,9 @@ def replay(path, extra=None):
     return record, pending, active, closed, count, refs, reviewed, verified
 
 
-def journal_errors(state, root, historical=False):
+def journal_errors(state, root, historical=False, coverage=None):
     record, pending, active, closed, _, _, reviewed, verified = state
-    errors = check(record)
+    errors = check(record, coverage=coverage)
     if pending or active is not None:
         errors.append("comando sem associação ou interrompido")
     if historical:
@@ -675,6 +682,44 @@ def journal_errors(state, root, historical=False):
             errors.append("worktree mudou após revisão/verificação; " +
                           ("G4 histórico não valida o alvo atual; confira entrega ou revalide" if closed else "reabra e revalide"))
     return errors
+
+
+def report(state, root, historical=False):
+    """Read-only snapshot of replayed evidence; neither an approval nor a test runner."""
+    record, pending, active, closed, count, _, reviewed, verified = state
+    coverage = {}
+    errors = journal_errors(state, root, historical=historical, coverage=coverage)
+    if record.get("manual_close"):
+        status = "MANUAL_REGISTRADO"
+    elif errors:
+        status = "PENDENTE"
+    elif historical:
+        status = "ATENDIDO_HISTORICO"
+    elif closed:
+        status = "ATENDIDO_REGISTRADO"
+    else:
+        status = "CONSISTENTE_SEM_CLOSE"
+    events = record["events"]
+    criteria = []
+    for criterion in record["criteria"]:
+        cid = criterion["id"]
+        evidence = coverage.get(cid, {})
+        criteria.append({"id": cid, "kind": criterion["kind"],
+                         "evidence": evidence.get("kind"), "receipts": evidence.get("receipts", []),
+                         "green_events": sum(e["kind"] == "green" and e.get("id") == cid for e in events)})
+    review = next((e for e in reversed(events) if e["kind"] in ("review", "review-manual")), {})
+    result = {"schema": 3, "scope": "historical" if historical else "current",
+              "g4": status, "closed": closed, "last_decision": record["last_decision"],
+              "criteria": criteria, "errors": errors,
+              "commands": {"started": count, "completed": len(record["command_exits"]),
+                           "interrupted": active is not None, "unassociated": len(pending),
+                           "nonzero_exits": sum(code != 0 for code in record["command_exits"])},
+              "review": {"last_kind": review.get("kind"), "full_reports": bool(review.get("report_files")),
+                         "reviewed_target": reviewed, "verified_target": verified},
+              "delivery_target": record.get("delivery_target"),
+              "limit": "Consistência de evidências registradas; não prova semântica, independência ou autorização Git."}
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 1 if errors or record.get("manual_close") else 0
 
 
 # Typed declarations are only an input adapter. The existing replay engine
@@ -726,8 +771,9 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "record-delivery", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
         descriptions = {
+            "report": "Resumo JSON somente leitura de evidências e pendências; não aprova G4.",
             "review-pass": "Registre dois pareceres reais, distintos e sem bloqueio, após review-start.",
             "verify": "Verificação final do alvo revisado. Sem --ca; registre CA manual antes. Use --ref e -- comando.",
             "bootstrap": "Passo do bootstrap limpo após revisão. Sem --ca; use --ref e -- comando.",
@@ -753,7 +799,7 @@ def journal_main():
             p.add_argument("--standards-file", type=Path, help="texto integral Standards (UTF-8, sem segredos)")
             p.add_argument("--spec-file", type=Path, help="texto integral Spec (UTF-8, sem segredos); use ambos")
             p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres sem bloqueio")
-        if action == "check":
+        if action in ("check", "report"):
             p.add_argument("--historical", action="store_true", help="valida fechamento e logs, não o worktree atual")
         if action == "record-delivery":
             p.add_argument("--ref", required=True, help="conferência real do delta de status/evidências pelo workflow")
@@ -791,6 +837,10 @@ def journal_main():
         state = replay(path)
         record, pending, active, closed, count, refs, reviewed, verified = state
         root = Path(json.loads(path.read_text(encoding="utf-8").splitlines()[0])["root"])
+        if args.action == "report":
+            if not args.historical:
+                need(root.is_dir(), "worktree original indisponível")
+            return report(state, root, historical=args.historical)
         if args.action == "check" and args.historical:
             errors = journal_errors(state, root, historical=True)
             if errors:
@@ -947,6 +997,10 @@ def journal_main():
         return 0
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RuntimeError) as exc:
         # Rejections are diagnostic, not accepted evidence; do not copy input or argv.
+        if args.action == "report":
+            print(json.dumps({"g4": "INVALIDO", "error": "Journal ou alvo inválido; consulte check para diagnóstico."},
+                             ensure_ascii=False))
+            return 2
         if args.action not in ("init", "check"):
             reject(path, args.action, str(exc) if isinstance(exc, JournalError) else "entrada ou operação inválida",
                    type(exc).__name__)

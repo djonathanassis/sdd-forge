@@ -2,6 +2,8 @@
 
 ## v0.7.20 — em desenvolvimento (não publicada)
 
+- R20-03 (incremento 3): comando `report` somente leitura, JSON com cobertura mecânica por CA, contagem de eventos Green e comandos, estado da revisão e G4 atual/histórico. Reutiliza replay e check, distingue consistência de fechamento, não registra aprovação nem altera schema 3.
+
 - R20-03 (incremento 2): `review-pass` aceita dois arquivos de parecer integral, preserva cópias privadas por SHA-256 e verifica integridade no replay atual e histórico. Compatível com referências anteriores; não captura pareceres bloqueantes automaticamente nem autentica revisores.
 
 - R20-02: protótipo opt-in de preflight vinculado à tarefa, spec/plano e escopo staged; não é sandbox, não autentica aprovação humana, não substitui G4 e não executa commit.
