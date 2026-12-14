@@ -2,6 +2,10 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### Correção focalizada após RC-0720-final — veredito dos revisores
+
+A ressalva C9 impede a publicação até nova validação focalizada. Novos journals usam --review-verdicts junto à observação de escrita; review-result deriva PASS/BLOCKED dos dois pareceres originais com veredito terminal fornecido pelo próprio revisor, arquiva rodadas bloqueantes e impede fechamento sem nova revisão válida. Não interpreta prosa nem autentica autoria. Journals existentes preservam o modo anterior. Não acrescenta gate, nova skill ou aprovação. Seis casos negativos/positivos novos; CI e validação em agente pendentes. Não afirmar que a falsificação deliberada está impedida.
+
 ### RC-0720-final — regressão e migração aprovadas; ressalva material de integridade na revisão
 
 Candidata exercitada: 8b58e6076db8d88cc55a83d36a695a5af12f1c7d. CI [49363029033](https://github.com/djonathanassis/sdd-forge/actions/runs/49363029033) completed/success, três jobs confirmados pela integração. Run anterior 49361520129: 255/256 por ambiente, única falha de limite de concisão da skill implement; corrigida de 14.317 para 13.980 bytes, abaixo do limite de 14.115, sem remover os controles. Resultados locais abaixo reportados pelo operador no Mac; mantenedor remoto não inspecionou os arquivos privados.

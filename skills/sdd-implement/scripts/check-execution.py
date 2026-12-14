@@ -39,7 +39,7 @@ def check(record, final=True, coverage=None):
     # implemented never reopens: it guards preparation/scaffold. used = refs of completed cycles.
     armed, cycle, implemented, used, red_refs, fresh = set(), set(), False, set(), {}, set()
     allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
-               "green", "regression", "prepare", "test-write", "red-reject", "preflight", "manual", "review", "review-manual", "bootstrap", "verify", "handoff"}
+               "green", "regression", "prepare", "test-write", "red-reject", "preflight", "manual", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
     for n, e in enumerate(events):
         k = e["kind"]
         if k not in allowed or not nonempty(e.get("ref")):
@@ -171,15 +171,15 @@ def check(record, final=True, coverage=None):
                     require(not cycle, "change material sem ids com ciclo reaberto; identifique os CA")
                     armed.clear()
                     fresh.clear()
-        if k in ("review", "review-manual"):
+        if k in ("review", "review-blocked", "review-manual"):
             require(all(cid in greens for cid in kinds if kinds[cid] != "manual"),
                     "revisão antes de testes automatizados aplicáveis")
-            if k == "review":
+            if k in ("review", "review-blocked"):
                 require(isinstance(e.get("axes"), list) and set(e["axes"]) == {"Standards", "Spec"},
                         "revisão sem dois eixos")
             else:
                 require(nonempty(e.get("authorization")), "revisão alternativa sem autorização")
-            review = n
+            review = -1 if k == "review-blocked" else n
         if k in ("bootstrap", "verify"):
             require(type(e.get("exit")) is int and e["exit"] == 0, f"{k}: saída não comprova sucesso")
             if k == "bootstrap":
@@ -220,7 +220,7 @@ def legacy_main():
 # Journal mode: single writer, private directory outside worktree, no agent-specific hooks.
 # The legacy stdin mode remains a diagnostic, never a G4 handoff.
 COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "bootstrap", "verify"}
-TARGET_EVENTS = {"review-start", "review", "review-manual", "bootstrap", "verify", "handoff"}
+TARGET_EVENTS = {"review-start", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
 REFERENCES = {"scaffolds", "revisao", "verificacao"}
 
 
@@ -273,9 +273,25 @@ def verify_report_files(journal, files):
              and digest(path) == sha, "parecer ausente ou alterado (ou sem permissão privada)")
 
 
+def review_verdicts(contents):
+    # Read the reviewer-supplied verdict, never infer it from prose.
+    verdicts = {}
+    for axis, data in contents.items():
+        lines = data.decode("utf-8").strip().splitlines()
+        markers = [line.strip() for line in lines if line.strip().startswith("SDD-REVIEW:")]
+        need(len(markers) == 1 and markers[0] in ("SDD-REVIEW: PASS", "SDD-REVIEW: BLOCKED")
+             and lines[-1].strip() == markers[0],
+             f"{axis}: exija um único veredito final do revisor: SDD-REVIEW: PASS ou BLOCKED")
+        verdicts[axis] = markers[0].split()[-1]
+    return verdicts
+
+
 def archive_reports(journal, sources):
+    return archive_report_contents(journal, {axis: read_report(source) for axis, source in sources.items()})
+
+
+def archive_report_contents(journal, contents):
     # Read both before writing either. Existing content is never overwritten.
-    contents = {axis: read_report(source) for axis, source in sources.items()}
     files = {axis: hashlib.sha256(data).hexdigest() for axis, data in contents.items()}
     for axis, data in contents.items():
         path = report_path(journal, files[axis])
@@ -582,7 +598,7 @@ def step_key(intent):
     return (intent["kind"], tuple(sorted(intent.get("ids", []))), intent["ref"])
 
 
-def replay(path, extra=None):
+def replay(path, extra=None, review_contents=None):
     need(path.is_file() and not path.is_symlink(), "journal ausente ou inválido")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     if extra is not None:
@@ -598,6 +614,10 @@ def replay(path, extra=None):
         need(valid_write_snapshot(header["write_baseline"]), "baseline de escrita inválida")
         record["write_files"] = dict(header["write_baseline"])
         record["observed_write_events"] = 0
+    if "review_verdicts" in header:
+        need(header["review_verdicts"] is True, "modo de veredito inválido")
+        record["review_verdicts"] = True
+        record["review_rounds"] = []
     born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
     # Validate criterion schema immediately, even for an unfinished execution.
     check(record)
@@ -672,8 +692,27 @@ def replay(path, extra=None):
             target = e.get("target")
             replay_write(record, e)
             if "report_files" in e:
-                need(k == "review", "arquivos de parecer somente em review")
-                verify_report_files(path, e["report_files"])
+                need(k in ("review", "review-blocked"), "arquivos de parecer somente em revisão")
+                if row is extra and review_contents is not None:
+                    need(e["report_files"] == {axis: hashlib.sha256(data).hexdigest()
+                                              for axis, data in review_contents.items()}, "hash de parecer divergente")
+                else:
+                    verify_report_files(path, e["report_files"])
+            if record.get("review_verdicts") and k in ("review", "review-blocked"):
+                need("report_files" in e, "vereditos exigem os dois pareceres originais via review-result")
+                files = e["report_files"]
+                need(len(set(files.values())) == 2, "pareceres de eixos distintos exigidos")
+                contents = (review_contents if row is extra and review_contents is not None else
+                            {axis: read_report(report_path(path, sha)) for axis, sha in files.items()})
+                verdicts = review_verdicts(contents)
+                blocked = "BLOCKED" in verdicts.values()
+                need(e.get("verdicts") == verdicts and e.get("blocking") is blocked
+                     and k == ("review-blocked" if blocked else "review"),
+                     "evento diverge dos vereditos arquivados")
+                record["review_rounds"].append({"verdicts": verdicts, "target": target})
+            else:
+                need(k != "review-blocked" and "verdicts" not in e,
+                     "vereditos exigem init --review-verdicts")
             if k in TARGET_EVENTS:
                 need(valid_target(target), "evento sem fingerprint")
             need(nonempty(e.get("ref")) and k != "plan" and "exit" not in e and "receipts" not in e,
@@ -734,18 +773,19 @@ def replay(path, extra=None):
                 if e.get("environment"):
                     need(any(item["kind"] == "prepare" for item in record["events"]),
                          "scaffold de ambiente exige preparação capturada")
-            if k in ("review", "review-manual"):
+            if k in ("review", "review-blocked", "review-manual"):
                 need("revisao" in refs, "leia revisao antes de revisar")
                 need(review_start is not None and target == review_start,
                      "alvo alterado durante revisão ou review-start ausente; reinvoque revisão")
-                reviewed = target
+                reviewed = None if k == "review-blocked" else target
+                verified = None
                 review_start = None
-                if k == "review":
+                if k in ("review", "review-blocked"):
                     reports = e.get("reports", {})
                     need(isinstance(reports, dict) and set(reports) == {"Standards", "Spec"}
                          and all(nonempty(v) for v in reports.values())
-                         and len(set(reports.values())) == 2 and e.get("blocking") is False,
-                         "pareceres distintos dos dois eixos e ausência de bloqueio exigidos; use reports como objeto Standards/Spec ou review-pass")
+                         and len(set(reports.values())) == 2 and e.get("blocking") is (k == "review-blocked"),
+                         "pareceres distintos dos dois eixos e resultado coerente exigidos")
             if k == "verify":
                 verified = target
             if k == "handoff":
@@ -819,7 +859,7 @@ def report(state, root, historical=False):
         criteria.append({"id": cid, "kind": criterion["kind"],
                          "evidence": evidence.get("kind"), "receipts": evidence.get("receipts", []),
                          "green_events": sum(e["kind"] == "green" and e.get("id") == cid for e in events)})
-    review = next((e for e in reversed(events) if e["kind"] in ("review", "review-manual")), {})
+    review = next((e for e in reversed(events) if e["kind"] in ("review", "review-blocked", "review-manual")), {})
     result = {"schema": 3, "scope": "historical" if historical else "current",
               "g4": status, "closed": closed, "last_decision": record["last_decision"],
               "task": record.get("delivery", {}).get("task"),
@@ -836,6 +876,9 @@ def report(state, root, historical=False):
                          "reviewed_target": reviewed, "verified_target": verified},
               "delivery_target": record.get("delivery_target"),
               "limit": "Consistência de evidências registradas; não prova semântica, independência ou autorização Git."}
+    if record.get("review_verdicts"):
+        result["review"]["mode"] = "reviewer-verdicts"
+        result["review"]["rounds"] = record["review_rounds"]
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 1 if errors or record.get("manual_close") else 0
 
@@ -889,10 +932,11 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "review-result", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
         descriptions = {
             "report": "Resumo JSON somente leitura de evidências e pendências; não aprova G4.",
-            "review-pass": "Registre dois pareceres reais, distintos e sem bloqueio, após review-start.",
+            "review-pass": "Modo legado: registre dois pareceres reais sem bloqueio.",
+            "review-result": "Registre ambos os pareceres originais; derive PASS/BLOCKED dos vereditos.",
             "verify": "Verificação final do alvo revisado. Sem --ca; registre CA manual antes. Use --ref e -- comando.",
             "bootstrap": "Passo do bootstrap limpo após revisão. Sem --ca; use --ref e -- comando.",
         }
@@ -901,6 +945,8 @@ def journal_main():
         if action == "init":
             p.add_argument("--observe-writes", action="store_true",
                            help="Registre baseline de conteúdo; exige --path em test-write/change.")
+            p.add_argument("--review-verdicts", action="store_true",
+                           help="Exija review-result com vereditos originais dos dois eixos.")
             p.add_argument("--criterion", action="append", help="ID:new, ID:regression ou ID:manual; repita por CA")
             p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
         if action in MARK_EVENTS:
@@ -915,12 +961,12 @@ def journal_main():
                 p.add_argument("--material", choices=("yes", "no"), required=True)
             if action in ("test-write", "change", "red-reject", "manual"):
                 p.add_argument("--ca", required=action != "change", help="IDs separados por vírgula; manual exige um ID")
-        if action == "review-pass":
+        if action in ("review-pass", "review-result"):
             p.add_argument("--standards", required=True, help="referência ao parecer Standards real")
             p.add_argument("--spec", required=True, help="referência ao parecer Spec real")
-            p.add_argument("--standards-file", type=Path, help="texto integral Standards (UTF-8, sem segredos)")
-            p.add_argument("--spec-file", type=Path, help="texto integral Spec (UTF-8, sem segredos); use ambos")
-            p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres sem bloqueio")
+            p.add_argument("--standards-file", type=Path, required=action == "review-result", help="texto integral Standards (UTF-8, sem segredos)")
+            p.add_argument("--spec-file", type=Path, required=action == "review-result", help="texto integral Spec (UTF-8, sem segredos); use ambos")
+            p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres reais")
         if action in ("check", "report"):
             p.add_argument("--historical", action="store_true", help="valida fechamento e logs, não o worktree atual")
         if action == "record-delivery":
@@ -957,6 +1003,8 @@ def journal_main():
                       "criteria": data["criteria"], "ref": data["ref"]}
             if args.observe_writes:
                 header["write_baseline"] = write_snapshot(root)
+            if args.review_verdicts:
+                header["review_verdicts"] = True
             append(path, header, create=True)
             print(f"JOURNAL INICIADO: {path}")
             return 0
@@ -1064,8 +1112,8 @@ def journal_main():
                 append(path, entry)
                 print(f"EVIDÊNCIA REGISTRADA: {intent['kind']}; comando {seq}")
             return code
-        if args.action in ("event", "review-pass", *MARK_EVENTS):
-            if args.action == "review-pass":
+        if args.action in ("event", "review-pass", "review-result", *MARK_EVENTS):
+            if args.action in ("review-pass", "review-result"):
                 event = {"kind": "review", "axes": ["Standards", "Spec"],
                          "reports": {"Standards": args.standards, "Spec": args.spec},
                          "blocking": False, "ref": args.ref}
@@ -1073,8 +1121,11 @@ def journal_main():
                 event = typed_event(args)
             else:
                 event = json.load(sys.stdin)
-            need(not ({"target", "report_files", "write_delta", "write_checkpoint"} & event.keys()),
+            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint"} & event.keys()),
                  "fingerprint, arquivos de parecer e deltas são coletados pelo journal, não declarados")
+            if event["kind"] in ("review", "review-blocked"):
+                need((args.action == "review-result") == bool(record.get("review_verdicts")),
+                     "journal com vereditos exige review-result; preserve modo legado nos anteriores")
             if "write_files" in record:
                 if event["kind"] in WRITE_EVENTS:
                     need(args.action in WRITE_EVENTS,
@@ -1087,7 +1138,16 @@ def journal_main():
             if event["kind"] in TARGET_EVENTS:
                 event["target"] = fingerprint(root)
             entry = {"type": "event", "event": event}
-            if args.action == "review-pass":
+            if args.action == "review-result":
+                contents = {"Standards": read_report(args.standards_file), "Spec": read_report(args.spec_file)}
+                verdicts = review_verdicts(contents)
+                blocked = "BLOCKED" in verdicts.values()
+                event.update(kind="review-blocked" if blocked else "review", blocking=blocked,
+                             verdicts=verdicts)
+                event["report_files"] = {axis: hashlib.sha256(data).hexdigest() for axis, data in contents.items()}
+                replay(path, entry, review_contents=contents)
+                archive_report_contents(path, contents)
+            elif args.action == "review-pass":
                 need(bool(args.standards_file) == bool(args.spec_file), "informe os dois arquivos de parecer")
                 if args.standards_file:
                     replay(path, entry)  # Reject invalid transitions before archiving.
@@ -1127,8 +1187,11 @@ def journal_main():
         append(path, entry)
         print("G4 ATENDIDO — decisão registrada pelo workflow; não autoriza Git." if args.action == "close"
               else "EVENTO REGISTRADO")
-        if args.action in ("event", "review-pass", *MARK_EVENTS) and "target" in entry["event"]:
+        if args.action in ("event", "review-pass", "review-result", *MARK_EVENTS) and "target" in entry["event"]:
             print(f"ALVO SHA-256: {entry['event']['target']}")
+        if args.action == "review-result" and entry["event"]["blocking"]:
+            print("REVISÃO BLOQUEADA REGISTRADA — corrija achados e faça nova revisão; G4 pendente.")
+            return 1
         return 0
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RuntimeError) as exc:
         # Rejections are diagnostic, not accepted evidence; do not copy input or argv.
