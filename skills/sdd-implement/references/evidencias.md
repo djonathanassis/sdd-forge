@@ -13,12 +13,8 @@ J="$JDIR/journal.jsonl"
 Confira sucesso e caminho privado fora do worktree antes de init. Não sobrescreva journals anteriores; preserve logs e referências/pareceres pertinentes junto ao journal, sem segredos. Não faça upload, commit, descarte ou cópia de credenciais automaticamente. Registre caminho e alvo no artefato canônico; não dependa da memória da sessão.
 
 ~~~sh
-python3 "$S" init "$J" <<'JSON'
-{"criteria":[{"id":"CA1","kind":"new"},{"id":"CA3","kind":"new"}],"ref":"mensagem real com CA/plano"}
-JSON
-python3 "$S" event "$J" <<'JSON'
-{"kind":"read","name":"scaffolds","ref":"leitura real"}
-JSON
+python3 "$S" init "$J" --criterion CA1:new --criterion CA3:new --ref "mensagem real com CA/plano"
+python3 "$S" read "$J" --name scaffolds --ref "leitura real"
 python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
 ~~~
 
@@ -43,7 +39,18 @@ python3 "$S" red "$J" --ca CA1,CA3 --ref "falha esperada: rota ausente" -- docke
 python3 "$S" green "$J" --ca CA1,CA3 --ref "teste do contrato" -- docker compose run --rm app php artisan test --filter=HelloTest
 ~~~
 
-Eventos sem comando usam `event "$J"` com JSON stdin: kind, ref real e campos da tabela. Leia e registre read com name scaffolds/revisao/verificacao antes da etapa correspondente. Transições inválidas são rejeitadas antes de aceitar evento ou executar comando tipado. Não declare exit/receipts/target. O executor registra argv, cwd, horários, duração, exit, log privado e associação; Red exige exit 1–125, mas confira motivo e cobertura no log (uma falha de status não prova por si só outro critério). Não associe CA sem prova; agrupe critérios inseparáveis no plano quando apropriado. Se falha não for a esperada, registre event red-reject com ids e motivo real antes de implementar; repita Red válido. Não fabrique falha. Green/regression exigem exit 0. Falha tipada preserva log e sucessos anteriores, não satisfaz a etapa; repita com mesmos --ref/--ca (referência estável à finalidade) após corrigir. Tentativa final falha não pode ser mascarada por outro comando bem-sucedido. Comando interrompido mantém pendência; não edite o journal. `run` + `event`/ `discard` continuam para diagnóstico/compatibilidade, não são fluxo normal. Rejeições privadas em rejections.jsonl. Confira saída real, leia log completo se necessário.
+No fluxo normal, prefira declarações tipadas; `event "$J"` com JSON stdin continua disponível para compatibilidade e exceções (`tdd-manual`, `review-manual`). As declarações não executam a ação que registram. Consulte `python3 "$S" <ação> --help` em caso de dúvida, sem ler o código do verificador. Exemplos após a ação real:
+
+~~~sh
+python3 "$S" scaffold "$J" --environment yes --ref "importação conferida"
+python3 "$S" tdd "$J" --ref "invocação e seams confirmados"
+python3 "$S" test-write "$J" --ca CA1,CA3 --ref "testes escritos"
+python3 "$S" change "$J" --ca CA1,CA3 --material yes --environment no --ref "delta implementado após Red"
+python3 "$S" manual "$J" --ca CA2 --ref "prova manual real (se CA2 constar no plano)"
+python3 "$S" red-reject "$J" --ca CA1,CA3 --ref "motivo real da tentativa rejeitada"
+~~~
+
+Os exemplos são independentes; não execute red-reject em ciclo válido. Para change sem CA, omita --ca somente quando legítimo; as mesmas validações do schema 3 continuam aplicáveis. `review-start`, `handoff` e `read` também aceitam `--ref` (read exige `--name`). Leia e registre read com name scaffolds/revisao/verificacao antes da etapa correspondente. Transições inválidas são rejeitadas antes de aceitar evento ou executar comando tipado. Não declare exit/receipts/target. O executor registra argv, cwd, horários, duração, exit, log privado e associação; Red exige exit 1–125, mas confira motivo e cobertura no log (uma falha de status não prova por si só outro critério). Não associe CA sem prova; agrupe critérios inseparáveis no plano quando apropriado. Se falha não for a esperada, registre event red-reject com ids e motivo real antes de implementar; repita Red válido. Não fabrique falha. Green/regression exigem exit 0. Falha tipada preserva log e sucessos anteriores, não satisfaz a etapa; repita com mesmos --ref/--ca (referência estável à finalidade) após corrigir. Tentativa final falha não pode ser mascarada por outro comando bem-sucedido. Comando interrompido mantém pendência; não edite o journal. `run` + `event`/ `discard` continuam para diagnóstico/compatibilidade, não são fluxo normal. Rejeições privadas em rejections.jsonl. Confira saída real, leia log completo se necessário.
 
 ## Fatias sucessivas do mesmo CA
 

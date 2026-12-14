@@ -1,5 +1,11 @@
 # Changelog — SDD Forge
 
+## v0.7.20 — em desenvolvimento (não publicada)
+
+- R20-02: protótipo opt-in de preflight vinculado à tarefa, spec/plano e escopo staged; não é sandbox, não autentica aprovação humana, não substitui G4 e não executa commit.
+- R20-03 (incremento 1): interface tipada para init e declarações do journal, preservando JSON legado, schema 3, fingerprints e o mecanismo de replay existente.
+- Roadmap atualizado com etapas R20-01 a R20-06. VERSION permanece 0.7.19 até a preparação autorizada da candidata; nenhuma mudança nas integrações externas ou nas 11 skills como conjunto.
+
 ## v0.7.19 — Workflow automático e journal de execução (pre-release)
 
 - Workflow automático, referências seletivas, templates proporcionais, review.md único, análise Brownfield com Untangle, setup Matt integrado, verificador estrutural e journal schema 3 (MEL-029 a 084); estado de validação de cada item no BACKLOG.md.

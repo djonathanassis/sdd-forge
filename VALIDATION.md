@@ -1,4 +1,12 @@
-# Validação — SDD Forge v0.7.19 (pre-release)
+# Validação — SDD Forge
+
+## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
+
+Baseline: exportação de `255ad843052d94294407715ee3fc87150dcd3075`. R20-02: 13/13 testes de autorização aprovados no protótipo; na execução parcial anterior, 62/194 regressões históricas concluídas sem falhas; 132 sem resultado conclusivo. Preflight declarado opt-in, sem autenticação humana ou bloqueio de escrita direta. R20-03: quatro testes novos falharam antes da interface tipada e passaram após a implementação (três concluídos antes do limite da execução integral, um em execução isolada). Teste de fluxo cobre schema 3, Red/Green capturados, revisão, verify, handoff e histórico; comandos de fixture não provam execução real de agentes. Testes de estrutura: 13/13 OK. Sincronização de versão: OK. Não houve reexecução integral das 194 regressões após R20-03 nem teste em Claude Code/OpenCode. As contagens de subconjuntos não são somadas como suíte integral.
+
+Reproduzir: `python3 -m unittest discover -s tests -p "test_authorization_0720.py" -v` e `python3 -m unittest discover -s tests -p "test_journal_0720.py" -v`. O fluxo normal evita JSON manual, mas as declarações ainda dependem de fatos reais do agente; alternativas manuais continuam na API legada. Captura automática de escritas, autenticação de aprovações e persistência integral dos pareceres ainda não implementadas. Sem autorização de publicação.
+
+## Histórico — v0.7.19 (pre-release encerrada)
 
 ## Atualização real v0.7.18 → v0.7.19 por update.sh — aprovada no escopo exercitado
 
