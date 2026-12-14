@@ -65,6 +65,34 @@ class InstallPreflight(unittest.TestCase):
         self.assertTrue(link.is_symlink())
         self.assertEqual((external / 'SKILL.md').read_text(), 'user skill')
 
+    def test_symlink_install_destination_blocks_before_writing(self):
+        for agent in ('claude-code', 'opencode'):
+            with self.subTest(agent=agent):
+                external = self.root / ('external-skills-' + agent)
+                external.mkdir()
+                (external / 'keep.txt').write_text('preserve')
+                target = self.installed(agent)
+                target.parent.mkdir()
+                target.symlink_to(external, target_is_directory=True)
+                before = self.snapshot(external)
+                out = self.install(agent, expected=2)
+                self.assertIn('Destino é symlink', out)
+                self.assertTrue(target.is_symlink())
+                self.assertEqual(self.snapshot(external), before)
+
+    def test_symlink_configuration_base_blocks_before_writing(self):
+        external = self.root / 'external-config'
+        external.mkdir()
+        (external / 'keep.txt').write_text('preserve')
+        base = self.installed().parent
+        base.symlink_to(external, target_is_directory=True)
+        before = self.snapshot(external)
+        out = self.install(expected=2)
+        self.assertIn('Destino é symlink', out)
+        self.assertTrue(base.is_symlink())
+        self.assertEqual(self.snapshot(external), before)
+        self.assertFalse((external / 'skills').exists())
+
     def test_unknown_legacy_design_blocks_before_install(self):
         legacy = self.installed() / 'sdd-design'
         legacy.mkdir(parents=True)

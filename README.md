@@ -52,7 +52,7 @@ gh auth status
 
 Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
 
-A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; escopo global, OpenCode, Linux e WSL não foram exercitados. Na v0.7.19, um conflito em `install.sh` podia deixar o núcleo misto. A candidata v0.7.20 verifica todos os módulos próprios antes da instalação/migração; se detectar conflito, retorna 2 sem escrever e sem executar doctor. Não há rollback transacional em caso de interrupção ou falha de I/O. O atualizador continua apontando para releases publicadas, não para branches de desenvolvimento.
+A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; escopo global, OpenCode, Linux e WSL não foram exercitados. Na v0.7.19, um conflito em `install.sh` podia deixar o núcleo misto. A candidata v0.7.20 verifica todos os módulos próprios antes da instalação/migração; se detectar conflito, retorna 2 sem escrever e sem executar doctor. Também recusa a base de configuração ou o diretório skills se forem symlinks, sem alterar o destino redirecionado (inclusive em dry-run). Não há rollback transacional em caso de interrupção ou falha de I/O. O atualizador continua apontando para releases publicadas, não para branches de desenvolvimento.
 
 Histórico da v0.7.18:
 

@@ -72,6 +72,12 @@ STATE="${XDG_DATA_HOME:-$HOME/.local/share}/modular-sdd"
 OWN=(sdd-workflow sdd-hld sdd-lld sdd-roadmap sdd-prd sdd-spec sdd-tasks sdd-plan-task sdd-implement sdd-setup sdd-doctor)
 MATT=(grill-with-docs grilling domain-modeling tdd codebase-design setup-matt-pocock-skills code-review)
 printf 'SDD Forge v%s\nAgente: %s\nEscopo: %s\nSkills: %s\n' "$RELEASE" "$AGENT" "$SCOPE" "$DEST"
+# Do not follow a redirected configuration or skills directory. Match the
+# updater's conservative handling; a conflict must not change the destination.
+if [[ -L "$BASE" || -L "$DEST" ]]; then
+  warn 'Destino é symlink; revisão manual necessária (código 2).'
+  exit 2
+fi
 if ((DRY)); then
   printf 'Módulos próprios: %s\n' "${OWN[*]}"
   printf 'Migração: snapshots anteriores reconhecidos automaticamente; alterações locais preservadas.\n'

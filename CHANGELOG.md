@@ -2,6 +2,8 @@
 
 ## v0.7.20 — candidata em desenvolvimento (não publicada)
 
+- Revisão focalizada R20-06: recusar BASE ou diretório skills como symlink antes de qualquer instalação, inclusive em dry-run (código 2). Dois novos testes de regressão, com preservação do destino externo. Alinha a política conservadora do instalador à do atualizador; não cria nova funcionalidade.
+
 - R20-02 (incremento de entrega): preflight opt-in `delivery` exige recibo declarado de commit, journal atual fechado e vinculado à tarefa, documentos cobertos pelo fingerprint, escopo e bytes/modo staged correspondentes. Não autentica aprovadores, não é sandbox e não executa Git de escrita.
 - R20-05: confirmação de capacidades por finalidade, reaproveitamento na sessão, modo EGM proporcional com garantia de G2 mantida, fallback nativo Untangle somente leitura e preservação opcional dos pareceres Matt. Sem mudanças nas dependências upstream.
 - R20-06: preflight de conflitos no conjunto próprio antes de instalar/migrar; retorno 2 sem escrever nem executar doctor diante de conflito detectado. Snapshot integral v0.7.19 e marcadores 0.7.20 na candidata. CI offline proposta para Linux (Python 3.10/3.13) e macOS (3.13). Não há rollback transacional nem validação real da nova release.
