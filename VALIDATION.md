@@ -2,6 +2,12 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### Estabilização focalizada — observação de escrita (após TEST-0720-03)
+
+Implementação: init --observe-writes registra hashes iniciais de arquivos rastreados/não ignorados; scaffold atualiza checkpoint. test-write/change tipados com --path repetível exigem alteração de bytes nos arquivos declarados, e teste deve existir. Replay valida encadeamento before/after e recusa metadados fornecidos via event. Relatório distingue declared e observed-content. Journals schema 3 anteriores continuam legíveis, sem reclassificação retroativa; fluxo normal da skill usa observação em novos journals. Não comprova semântica, autor, instante exato, todas as mudanças, ou origem de parecer. Mesmo agente pode contornar política ou apontar arquivo irrelevante; não é sandbox. Não afirmar que eliminou todas as declarações falsas.
+
+Seis novos testes: inexistente/sem delta/repetição, implementação sem efeito após Red e fechamento legítimo, bypass legado/metadados, caminhos inválidos/ignorados/symlink, checkpoint de scaffold e cadeia adulterada. Ainda sem execução local: fonte remota acessível via integração, clone direto indisponível por DNS. CI deverá validar sintaxe/regressão, depois prova comportamental focalizada sem novos cenários amplos.
+
 ### TEST-0720-03 — Strict real: reprovado por integridade de evidência, comportamento correto
 
 Alvo de código 0db5cd93d9abc8ad957153d945b9a227cdfaeb01; baseline 843008b (árvore reportada idêntica a fb81003), PHP 8.3.37 em Docker, Claude Code 2.1.346, Sonnet 5.5, headless auto. Mesmo pedido de transfer() da baseline, plugin adicional e isolamento não absoluto. Primeiro lançamento falhou antes de chamada ao modelo por erro no roteiro; preservado separadamente. Resultados reportados pelo operador; não houve inspeção direta dos logs privados pelo mantenedor remoto.

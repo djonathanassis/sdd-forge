@@ -427,6 +427,113 @@ def valid_target(value):
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
 
+# Optional schema-3 observation metadata for new executions. These are
+# content checkpoints, not an interceptor of edits or proof of their semantics.
+WRITE_EVENTS = {"test-write", "change"}
+
+
+def valid_write_path(name):
+    return (isinstance(name, str) and bool(name) and "\0" not in name
+            and not Path(name).is_absolute() and Path(name).as_posix() == name
+            and all(part not in ("", ".", "..", ".git") for part in name.split("/")))
+
+
+def write_inventory(root):
+    need(git_root(root) == root, "raiz Git original mudou")
+    result = subprocess.run(["git", "-C", str(root), "ls-files", "-co",
+                             "--exclude-standard", "-z"], capture_output=True)
+    need(result.returncode == 0, "inventário de escrita indisponível")
+    return {os.fsdecode(raw) for raw in result.stdout.split(b"\0") if raw}
+
+
+def write_hash(root, name, inventory):
+    need(valid_write_path(name), "caminho de escrita inválido; use caminho relativo à raiz")
+    path = root / name
+    need(path.resolve().is_relative_to(root)
+         and not any(p.is_symlink() for p in path.parents
+                     if p != root and p.is_relative_to(root)),
+         "caminho de escrita redirecionado")
+    try:
+        before = path.lstat()
+    except FileNotFoundError:
+        return None
+    need(name in inventory and stat.S_ISREG(before.st_mode),
+         "escrita exige arquivo regular rastreado ou não ignorado")
+    sha = digest(path)
+    after = path.lstat()
+    need((before.st_ino, before.st_size, before.st_mtime_ns, before.st_mode) ==
+         (after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode),
+         "arquivo mudou durante conferência de escrita")
+    return sha
+
+
+def write_snapshot(root):
+    inventory = write_inventory(root)
+    result = {}
+    for name in sorted(inventory):
+        sha = write_hash(root, name, inventory)
+        if sha is not None:
+            result[name] = sha
+    return result
+
+
+def valid_write_snapshot(value):
+    return (isinstance(value, dict)
+            and all(valid_write_path(name) and valid_target(sha)
+                    for name, sha in value.items()))
+
+
+def write_delta(root, previous, paths, kind):
+    need(paths and len(set(paths)) == len(paths),
+         "informe --path para cada arquivo efetivamente alterado, sem duplicatas")
+    inventory = write_inventory(root)
+    changes = {}
+    for name in paths:
+        before = previous.get(name)
+        after = write_hash(root, name, inventory)
+        need(before != after, "nenhuma alteração de conteúdo observada: " + name)
+        need(kind != "test-write" or after is not None,
+             "test-write exige teste existente após a escrita: " + name)
+        changes[name] = {"before": before, "after": after}
+    return changes
+
+
+def replay_write(record, event):
+    kind = event["kind"]
+    enabled = "write_files" in record
+    delta = event.get("write_delta")
+    checkpoint = event.get("write_checkpoint")
+    if not enabled:
+        need("write_delta" not in event and "write_checkpoint" not in event,
+             "metadados de escrita sem observação no init")
+        return
+    if kind == "scaffold":
+        need("write_delta" not in event and valid_write_snapshot(checkpoint),
+             "scaffold sem checkpoint de escrita")
+        record["write_files"] = dict(checkpoint)
+        return
+    need("write_checkpoint" not in event, "checkpoint reservado ao scaffold")
+    if kind not in WRITE_EVENTS:
+        need("write_delta" not in event, "delta reservado a test-write/change")
+        return
+    need(isinstance(delta, dict) and bool(delta), "evento de escrita sem delta observado")
+    previous = record["write_files"]
+    for name, item in delta.items():
+        need(valid_write_path(name) and isinstance(item, dict)
+             and set(item) == {"before", "after"},
+             "delta de escrita inválido")
+        before, after = item["before"], item["after"]
+        need(before == previous.get(name) and before != after
+             and (after is None or valid_target(after))
+             and (kind != "test-write" or after is not None),
+             "cadeia de escrita inválida ou sem alteração")
+        if after is None:
+            previous.pop(name, None)
+        else:
+            previous[name] = after
+    record["observed_write_events"] += 1
+
+
 def append(path, entry, create=False):
     entry = dict(entry, at=datetime.now(timezone.utc).isoformat())
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL if create else os.O_WRONLY | os.O_APPEND
@@ -487,6 +594,10 @@ def replay(path, extra=None):
     review_start = reviewed = verified = None
     record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}], "failed_steps": set(),
               "command_exits": [], "last_decision": None}
+    if "write_baseline" in header:
+        need(valid_write_snapshot(header["write_baseline"]), "baseline de escrita inválida")
+        record["write_files"] = dict(header["write_baseline"])
+        record["observed_write_events"] = 0
     born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
     # Validate criterion schema immediately, even for an unfinished execution.
     check(record)
@@ -559,6 +670,7 @@ def replay(path, extra=None):
             e = dict(row["event"])
             k = e["kind"]
             target = e.get("target")
+            replay_write(record, e)
             if "report_files" in e:
                 need(k == "review", "arquivos de parecer somente em review")
                 verify_report_files(path, e["report_files"])
@@ -715,6 +827,8 @@ def report(state, root, historical=False):
               "commands": {"started": count, "completed": len(record["command_exits"]),
                            "interrupted": active is not None, "unassociated": len(pending),
                            "nonzero_exits": sum(code != 0 for code in record["command_exits"])},
+              "writes": {"mode": "observed-content" if "write_files" in record else "declared",
+                         "observed_events": record.get("observed_write_events", 0)},
               "review": {"last_kind": review.get("kind"),
                          # An archived byte sequence cannot prove completeness or provenance.
                          "report_files_present": bool(review.get("report_files")),
@@ -785,6 +899,8 @@ def journal_main():
         p = sub.add_parser(action, description=descriptions.get(action))
         p.add_argument("journal", type=Path)
         if action == "init":
+            p.add_argument("--observe-writes", action="store_true",
+                           help="Registre baseline de conteúdo; exige --path em test-write/change.")
             p.add_argument("--criterion", action="append", help="ID:new, ID:regression ou ID:manual; repita por CA")
             p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
         if action in MARK_EVENTS:
@@ -793,6 +909,8 @@ def journal_main():
                 p.add_argument("--name", choices=sorted(REFERENCES), required=True)
             if action in ("scaffold", "change"):
                 p.add_argument("--environment", choices=("yes", "no"), required=True)
+            if action in WRITE_EVENTS:
+                p.add_argument("--path", action="append", help="arquivo alterado relativo à raiz; repita por arquivo")
             if action == "change":
                 p.add_argument("--material", choices=("yes", "no"), required=True)
             if action in ("test-write", "change", "red-reject", "manual"):
@@ -835,7 +953,11 @@ def journal_main():
             root = git_root()
             need(Path.cwd().resolve() == root, "inicie journal na raiz Git do projeto")
             need(not path.parent.resolve().is_relative_to(root), "journal deve ficar fora do worktree")
-            append(path, {"type": "init", "schema": 3, "root": str(root), "criteria": data["criteria"], "ref": data["ref"]}, create=True)
+            header = {"type": "init", "schema": 3, "root": str(root),
+                      "criteria": data["criteria"], "ref": data["ref"]}
+            if args.observe_writes:
+                header["write_baseline"] = write_snapshot(root)
+            append(path, header, create=True)
             print(f"JOURNAL INICIADO: {path}")
             return 0
         state = replay(path)
@@ -951,8 +1073,17 @@ def journal_main():
                 event = typed_event(args)
             else:
                 event = json.load(sys.stdin)
-            need("target" not in event and "report_files" not in event,
-                 "fingerprint e arquivos de parecer são coletados pelo journal, não declarados")
+            need(not ({"target", "report_files", "write_delta", "write_checkpoint"} & event.keys()),
+                 "fingerprint, arquivos de parecer e deltas são coletados pelo journal, não declarados")
+            if "write_files" in record:
+                if event["kind"] in WRITE_EVENTS:
+                    need(args.action in WRITE_EVENTS,
+                         "journal com observação exige test-write/change tipado com --path")
+                    event["write_delta"] = write_delta(root, record["write_files"], args.path, event["kind"])
+                elif event["kind"] == "scaffold":
+                    event["write_checkpoint"] = write_snapshot(root)
+            elif args.action in WRITE_EVENTS:
+                need(not args.path, "--path exige init --observe-writes; preserve o journal anterior")
             if event["kind"] in TARGET_EVENTS:
                 event["target"] = fingerprint(root)
             entry = {"type": "event", "event": event}

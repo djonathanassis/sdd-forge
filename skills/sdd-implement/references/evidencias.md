@@ -13,12 +13,12 @@ J="$JDIR/journal.jsonl"
 Confira sucesso e caminho privado fora do worktree antes de init. Não sobrescreva journals anteriores; preserve logs e referências/pareceres pertinentes junto ao journal, sem segredos. Não faça upload, commit, descarte ou cópia de credenciais automaticamente. Registre caminho e alvo no artefato canônico; não dependa da memória da sessão.
 
 ~~~sh
-python3 "$S" init "$J" --criterion CA1:new --criterion CA3:new --ref "mensagem real com CA/plano"
+python3 "$S" init "$J" --observe-writes --criterion CA1:new --criterion CA3:new --ref "mensagem real com CA/plano"
 python3 "$S" read "$J" --name scaffolds --ref "leitura real"
 python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
 ~~~
 
-Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios new, regression, manual. Use subcomandos tipados abaixo, um comando real por chamada. Não agrupe comandos em variável de shell nem use pipeline que mascare falha. Use argv literal, argumentos entre aspas e caminhos absolutos; funciona em Bash/Zsh. Para executar em outro diretório, use subshell `(cd "$DIR" && python3 "$S" ...)` ou opção nativa do comando. Nunca execute runtime da aplicação no host.
+Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios new, regression, manual. Em novo journal de execução, use `--observe-writes`: ele registra hashes iniciais dos arquivos rastreados e não ignorados. Cada `test-write` e `change` exige `--path caminho/relativo` (repita por arquivo realmente alterado); bytes iguais ao último checkpoint ou teste inexistente são recusados. Declare somente arquivos pertinentes e realmente alterados, não documentação alheia para satisfazer o teste. O scaffold atualiza o checkpoint inicial. Journals anteriores continuam legíveis, sem observação retroativa. Use subcomandos tipados abaixo, um comando real por chamada. Não agrupe comandos em variável de shell nem use pipeline que mascare falha. Use argv literal, argumentos entre aspas e caminhos absolutos; funciona em Bash/Zsh. Para executar em outro diretório, use subshell `(cd "$DIR" && python3 "$S" ...)` ou opção nativa do comando. Nunca execute runtime da aplicação no host.
 
 | Ação | Registro |
 |---|---|
@@ -46,8 +46,8 @@ Exemplos após a ação real:
 ~~~sh
 python3 "$S" scaffold "$J" --environment yes --ref "importação conferida"
 python3 "$S" tdd "$J" --ref "invocação e seams confirmados"
-python3 "$S" test-write "$J" --ca CA1,CA3 --ref "testes escritos"
-python3 "$S" change "$J" --ca CA1,CA3 --material yes --environment no --ref "delta implementado após Red"
+python3 "$S" test-write "$J" --ca CA1,CA3 --path tests/Feature/HelloTest.php --ref "testes escritos"
+python3 "$S" change "$J" --ca CA1,CA3 --path routes/api.php --material yes --environment no --ref "delta implementado após Red"
 python3 "$S" manual "$J" --ca CA2 --ref "prova manual real (se CA2 constar no plano)"
 python3 "$S" red-reject "$J" --ca CA1,CA3 --ref "motivo real da tentativa rejeitada"
 ~~~
@@ -65,7 +65,7 @@ O primeiro ciclo Red → change → Green é obrigatório para CA `new`. Depois 
 - Red tipado que nasce verde fica pendente: registre `red-reject` com o motivo e exatamente os CA do comando, antes de implementar. Se não restar Red aceito no ciclo, registre depois a `regression`. No primeiro ciclo isso não dispensa o Red: se o comportamento já existe, o CA foi classificado errado, e o workflow decide.
 - Teste de comportamento existente é `regression`. Sondagem, diagnóstico e controle negativo (proteção desativada de propósito) usam `run` + `discard`, nunca `red`.
 
-O journal não detecta código removido para fabricar falha; revisores e workflow conferem o motivo de cada Red no log. Journals com mais de um ciclo, ou com `red-reject` de Red nascido verde, exigem este verificador ou posterior.
+A observação de escrita confere diferenças de conteúdo nos caminhos declarados entre checkpoints; não intercepta a ferramenta, não prova momento exato, função do arquivo, causalidade ou cobertura semântica, e não detecta alterações transitórias/revertidas. No journal observado, não use JSON legado para test-write/change. O journal não detecta código removido para fabricar falha; revisores e workflow conferem o motivo de cada Red no log. Journals com mais de um ciclo, ou com `red-reject` de Red nascido verde, exigem este verificador ou posterior.
 
 Limitações: depois de um `red-reject` é preciso novo test-write; a distinção entre `--ref` é textual e separada por Red e Green; um Red que falhou ao executar (exit 126 ou superior) só se resolve repetindo o mesmo `--ref/--ca` com falha válida.
 
@@ -92,7 +92,7 @@ O implement entrega S/J, CA, logs, pareceres e limites; somente o workflow confe
 
 ## Relatório derivado do journal
 
-Use `python3 "$S" report "$J"` para obter um resumo JSON somente leitura após a execução ou na retomada; `--historical` consulta um fechamento anterior sem exigir o worktree original. O relatório usa o mesmo replay e as mesmas verificações de `check`, sem novos registros. Inclui estado mecânico de G4, última decisão registrada (não necessariamente vigente), critérios com evidência ainda válida no registro, referências numéricas dos comandos, contagem de eventos Green por CA, comandos capturados e estado da última revisão/arquivos de parecer. Saída 0: registro consistente no escopo consultado; 1: pendente ou encerramento manual; 2: journal/alvo inválido. `CONSISTENTE_SEM_CLOSE` não significa G4 aprovado. `ATENDIDO_HISTORICO` não prova o alvo atual. O contador de exits não zero inclui Reds esperados, não é quantidade de testes falhos. A evidência por CA é mecânica, não prova cobertura semântica; `green_events` conta eventos históricos, não testes distintos. O resumo não inclui argv, logs, referências textuais livres nem textos dos pareceres. `review.report_files_present` indica arquivos vinculados com hashes conferidos, não pareceres integrais. `review.full_reports` é false quando ausentes e null (integralidade não comprovada) quando presentes; não interpretar arquivos arquivados como prova de origem ou completude. A candidata anterior usava true indevidamente. Mantenha-o privado e confira as evidências reais antes de compartilhar. Execute sem escritor concorrente. Não substitui a decisão do workflow, check de entrega nem autorização Git.
+Use `python3 "$S" report "$J"` para obter um resumo JSON somente leitura após a execução ou na retomada; `--historical` consulta um fechamento anterior sem exigir o worktree original. O relatório usa o mesmo replay e as mesmas verificações de `check`, sem novos registros. Inclui estado mecânico de G4, última decisão registrada (não necessariamente vigente), critérios com evidência ainda válida no registro, referências numéricas dos comandos, contagem de eventos Green por CA, comandos capturados e estado da última revisão/arquivos de parecer. Saída 0: registro consistente no escopo consultado; 1: pendente ou encerramento manual; 2: journal/alvo inválido. `CONSISTENTE_SEM_CLOSE` não significa G4 aprovado. `ATENDIDO_HISTORICO` não prova o alvo atual. O contador de exits não zero inclui Reds esperados, não é quantidade de testes falhos. A evidência por CA é mecânica, não prova cobertura semântica; `green_events` conta eventos históricos, não testes distintos. O resumo não inclui argv, logs, referências textuais livres nem textos dos pareceres. `writes.mode` distingue `observed-content` de `declared`; `observed_events` conta eventos de escrita com delta encadeado, não provas semânticas nem todas as alterações do projeto. `review.report_files_present` indica arquivos vinculados com hashes conferidos, não pareceres integrais. `review.full_reports` é false quando ausentes e null (integralidade não comprovada) quando presentes; não interpretar arquivos arquivados como prova de origem ou completude. A candidata anterior usava true indevidamente. Mantenha-o privado e confira as evidências reais antes de compartilhar. Execute sem escritor concorrente. Não substitui a decisão do workflow, check de entrega nem autorização Git.
 
 ## Registro de entrega e histórico
 
