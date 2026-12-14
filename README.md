@@ -34,19 +34,23 @@ A instalação padrão também baixa automaticamente a skill externa `untangle-c
 
 `--core-only` continua sem rede; equivale a `--no-matt --no-egm --no-untangle`. O atualizador de releases permanece core-only. Reinicie o agente após instalar. O doctor inventaria arquivos e origem registrada, não comprova invocação. A análise Brownfield obrigatória usa fallback nativo quando não houver modo externo compatível de diagnóstico somente leitura.
 
-## Atualização de versões — v0.7.18
+## Atualização de versões — v0.7.19 (candidata)
 
-O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado. Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM ou Untangle Codebase.
+O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM ou Untangle Codebase.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project /caminho/copia-isolada --check --prerelease
-# Após publicação da candidata:
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18 --dry-run
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18
+# Após a publicação da pre-release v0.7.19:
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.19 --dry-run
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.19
 ```
 
 Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
+
+A atualização para a v0.7.19 ainda não foi validada contra uma release publicada. No `install.sh`, um conflito deixa o `sdd-workflow` na versão antiga: resolva os conflitos e execute novamente antes de usar.
+
+Histórico da v0.7.18:
 
 UPD-03: 86/86 testes offline aprovados em duas execuções reportadas pelo autor antes da sincronização final. UPD-04: candidata sincronizada revalidada com 86/86 testes (100,396 s, commit 57b69c4). TEST-UPD-01 real aprovado no escopo de projeto Claude Code: 11 skills e 11 backups íntegros, dry-run reproduzido sem alterações, configuração e skill externa preservadas, Doctor core-only sem erros/avisos, idempotência e carregamento representativo do Doctor. OpenCode, escopo global e carregamento individual das demais skills permanecem pendentes. Valide outros ambientes primeiro em cópia isolada.
 
@@ -82,7 +86,7 @@ Para atualizar, extraia o pacote e execute `./install.sh --agent claude-code --p
 
 ## Histórico de versões
 
-As seções abaixo descrevem lançamentos anteriores; as instruções da última release publicada estão na seção v0.7.18; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
+As seções abaixo descrevem lançamentos anteriores; a última release publicada é a v0.7.18, e as instruções de atualização para a v0.7.19 (candidata) estão na seção acima; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
 
 ## Migração v0.6 → v0.7
 
