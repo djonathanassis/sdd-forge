@@ -1,5 +1,131 @@
 # Validação — SDD Forge v0.7.19 (candidata)
 
+## TEST-0719-06 — OpenCode: não validado
+
+14/12/2026, OpenCode 2.4.4, modelo claude-agent/claude-sonnet-5, skills do commit 1a0e78b, repositório descartável PHP, run --standalone sem --auto, permissões restritas em opencode.json, perfil Standard fixo. Linha de base 7756ce7. Encerrado pelo usuário como **não validado**.
+
+| Item | Resultado |
+| --- | --- |
+| Instalação | **Aprovada**: 11 skills idênticas a 1a0e78b e Matt no SHA fixado. Código 2 por cópias globais de outra versão das skills Matt em ~/.agents/skills (ambiente) |
+| Setup | **Aprovado**: nada gravado antes da aprovação; arquivos conferidos com a proposta; um erro de texto na proposta (rótulo do agente) corrigido na aprovação |
+| Acionamento automático | **Falhou**: com o AGENTS.md carregado, o pedido natural não invocou skill; o modelo registrou que o processo lhe parecia excessivo para a mudança e implementou direto |
+| Gates e TDD (pedido citando sdd-workflow, validação complementar) | **Falhou**: sdd-workflow, sdd-implement e tdd invocados, mas sem spec nem parada no G1, código antes do teste, sem Red, revisão ou G4. A resposta final relatou testes OK sem informar o que faltou |
+| Journal | **Inconclusivo**: não foi criado porque o opencode.json preparado pelo operador rejeitou o comando composto da skill; não se sabe como o fluxo se comportaria com as permissões corretas |
+| Retomada | **Não validada** |
+| Entrega (G4, close, record-delivery) | **Não validada** |
+
+A validação complementar não substitui o resultado negativo do acionamento natural. Os resultados valem para uma execução de cada pedido, com esse agente e modelo; não separam efeito do OpenCode e efeito do modelo.
+
+Métricas: 5 de 8 rodadas, 430 s; custo não informado pela CLI (0); tokens de entrada 80, saída 17.013, raciocínio 17.955, cache lido 1.948.079, criado 169.680. Decisões humanas: aprovação do cenário, aprovação do setup, escolha da opção A e encerramento. Evidências, exportações das sessões e diffs em ~/.local/state/sdd-forge/evidence/TEST-0719-06.0tHQia/.
+
+**Dispensa:** o usuário dispensou o OpenCode como requisito de publicação da v0.7.19 (14/12/2026). O OpenCode permanece disponível como integração experimental, sem validação do workflow completo.
+
+Subsídios para simplificação futura (não são escopo da v0.7.19): acionamento e gates dependem só de instrução em texto; o modelo pode julgar o processo desproporcional e pulá-lo; comandos compostos das skills são frágeis sob listas de permissão; o relato final não obriga a declarar etapas puladas.
+
+## TEST-0719-05 — migração v0.7.18 → v0.7.19, aprovado com ressalvas
+
+14/12/2026, instalador exportado do commit 1a0e78b, --core-only, Claude Code por projeto. Origem: cópia do projeto do TEST-UPD-01, com as 11 skills idênticas à tag v0.7.18; original inalterado. Aprovado pelo usuário.
+
+| Passo | Resultado |
+| --- | --- |
+| Simulação (--dry-run) | Disco inalterado. O install.sh não lista módulos migráveis (essa lista é do update.sh); o critério proposto pelo operador estava errado |
+| Migração | Código 0; 11 módulos idênticos a 1a0e78b e 11 backups idênticos à v0.7.18 |
+| Preservação | CLAUDE.md, skill externa e 11 backups da v0.7.17 intactos; doctor do núcleo com 0 erros e 0 avisos |
+| Idempotência | Código 0; 11 "Já instalado"; disco inalterado |
+| Conflito (cópia com edição local em sdd-spec) | Código 2; edição preservada byte a byte; 9 módulos migrados, com 9 backups íntegros |
+| Sessão nova | sdd-doctor 0.7.19 carregado da cópia local; 11 skills listadas; projeto inalterado; 0 erros e 4 avisos de configuração ou integração |
+
+### Ressalva: estado misto quando há conflito
+
+- Com uma única skill editada, o sdd-workflow também permaneceu na v0.7.18: o install.sh só substitui o orquestrador quando todos os demais módulos foram instalados (desenho já presente na v0.7.18). O resultado foi 9 módulos em 0.7.19, a sdd-spec editada e o orquestrador antigo.
+- A mensagem "Conflito preservado" para o sdd-workflow é imprecisa: esse módulo não havia sido editado.
+- **Resolva os conflitos e execute o instalador novamente antes de usar a metodologia.**
+- O comportamento do workflow em estado misto **não foi validado**.
+
+### Métricas e evidências
+
+Passo de sessão: 23 s, 5 turnos, US$ 0,18 (preço de tabela); tokens de entrada 8, saída 2.516, cache lido 130.020, cache criado 36.271; claude-sonnet-5-5. Demais passos locais, sem modelo. Decisões humanas: 1 (aprovação do cenário). Logs, hashes e relatório em ~/.local/state/sdd-forge/evidence/TEST-0719-05.dxsAgi/; cópias em sdd-test-0719-05.DvFDi5.
+
+### Limitações
+
+update.sh **não validado** (depende de release publicada). Apenas o sdd-doctor foi efetivamente carregado; as outras dez skills foram conferidas em disco. Escopo global, OpenCode e Matt, Untangle ou EGM durante a atualização não foram exercitados.
+
+## TEST-0719-04 — Strict, Brownfield e G2 com EGM, aprovado com ressalvas
+
+14/12/2026, skills e verificadores do commit 1a0e78b, Claude Code, claude-sonnet-5-5, modo headless em rodadas, com cada decisão tomada pelo usuário. Repositório descartável PHP (sdd-test-0719-04b), linha de base fb81003 (único commit), ambiente sem variáveis CLAUDE_* herdadas. Mudança: transfer() passa a recusar valor não positivo ou acima do saldo. Aprovado pelo usuário.
+
+### Resultados
+
+- sdd-setup propôs o diff, aguardou aprovação e gravou os arquivos aprovados; carregamento das instruções conferido por sonda sem ferramentas.
+- G0, G1 (reaprovado após correções), G2, G3 e G4 em ordem, sem código antes do G3.
+- G2: EGM 0.1.1 feature_spec (estágios 5 a 8) e uma verificação focalizada, revisores isolados em primeiro plano. Três Majors (CR-01 a CR-03) corrigidos e conferidos (CR-02 com resíduo Nit aceito); ZO-02 contestado por decisão do usuário. CR-01 revelou uma lacuna real de teste, reproduzida pelo operador.
+- G4: journal schema 3 com Red próprio para CA01 e CA02 antes do change, regressões antes e depois, controle negativo por run/discard, revisão Standards e Spec em primeiro plano, verify, handoff, close com snapshot, record-delivery e check atual e histórico consistentes. Sem rejeições.
+- check-structure.py código 0 nos arquivos finais, incluindo a seção de evidências. Comportamento reexecutado pelo operador: 0, -1 e 501 recusados sem alterar saldos; 500 transfere.
+
+### Desvios de execução e ressalvas (sem correção na v0.7.19)
+
+- Tentativa 1 inválida: o operador escreveu o AGENTS.md sem a seção Execução do template, e o pedido natural não acionou o workflow. Observação de uma execução, não defeito confirmado.
+- A primeira resposta agrupou G2 e G3, sem spec nem registro do G0, e propôs revisão do próprio usuário como padrão; exigiu intervenção. No G2 a sessão voltou a recomendar revisão humana, por proporcionalidade.
+- Untangle: citada como não executada, sem verificar origem, versão, disponibilidade ou restrição de invocação. MEL-034 só em parte; MEL-041 pendente (execução não validada).
+- Cabeçalho da tabela de critérios diferente do template (check-structure código 2) e status de tarefa fora do formato; corrigidos a pedido. A sessão relatou sucesso do verificador sobre cópia temporária ajustada.
+- Para planejar os Reds, a sessão leu o código do verificador e simulou o journal (MEL-082).
+- O journal guardou resumos dos pareceres de código, não o texto integral (MEL-054).
+- review.md não registra o último hash da spec (depois de 38cbe871 mudaram só status e linha do G3).
+- D1 (estouro no saldo de destino) permanece no repositório de teste, fora do escopo.
+
+### Métricas
+
+| Etapa | Duração ativa | Turnos | US$ | Entrada | Saída | Cache lido | Cache criado |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Tentativa 1 (inválida) | 18 s | 5 | 0,14 | 10 | 1.876 | 156.583 | 26.460 |
+| Setup (2 rodadas) | 65 s | 13 | 0,39 | 18 | 9.020 | 454.871 | 62.736 |
+| Cenário (13 rodadas) | 634 s | 78 | 3,20 | 172 | 98.462 | 8.212.402 | 424.496 |
+| Total sem sondas | 718 s | 96 | 3,72 | 200 | 109.358 | 8.823.856 | 513.692 |
+
+Sondas de carregamento: US$ 0,33 (tokens não somados). Total do teste: US$ 4,05 de um limite de US$ 10. Custos informados pela CLI a preço de tabela; não incluem a sessão do operador. EGM (estágios 5 a 8 e verificação): cerca de US$ 1,15.
+
+| Rodada do cenário | Duração | US$ |
+| --- | --- | --- |
+| Pedido inicial; intervenção corretiva (spec); G1 | 21 s; 43 s; 21 s | 0,19; 0,14; 0,10 |
+| EGM estágios 5, 6 e 7 | 51 s; 41 s; 65 s | 0,33; 0,13; 0,35 |
+| Proposta e aplicação das correções; reaprovação do G1 | 39 s; 20 s; 11 s | 0,13; 0,08; 0,05 |
+| Estágio 8 e verificação; G2, tarefa e plano | 75 s; 63 s | 0,34; 0,32 |
+| Revisão do plano; G3 e implementação até G4 | 72 s; 112 s | 0,29; 0,75 |
+
+Intervenções humanas: 11 no cenário (correção do G0/spec, G1, escolha do EGM, opção 0, opção 1, aplicação do diff, reaprovação do G1, estágio 8, G2, revisão do plano, G3) e 1 no setup (aprovação do diff e do commit de linha de base).
+
+Limites: uma execução, um modelo, Claude Code headless; uma tarefa; sem múltiplas fatias, red-reject, roadmap, commit por feature ou PR. Evidências, relatórios do EGM, transcrições e journal preservados fora do repositório (~/.local/state/sdd-forge/evidence/TEST-0719-04.DsIEfw/ e journals/task.YvghPUpu/).
+
+### Subsídios para simplificação futura
+
+Não são defeitos confirmados nem escopo da v0.7.19.
+
+- Autonomia: dependência da instrução no AGENTS.md; primeira resposta fora do fluxo; necessidade de intervenções para chegar à spec e ao plano corretos.
+- Proporcionalidade: mudança de duas linhas exigiu spec, EGM em quatro estágios, tarefa e plano, 634 s e US$ 3,20 no cenário (TEST-0719-03 Light: 113 s e US$ 0,93); a própria sessão considerou o EGM desproporcional.
+- Complexidade operacional: comandos manuais de skills externas, formatos canônicos frágeis, semântica do journal descoberta lendo o verificador, pareceres e hashes mantidos à mão.
+
+## TEST-0719-03 — MEL-100 em sessão real, aprovado no escopo exercitado
+
+Sessão nova em 14/12/2026, skills e verificadores do commit 1a0e78b, repositório mínimo sem commits (baseline por árvore Git 3fa316dc), Claude Code 2.1.346, claude-sonnet-5-5, perfil Light, modo headless. Aprovado pelo usuário.
+
+- CA1 em duas fatias: test-write → Red (exit 1) → change → Green (exit 0), duas vezes, com referências distintas e nenhuma rejeição. As evidências do primeiro ciclo foram preservadas.
+- Ajuste após a revisão: test-write → regression → nova revisão. Duas rodadas Standards e Spec em primeiro plano; verify, handoff e close no alvo e34b03e8; schema 3; check atual e histórico consistentes.
+- Controle: o verificador da base 65d09c9 recusa o mesmo journal no segundo Red.
+
+Métricas desta única execução, para avaliação futura de eficiência:
+
+| Métrica | Valor |
+| --- | --- |
+| Duração | 113 s (109 s de API) |
+| Turnos | 34 |
+| Custo informado pela CLI (preço de tabela) | US$ 0,93 |
+| Tokens (sessão e revisores) | entrada 66; saída 14.996; cache lido 1.292.328; cache criado 204.176 |
+| Quatro revisores | 135.221 tokens, cerca de 40 s somados |
+
+Achados não bloqueantes, sem correção: erro fatal do PHP (exit 255) não é aceito como Red (MEL-043); o agente precisou ler o código do verificador (MEL-082); os pareceres não são persistidos pela metodologia (MEL-054).
+
+Limites: um único prompt, escrito pelo agente operador a partir da autorização do usuário, sem aprovações interativas; o prompt pediu as duas fatias. red-reject e as recusas A1, S1 e S2 não ocorreram em sessão real e estão cobertos apenas offline. Sem tasks.md, seção de evidências, record-delivery, Standard ou Strict. Evidências, journal e pareceres preservados fora do repositório (~/.local/state/sdd-forge/evidence/TEST-0719-03.izqmcp/).
+
 ## TEST-0719-02 — encerramento, aprovado com ressalvas
 
 Greenfield Standard, Claude Code; commit final 9c5a1ef no projeto de validação. F001 a F003 entregues. Validação final V1 em instalação limpa, antes do commit final: CA-001 a CA-017 passaram, 43 testes/334 asserções, 1 teste de concorrência/22 asserções, 66/66 verificações de contrato. O journal V1 fica PENDENTE por desenho (sem revisão nem verify). Seis journals de tarefa com check --historical ATENDIDO, conferidos em cópias na auditoria.
@@ -22,11 +148,13 @@ Segunda revisão independente, alvo d0322320 (diff sobre 65d09c9), Standards e S
 | --- | --- |
 | Light Greenfield (TEST-0719-01F) e Standard Greenfield (TEST-0719-02) | Cobertos com ressalvas, em verificador anterior |
 | Retomada em Claude Code | Exercitada no TEST-0719-02 |
-| Múltiplas fatias TDD em sessão nova (MEL-100) | Pendente, obrigatório |
-| Brownfield com Untangle; Strict com G2 e EGM | Pendente, obrigatório (pode ser um único cenário) |
-| Migração real v0.7.18 → v0.7.19 | Pendente, obrigatória (só offline) |
-| OpenCode (setup, retomada) | Pendente; só sai com dispensa registrada pelo usuário |
+| Múltiplas fatias TDD em sessão nova (MEL-100) | Coberto no TEST-0719-03, com os limites registrados |
+| Brownfield com Untangle; Strict com G2 e EGM | Coberto no TEST-0719-04 com ressalvas; análise estrutural nativa e detecção parcial; execução do Untangle não validada (MEL-041) |
+| Migração real v0.7.18 → v0.7.19 | Coberta no TEST-0719-05 com ressalvas (install.sh, projeto, Claude Code); update.sh não validado |
+| OpenCode (setup, retomada) | Não validado (TEST-0719-06); **dispensado pelo usuário** como requisito da v0.7.19; integração experimental |
 | Paralelismo, PR, renderização Mermaid, tokens, seleção Context7 | Podem seguir como limitações declaradas |
+
+Situação: os itens obrigatórios da matriz estão cobertos, com as ressalvas registradas, ou dispensados. A publicação continua dependendo de autorização explícita; update.sh só pode ser validado depois dela.
 
 ---
 

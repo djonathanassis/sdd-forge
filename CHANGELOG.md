@@ -8,7 +8,9 @@
 - Revisão independente da MEL-100: a primeira rodada não aprovou (Red retroativo após change, descarte de Red legítimo e change sem ids encerrável); correções aplicadas; a segunda rodada aprovou com ressalvas, sem bloqueadores.
 - check-structure.py exige a seção de evidências em cada tarefa: documentos sem ela passam a sair com código 2.
 - Skills: sem estado transitório do Git em tarefas; conferência exata dos caminhos autorizados antes do commit.
-- Limitações: depois de red-reject é preciso novo test-write; distinção de referências é textual; Red que falha ao executar só se resolve repetindo a mesma referência; a metodologia não persiste pareceres; sem validação integrada de release (MEL-101, futura); matriz real incompleta (VALIDATION.md).
+- Limitações: depois de red-reject é preciso novo test-write; distinção de referências é textual; Red que falha ao executar só se resolve repetindo a mesma referência; a metodologia não persiste pareceres; sem validação integrada de release (MEL-101, futura).
+- OpenCode: disponível como integração **experimental**, sem validação do workflow completo. Instalação e setup aprovados; no TEST-0719-06 o pedido natural não acionou o workflow e, citando-o, gates e TDD não foram cumpridos; journal inconclusivo, retomada e entrega não validadas. Dispensado como requisito de publicação da v0.7.19.
+- Validação real em Claude Code (TEST-0719-02 a 05), com ressalvas: update.sh não validado; execução do Untangle não validada (MEL-041); em instalação com conflito o sdd-workflow permanece na versão antiga: resolva e execute o instalador novamente antes de usar.
 
 ## v0.7.18 — Atualizador de versões e migração segura (candidata)
 
