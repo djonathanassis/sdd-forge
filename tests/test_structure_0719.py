@@ -1,5 +1,7 @@
 """Structural checker fixtures; not agent or application behavior tests."""
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -145,6 +147,17 @@ Pendente
                 except checker.Unsupported:
                     structured = False
                 self.assertEqual(structured, closes)
+
+    def test_divergent_document_id_reports_actual_cause(self):
+        self.replace(self.task, "# F001-T001 — Um", "# F001-T999 — Um")
+        errors, waves = self.check()
+        self.assertEqual(waves, [])
+        self.assertEqual(errors, ["F001-T001: ID do documento diverge do índice: tasks/001/task.md (encontrado F001-T999)"])
+        result = subprocess.run([sys.executable, str(PATH), "--requirements", str(self.req),
+                                 "--tasks", str(self.index)], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(errors[0], result.stderr)
+        self.assertNotIn("Evidências e bloqueios", result.stderr)
 
     def test_comments_not_counted(self):
         self.replace(self.task, "## Critérios de aceite", "## Critérios de aceite\n<!-- - [ ] CA99 — Exemplo (Origem: CA-999) -->")

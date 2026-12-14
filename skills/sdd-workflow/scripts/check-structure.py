@@ -142,7 +142,12 @@ def check(requirements, index, plan=None):
             body = read(path)
             raw = path.read_text(encoding="utf-8")
             if not re.match(r"^# " + re.escape(task_id) + r" — .+", body):
-                errors.append(task_id + ": ID do documento diverge do índice")
+                actual = re.match(r"^# (" + TASK + r") — .+", body)
+                found = actual[1] if actual else "cabeçalho não canônico"
+                errors.append(f"{task_id}: ID do documento diverge do índice: "
+                              f"{path.relative_to(root)} (encontrado {found})")
+                # Do not derive coverage/waves using the wrong task's evidence.
+                return errors, []
             level = 2
         deps, local, origins = task_data(body, task_id, level, raw)
         errors += [task_id + ": critério local de outra tarefa " + v for v in local

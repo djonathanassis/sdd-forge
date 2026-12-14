@@ -79,6 +79,25 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertIn('único review.md', setup)
         self.assertNotIn('docs/features/<feature>/review/', setup)
 
+class Proportionality0720(unittest.TestCase):
+    """Textual routing contracts only; real agents require separate validation."""
+    def test_scope_independent_of_risk(self):
+        body = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        for phrase in ('duas dimensões independentes', 'Identifique o produto e suas capacidades',
+                       'Não trate um produto inteiro como uma tarefa Light',
+                       'Uma correção financeira de duas linhas continua Strict',
+                       'nunca rebaixe Strict', 'Não dispense aprovação obrigatória de Standard/Strict',
+                       'ler seu arquivo pelo shell não equivale a invocá-la'):
+            self.assertIn(phrase, body)
+
+    def test_cross_feature_contract_before_g1(self):
+        core = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        spec = (SKILLS / 'sdd-spec/references/contratos-e-testes.md').read_text()
+        self.assertIn('contratos compartilhados antes de G1', core)
+        for phrase in ('feature + ID ou caminho + ID', 'G1 permanece pendente',
+                       'não demonstram coerência semântica', 'não mude spec aprovada'):
+            self.assertIn(phrase, spec)
+
 class Followup0719(unittest.TestCase):
     def test_context7_selection_policy(self):
         workflow = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
