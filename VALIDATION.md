@@ -2,6 +2,25 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### RC-0720-pareceres — correção focalizada aprovada no escopo exercitado
+
+Candidata 8dc52c216a099269feda4047f9a5c6f7675e7cfb. CI [49369577942](https://github.com/djonathanassis/sdd-forge/actions/runs/49369577942) completed/success, três jobs confirmados pelo mantenedor remoto via GitHub. Run anterior 49368671106: Ubuntu/Python 3.13 apresentou 261/262, única falha textual da referência de revisão; corrigida sem alterar os testes. Os resultados locais a seguir são reportados pelo operador, sem inspeção direta das evidências privadas pelo mantenedor remoto.
+
+| Item | Resultado reportado |
+| --- | --- |
+| Regressão local | 262/262, 423 s |
+| Compatibilidade histórica | 12/12 journals equivalentes, originais preservados |
+| Acionamento | Primeira tentativa (slugify) não acionou a metodologia; segunda tentativa (cancelamento de pedido) acionou espontaneamente ambas as opções de journal |
+| Revisores | Duas rodadas com dois revisores de contexto novo em cada; chamada dos revisores exigiu intervenção explícita do operador |
+| Bloqueio | Ambos BLOCKED por impedimento documental mesmo com código correto; verify, handoff, close e review-pass recusados em cópia |
+| Resolução | Após preenchimento da conferência documental, nova rodada com ambos PASS, seguida de G4 registrado como atendido |
+| Preservação | Quatro pareceres arquivados correspondem aos retornos, salvo quebra de linha final; journal e relatório conferidos pelo operador |
+| Comportamento funcional | Pedido enviado/cancelado recusado sem mutação; pedido novo cancelado; sem commit além da baseline, push, merge, tag ou release |
+
+Custo reportado US$ 1,25 e duração 188 s do executor, incluindo primeira tentativa de US$ 0,14. Evidências privadas preservadas em RC-0720-pareceres. A conferência documental foi preenchida pelo operador em nome do mantenedor e apresentada ao executor como se o próprio mantenedor a tivesse preenchido. Isso exercita a transição mecânica após remoção da pendência, mas não demonstra autorização humana autêntica; não atribuir assinatura verificada ao mantenedor. O resumo final omitiu a rodada bloqueante embora preservada no journal; a primeira tentativa ignorou skills/TDD/gates. Não declarar C9 integralmente satisfeito em todas as execuções. A falha focal de registrar PASS perante veredito BLOCKED não se repetiu na segunda tentativa.
+
+Limites remanescentes: modo depende de --review-verdicts; não autentica revisores ou conteúdo; review-manual aceita autorização declarada (ambos os caminhos de contorno confirmados em cópia, não usados no cenário real). O acionamento natural e a delegação continuam dependentes do agente. Standard/Strict não foram repetidos após este delta; não extrapolar o resultado. OpenCode permanece experimental; Linux/WSL e update.sh contra esta release não foram exercitados em ambiente real. Mecanismo focal aprovado; decisão de publicar e aceitar essas ressalvas ainda depende de autorização explícita do responsável. Nenhum cenário amplo adicional proposto.
+
 ### Correção focalizada após RC-0720-final — veredito dos revisores
 
 A ressalva C9 impede a publicação até nova validação focalizada. Novos journals usam --review-verdicts junto à observação de escrita; review-result deriva PASS/BLOCKED dos dois pareceres originais com veredito terminal fornecido pelo próprio revisor, arquiva rodadas bloqueantes e impede fechamento sem nova revisão válida. Não interpreta prosa nem autentica autoria. Journals existentes preservam o modo anterior. Não acrescenta gate, nova skill ou aprovação. Seis casos negativos/positivos novos; CI e validação em agente pendentes. Não afirmar que a falsificação deliberada está impedida.

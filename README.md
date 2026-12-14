@@ -23,7 +23,7 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 
 ## Candidata v0.7.20 — somente ambiente descartável
 
-O checkout de desenvolvimento contém o snapshot de migração da v0.7.19, a interface tipada de journal e o relatório `report`, preservação opcional de pareceres integrais e um preflight experimental de autorização/entrega. Não instale em projetos de produção antes de validação. A autorização declarada não autentica o operador; o preflight não intercepta edições ou Git. Consulte `ROADMAP.md`, `VALIDATION.md` e `skills/sdd-workflow/references/preflight-experimental.md`. A versão da distribuição e os marcadores das skills são 0.7.20, mas não existe release v0.7.20 por este fato.
+O checkout de desenvolvimento contém o snapshot de migração da v0.7.19, a interface tipada de journal e o relatório `report`, observação de conteúdo e vereditos dos revisores (`--observe-writes --review-verdicts` em novos journals), preservação das rodadas PASS/BLOCKED e um preflight experimental de autorização/entrega. Journals anteriores preservam o modo legado. CI 3/3 confirmado; migração macOS, regressão local e revisão focalizada reportadas em VALIDATION.md. O mecanismo não autentica autoria ou garante acionamento das skills. Não instale em projetos de produção antes de validação. A autorização declarada não autentica o operador; o preflight não intercepta edições ou Git. Consulte `ROADMAP.md`, `VALIDATION.md` e `skills/sdd-workflow/references/preflight-experimental.md`. A versão da distribuição e os marcadores das skills são 0.7.20, mas não existe release v0.7.20 por este fato.
 
 ## Untangle Codebase
 

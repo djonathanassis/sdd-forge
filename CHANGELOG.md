@@ -2,11 +2,13 @@
 
 ## v0.7.20 — candidata em desenvolvimento (não publicada)
 
+- Revisão: `init --review-verdicts` junto a `--observe-writes`; `review-result` deriva PASS/BLOCKED dos dois pareceres originais com veredito terminal, preserva rodadas bloqueantes e impede G4 sem nova revisão válida. Seis regressões novas. CI 3/3 confirmado no commit 8dc52c2, 262/262 locais e 12/12 journals históricos reportados. Validação focalizada real positiva do mecanismo com ressalvas de acionamento, delegação, omissão de histórico no relato final e autenticidade; ver VALIDATION.md. Não autentica origem nem impede bypass deliberado. Publicação ainda não autorizada.
+
 - Estrutura: check-structure aceita --requirements sem --tasks, conferindo formato e IDs dos CA antes de G1 em artefatos novos; três casos de regressão. Política de aprovação agrupada reforçada no início do workflow, com artefatos prontos e ordem Strict preservada; tarefa única sem aprovação de decomposição separada. Nenhum gate adicional.
 
-- Journal: `init --observe-writes` no fluxo normal de novas execuções; `test-write`/`change` exigem caminhos relativos com diferença real de conteúdo desde o checkpoint (teste deve existir). Replay confere cadeia e relatório distingue observação de declaração legada. Não intercepta ferramentas nem prova semântica. Preserva schema 3 e journals anteriores. Seis novos testes focalizados; CI ainda a confirmar.
+- Journal: `init --observe-writes` no fluxo normal de novas execuções; `test-write`/`change` exigem caminhos relativos com diferença real de conteúdo desde o checkpoint (teste deve existir). Replay confere cadeia e relatório distingue observação de declaração legada. Não intercepta ferramentas nem prova semântica. Preserva schema 3 e journals anteriores. Seis novos testes focalizados; regressão e uso em sessão real reportados em RC-0720-final.
 
-- Integridade: `report.review.report_files_present` indica arquivos arquivados conferidos; `full_reports` fica null quando a integralidade não pode ser comprovada, false sem arquivos. Não declarar integralidade por hash. Reforço de conferência de delta real antes de test-write/change e dos retornos originais da revisão. Não é interceptação de escrita; proteção mecânica contra declarações sem mutação ainda pendente.
+- Integridade: `report.review.report_files_present` indica arquivos arquivados conferidos; `full_reports` fica null quando a integralidade não pode ser comprovada, false sem arquivos. Não declarar integralidade por hash. Reforço de conferência de delta real antes de test-write/change e dos retornos originais da revisão. Não é interceptação de escrita; proteção mecânica por caminho incorporada no fluxo observado descrito acima.
 
 - Fechamento da revisão independente: corrigir recusa de symlink com barra final/`/.`, recusar backup redirecionado, conferir conflitos também em dry-run, comparar todo o inventário revisado ao índice no preflight de entrega e restaurar a autorização de implementação quando necessária em G3. Comparação exata (inclusive `.DS_Store`) e bloqueio conservador de `sdd-design` desconhecido documentados; sem nova funcionalidade.
 
