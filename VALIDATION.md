@@ -1,4 +1,23 @@
-# Validação — SDD Forge v0.7.19 (candidata)
+# Validação — SDD Forge v0.7.19 (pre-release)
+
+## Atualização real v0.7.18 → v0.7.19 por update.sh — aprovada no escopo exercitado
+
+14/12/2026, após a publicação da pre-release. Atualizador original da tag v0.7.18 (d0f5766), release real v0.7.19 (commit a5809e1d4b433296adf3c08eb0070bfe61925f80), gh 2.106.1, Python 3.15.2, macOS, Claude Code, escopo de projeto, em cópias descartáveis do projeto do TEST-UPD-01; original inalterado. Aprovada pelo usuário.
+
+| Passo | Resultado |
+| --- | --- |
+| Consulta | --check --prerelease selecionou a v0.7.19; --latest sem --prerelease não encontrou release elegível (código 1); disco inalterado |
+| Simulação | --dry-run resolveu a5809e1 e listou 11 MIGRÁVEL; disco inalterado |
+| Atualização | Código 0; 11 skills idênticas à tag; 11 backups idênticos à v0.7.18; doctor do núcleo com 0 erros e 0 avisos |
+| Preservação e repetição | CLAUDE.md, skill externa e 11 backups anteriores intactos; segunda execução sem alterações |
+| Conflito | Código 2; atualização bloqueada e nenhum arquivo alterado, inclusive os 10 módulos migráveis |
+| Carregamento | Sessão nova carregou o sdd-doctor 0.7.19 da cópia local, sem alterar o projeto; 0 erros e 4 avisos de configuração ou integração |
+
+**Diferença entre os instaladores com conflito:** o update.sh bloqueia o conjunto inteiro antes de instalar; o install.sh instala os módulos sem conflito e mantém o sdd-workflow na versão antiga (estado misto, não validado).
+
+Métricas: só o carregamento usou modelo (claude-sonnet-5-5): 21 s, 4 turnos, US$ 0,17 a preço de tabela; tokens de entrada 6, saída 2.124, cache lido 83.695, cache criado 34.019. Decisões humanas: aprovação do cenário e do resultado. Hash do conjunto instalado (63 arquivos, iguais à tag): e602c04a759339afe7dbb2752542343b88a8adaf571780a843a2012c331b4609. Evidências em ~/.local/state/sdd-forge/evidence/UPDATE-0719.wt4iAm/.
+
+Limitações: escopo global, OpenCode, Linux, WSL e Python 3.10 não exercitados; apenas origem v0.7.18; só o sdd-doctor carregado; sem falha de rede ou interrupção durante a instalação; o atualizador não tem rollback transacional.
 
 ## TEST-0719-06 — OpenCode: não validado
 
@@ -154,7 +173,7 @@ Segunda revisão independente, alvo d0322320 (diff sobre 65d09c9), Standards e S
 | OpenCode (setup, retomada) | Não validado (TEST-0719-06); **dispensado pelo usuário** como requisito da v0.7.19; integração experimental |
 | Paralelismo, PR, renderização Mermaid, tokens, seleção Context7 | Podem seguir como limitações declaradas |
 
-Situação: os itens obrigatórios da matriz estão cobertos, com as ressalvas registradas, ou dispensados. A publicação continua dependendo de autorização explícita; update.sh só pode ser validado depois dela.
+Situação: os itens obrigatórios da matriz estão cobertos, com as ressalvas registradas, ou dispensados. A v0.7.19 foi publicada como pre-release em 14/12/2026 e a atualização por update.sh foi validada depois, no escopo descrito acima.
 
 ---
 

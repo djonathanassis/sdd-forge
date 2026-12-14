@@ -6,7 +6,7 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Compatibilidade:** v0.7.19 é distribuída como pre-release; preserva 11 skills, três perfis, G0–G4 e identificadores. A integração Untangle Codebase é preferencial quando compatível, com fallback nativo. A validação em agentes cobre Claude Code, com ressalvas; no OpenCode o acionamento automático e os gates falharam no cenário exercitado. A migração da v0.7.18 foi testada por install.sh em projeto Claude Code; update.sh ainda não foi validado contra a release publicada da v0.7.19.
+**Compatibilidade:** v0.7.19 é distribuída como pre-release; preserva 11 skills, três perfis, G0–G4 e identificadores. A integração Untangle Codebase é preferencial quando compatível, com fallback nativo. A validação em agentes cobre Claude Code, com ressalvas; no OpenCode o acionamento automático e os gates falharam no cenário exercitado. A migração da v0.7.18 foi testada por install.sh em projeto Claude Code; A atualização por update.sh da v0.7.18 para a v0.7.19 foi validada em projeto Claude Code no macOS; outros escopos e plataformas não.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -48,7 +48,7 @@ gh auth status
 
 Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
 
-A atualização com `update.sh` para a v0.7.19 ainda não foi validada contra a release publicada. No `install.sh`, um conflito deixa o `sdd-workflow` na versão antiga: resolva os conflitos e execute novamente antes de usar.
+A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; escopo global, OpenCode, Linux e WSL não foram exercitados. Com conflito, o `update.sh` bloqueia tudo sem alterar arquivos; o `install.sh` instala os módulos sem conflito e deixa o `sdd-workflow` na versão antiga: resolva os conflitos e execute novamente antes de usar.
 
 Histórico da v0.7.18:
 

@@ -10,7 +10,8 @@
 - Skills: sem estado transitório do Git em tarefas; conferência exata dos caminhos autorizados antes do commit.
 - Limitações: depois de red-reject é preciso novo test-write; distinção de referências é textual; Red que falha ao executar só se resolve repetindo a mesma referência; a metodologia não persiste pareceres; sem validação integrada de release (MEL-101, futura).
 - OpenCode: disponível como integração **experimental**, sem validação do workflow completo. Instalação e setup aprovados; no TEST-0719-06 o pedido natural não acionou o workflow e, citando-o, gates e TDD não foram cumpridos; journal inconclusivo, retomada e entrega não validadas. Dispensado como requisito de publicação da v0.7.19.
-- Validação real em Claude Code (TEST-0719-02 a 05), com ressalvas: update.sh não validado; execução do Untangle não validada (MEL-041); em instalação com conflito o sdd-workflow permanece na versão antiga: resolva e execute o instalador novamente antes de usar.
+- Validação real em Claude Code (TEST-0719-02 a 05), com ressalvas: execução do Untangle não validada (MEL-041); em instalação por install.sh com conflito o sdd-workflow permanece na versão antiga: resolva e execute o instalador novamente antes de usar.
+- Após a publicação: atualização real v0.7.18 → v0.7.19 por update.sh aprovada em projeto Claude Code no macOS; com conflito, o update.sh bloqueia o conjunto sem alterar arquivos. Escopo global, OpenCode, Linux e WSL não exercitados.
 
 ### Etapas do desenvolvimento
 

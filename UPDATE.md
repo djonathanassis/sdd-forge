@@ -20,7 +20,7 @@ Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou
 
 ## Validação e pendências
 
-v0.7.19: `update.sh` **não validado** contra uma release publicada. Uma simulação offline, com `gh` substituído e o conteúdo da candidata, migrou os 11 módulos a partir da v0.7.18 e bloqueou o conjunto inteiro diante de um conflito; não substitui o teste real. A migração por `install.sh` em projeto Claude Code foi exercitada no TEST-0719-05; nela, um conflito deixa o `sdd-workflow` na versão antiga. OpenCode e escopo global permanecem sem validação.
+v0.7.19: atualização real v0.7.18 → v0.7.19 **aprovada** em projeto Claude Code no macOS, com o `update.sh` da tag v0.7.18 e a release publicada: 11 skills e 11 backups íntegros, preservação, repetição sem alterações e, diante de um conflito, nenhum arquivo alterado. Detalhes em VALIDATION.md. A migração por `install.sh` em projeto Claude Code foi exercitada no TEST-0719-05; nela, um conflito deixa o `sdd-workflow` na versão antiga. OpenCode, escopo global, Linux e WSL permanecem sem validação.
 
 Histórico da v0.7.18:
 
