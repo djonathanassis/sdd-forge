@@ -37,8 +37,9 @@ Crie artefatos somente quando necessários; reutilize equivalentes existentes. N
 
 <!-- Inclua a diretiva abaixo somente se o caminho e o suporte da versão instalada estiverem confirmados; caso contrário remova-a. -->
 EGM artifact directory: docs
+- Documentação técnica: prefira o Context7 autenticado configurado pelo usuário quando exposto e identificável; não repita instância com cota esgotada na sessão; use fontes oficiais ou código instalado como fallback. Não altere MCPs nem exponha credenciais.
 - Verificação: `README.md` e configuração de CI existente, quando aplicável.
 
 ### Execução
 
-Use `sdd-workflow` como orquestrador; <use perfil fixo confirmado ou selecione por risco conforme política acima> e respeite G1–G4 aplicáveis. No Strict, não implemente sem aprovação explícita da revisão atual do plano (G3). Use `sdd-implement` para executar tarefa autorizada; só conclua após G4 e a condição de entrega. Não use Spec Kit. Preserve instruções, trabalho e decisões existentes.
+Use `sdd-workflow` como orquestrador; <use perfil fixo confirmado ou selecione por risco conforme política acima> e respeite G0–G4 aplicáveis: G0 classifica risco e contexto; G1 confirma requisitos e critérios; G2 revisão de design quando exigida (Strict obrigatório); G3 plano proporcional (Light curto, Strict aprovação explícita); G4 evidências, revisão final e condição de entrega. No Strict, não implemente sem aprovação explícita da revisão atual do plano (G3). Use `sdd-implement` para executar tarefa autorizada; só conclua após G4 e a condição de entrega. Não use Spec Kit. Preserve instruções, trabalho e decisões existentes.

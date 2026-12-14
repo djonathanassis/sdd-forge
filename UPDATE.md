@@ -1,14 +1,13 @@
-# Atualizador de versões — v0.7.18 (candidata, MEL-023/024)
+# Atualizador de versões — v0.7.19 (candidata, MEL-023/024)
 
-A pre-release v0.7.18 está publicada e a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado no repositório privado `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A v0.7.19 ainda não está publicada; a última pre-release é a v0.7.18, cuja atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --check --prerelease
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.17 --dry-run
-# Após a release candidata existir, use a cópia isolada:
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18 --dry-run
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.18
+# Após a publicação da pre-release v0.7.19, use uma cópia isolada:
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.19 --dry-run
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.19
 ```
 
 Use `--agent opencode --global` para OpenCode global. Agente e escopo são explícitos. `--latest` seleciona a maior versão numérica estável; `--prerelease` inclui pré-releases; uma tag explícita também autoriza selecionar a pré-release correspondente. Releases em rascunho são excluídas. `--check` apenas consulta e compara marcadores instalados; `--dry-run` baixa e valida a distribuição e verifica o conteúdo local, sem executar o instalador.
@@ -20,6 +19,10 @@ O preflight compara o conteúdo completo de cada skill com a distribuição e sn
 Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou diagnóstico pendente. Reinicie o agente após atualizar e confirme a versão realmente carregada, não só o conteúdo no disco.
 
 ## Validação e pendências
+
+v0.7.19: `update.sh` **não validado** contra uma release publicada. Uma simulação offline, com `gh` substituído e o conteúdo da candidata, migrou os 11 módulos a partir da v0.7.18 e bloqueou o conjunto inteiro diante de um conflito; não substitui o teste real. A migração por `install.sh` em projeto Claude Code foi exercitada no TEST-0719-05; nela, um conflito deixa o `sdd-workflow` na versão antiga. OpenCode e escopo global permanecem sem validação.
+
+Histórico da v0.7.18:
 
 UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. UPD-04: revalidação da candidata sincronizada aprovada (86/86, 100,396 s, commit 57b69c4). TEST-UPD-01: migração real v0.7.17 → v0.7.18 aprovada por projeto Claude Code, 11 skills e 11 backups íntegros, dry-run reproduzido duas vezes sem alterações, Doctor core-only sem erros/avisos, preservação da skill externa e configuração, repetição idempotente e Doctor carregado na sessão. OpenCode, escopo global e carregamento efetivo das demais skills permanecem pendentes. Para outros ambientes, valide primeiro em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
 

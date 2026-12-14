@@ -3,11 +3,11 @@ name: sdd-doctor
 description: Diagnostica instalação, configuração, dependências e capacidade de execução do Modular SDD, sem alterar arquivos. Use após instalação, setup, atualização ou falha de integração.
 ---
 
-<!-- Modular SDD release: 0.7.18 -->
+<!-- Modular SDD release: 0.7.19 -->
 
 # Doctor do Modular SDD
 
-Diagnóstico somente leitura, não setup nem implementação. Identifique agente, escopo e raiz reais. Localize `scripts/doctor.sh` relativo à skill instalada; execute com `--agent opencode|claude-code` e `--project PATH` ou `--global`. Não execute instaladores, não altere arquivos, permissões, remotes, versões ou plugins. Use `--core-only` quando o usuário pediu diagnóstico apenas do núcleo; dependências externas continuam informativas. Use `--no-egm` ou `--no-matt` apenas quando o usuário escolheu dispensar a integração no diagnóstico; não ocultam colisões nem dispensam gates. Leia `references/compatibility.md` para interpretar as limitações. Se o script não puder rodar, explique o motivo e registre o que não foi verificado.
+Diagnóstico somente leitura, não setup nem implementação. Identifique agente, escopo e raiz reais. Localize `scripts/doctor.sh` relativo à skill instalada; execute com `--agent opencode|claude-code` e `--project PATH` ou `--global`. Não execute instaladores, não altere arquivos, permissões, remotes, versões ou plugins. Use `--core-only` quando o usuário pediu diagnóstico apenas do núcleo; dependências externas continuam informativas. Use `--no-egm`, `--no-matt` ou `--no-untangle` apenas quando o usuário escolheu dispensar a integração no diagnóstico; não ocultam colisões nem dispensam gates. Leia `references/compatibility.md` para interpretar as limitações. Se o script não puder rodar, explique o motivo e registre o que não foi verificado.
 
 O script verifica arquivos e versão do pacote, metadados, roots candidatos por agente e (com Python 3 disponível) manifestos/configuração Claude; não comprova invocação. Compare namespace e origem na sessão; plugin e cópia local podem coexistir sem colisão efetiva. Versões das dependências externas são separadas da versão do núcleo. Se a configuração não estiver legível ou tiver formato desconhecido, informe UNKNOWN, nunca deduza ausência. Na sessão, confira a lista de skills realmente disponível e as restrições de invocação, origem/precedência quando expostas, instruções canônicas do projeto e conflitos entre caminhos, tracker e glossário. Não invoque skills que alterem estado só para testar disponibilidade; não contorne restrições de invocação manual. Compare o núcleo instalado com a distribuição quando disponível; não trate diferenças locais como corrupção automaticamente. Não solicite nem exponha segredos.
 
@@ -18,6 +18,12 @@ Apresente primeiro bloqueios e depois avisos, indicando o que não pôde verific
 ## Evidência de capacidades externas
 
 Use os estados CONFIRMADO, NÃO SUPORTADO e NÃO VERIFICADO para cada capacidade necessária, separados de presença/ativação/execução. Leia a documentação da revisão instalada, não apenas o cabeçalho da skill: SKILL.md, referências pertinentes, README e documentação do plugin (para EGM, inclusive `docs/claude.md` quando presente). Registre versão, origem/caminho, trecho ou parâmetro consultado e efeito para a etapa. NÃO SUPORTADO exige evidência explícita de incompatibilidade ou ausência comprovada na interface documentada aplicável; busca inconclusiva, arquivo inacessível ou documentação incompleta é NÃO VERIFICADO. Confirme parâmetros como `EGM artifact directory`, `Step` e `GoldfishContext` antes de recomendá-los. Documentação de outra versão não prova suporte instalado; se consultar fonte oficial externa, identifique a revisão. Não invoque skill manual-only, não altere plugins e não execute fluxo apenas para diagnosticar. O script estático não certifica essas capacidades; a verificação contextual é responsabilidade desta skill.
+
+Para análise estrutural Brownfield, verifique contextual e somente leitura a origem, versão, restrições e modo de diagnóstico sem escrita da untangle-codebase. Presença não comprova acionamento automático. Se ausente/incompatível/não verificada, encaminhe ao fallback mínimo do workflow; ausência da skill externa não é erro do núcleo.
+
+## Documentação técnica (quando pertinente)
+
+Inventarie os MCPs Context7 realmente expostos na sessão pelo nome/namespace e origem (local, projeto, usuário, conector da conta, quando observável). Diferencie duplicidade potencial, conexão, autenticação confirmada por metadado seguro e consulta bem-sucedida; presença ou Connected não comprova cota nem chave válida. Não leia/imprima tokens, headers, arquivos de credenciais ou variáveis secretas; não faça consulta paga só para diagnosticar. Se o usuário confirmou a configuração autenticada, registre como declarada até evidência de funcionamento. Identifique a instância preferida e falhas já observadas na sessão, ou UNKNOWN quando a interface não expõe a origem. Duplicidade ou cota esgotada é WARN/INFO de integração opcional, não erro do núcleo. Encaminhe ao fallback do workflow; não instale, desconecte ou altere MCPs automaticamente.
 
 ## Ambiente Docker
 

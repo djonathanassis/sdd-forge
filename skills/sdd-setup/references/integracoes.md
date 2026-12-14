@@ -1,0 +1,43 @@
+# Configuração de integrações selecionadas
+
+Ponytail é uma integração opcional de simplificação. Quando já presente na sessão (inclusive via hook), preserve e aproveite suas instruções compatíveis com o workflow. Não presuma instalação ou execução, não altere hooks/configuração sem autorização e não torne sua ausência pendência de setup. A política SDD permanece canônica.
+
+## 3. Configurar Matt Pocock, sem duplicar
+
+Inspecione a origem, revisão e disponibilidade das skills consumidoras e a configuração existente. Não confunda instalação com configuração. Se já compatível, reutilize sem escrita. Se Matt não estiver disponível ou foi dispensado/adiado, registre a decisão e prossiga; não instale durante setup.
+
+Escolha a rota:
+- Oficial: se `setup-matt-pocock-skills` estiver efetivamente invocável pelo agente e for compatível, delegue de fato, forneça as decisões já aprovadas e respeite as confirmações da skill.
+- Nativa: quando a oficial for manual-only (`disable-model-invocation: true`) ou não puder ser invocada, mas as skills consumidoras estiverem disponíveis e seu contrato de configuração for conhecido, execute o adaptador próprio em `references/matt-nativo.md`. Esta é a rota padrão nesse caso. Não leia a skill manual-only como instruções a executar, não altere seu metadado e não simule sua invocação. A configuração nativa é um procedimento SDD independente, baseado no contrato das consumidoras.
+- Manual: somente se o usuário preferir a configuração oficial manual ou se o adaptador não puder atender a versão/layout real. Explique o motivo e forneça o comando real e as respostas já decididas; retome sem repetir trabalho.
+
+Para todas as rotas, use tracker Other/personalizado para o caminho canônico SDD (padrão `docs/features/`), domínio conforme evidência e triagem somente quando a skill estiver disponível. Preserve trackers externos existentes e decisões confirmadas; não duplique trabalho em `.scratch/`. Não renomeie CONTEXT.md/CONTEXT-MAP.md nem crie glossário ou ADR vazio. Não crie labels remotos sem consentimento. Preserve o arquivo canônico, inclusive CLAUDE.md como ponteiro `@AGENTS.md`; mantenha um único bloco `## Agent skills`. Agrupe a aprovação dos diffs nativos com a configuração SDD sempre que possível.
+
+Após qualquer rota, releia `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/agents/triage-labels.md` somente se triage configurada, ou equivalentes existentes; confira instruções, caminhos e conflitos. Proponha correções pontuais e confirme antes de editar. Se houver conflito não resolvido, registre integração pendente; não use tracker incompatível nem chame a configuração de completa.
+
+### Verificação do contrato com as skills consumidoras
+
+Ao selecionar Other/personalizado na configuração Matt, confirme o texto abaixo no `docs/agents/issue-tracker.md` (adapte os caminhos reais, sem duplicar documentos):
+
+- Localizar feature por ID do roadmap ou caminho informado; ler a spec canônica `docs/features/<feature>/spec.md`, o PRD se existir, e a tarefa canônica indicada.
+- Ler índice `tasks.md`; no Strict, status e critérios ficam exclusivamente no `tasks/<tarefa>/task.md`, e o plano em `plan.md` ao lado; no Standard, tarefa não individualizada fica no índice.
+- Publicar/atualizar tarefas SDD apenas pelas skills responsáveis e com aprovação exigida. Não criar cópias em `.scratch/`. Para trabalho auxiliar separado, preserve a política existente.
+- Não interpretar status de triagem como autorização. Informar explicitamente origem da spec e baseline Git ao `code-review`; confirmar seams aprovados antes do `tdd`.
+
+Confirme se as duas sub-revisões do `code-review` podem rodar na sessão com contexto fresco; se não, registre limitação e procedimento manual autorizado, nunca simule execução. Não modifique a configuração Matt diretamente sem autorização.
+
+### Handoff de preparação incompleta
+
+Se a configuração Matt exigir intervenção manual mesmo após avaliar o adaptador nativo, informe explicitamente o motivo, quais etapas podem seguir e quais dependem dela. Entregue o comando real e a retomada; não recomende o workflow como se toda a preparação estivesse completa. Ao retomar, confira as saídas reais e as integrações escolhidas. Uma pendência opcional ou futura não bloqueia descoberta/spec. Antes da etapa dependente, confirme a configuração exigida pela skill instalada ou uma entrada explícita equivalente oficialmente aceita; caso contrário, retome a preparação ou solicite alternativa autorizada. Não repita configuração válida. O checklist de sessão e os artefatos existentes bastam; não crie arquivo de estado.
+
+## 4. EGM e dependências
+
+Verifique a versão e escopo do plugin/adaptador e as skills egm-bootstrap, egm-brainstorm, egm-review, egm-resolve e egm-drift-report; inventarie também egm-draft, egm-lite e egm-review-loop se a versão os oferecer. Verifique se estão efetivamente disponíveis e se há evidência de compatibilidade do ambiente/isolamento e dos artefatos. Verifique restrições de invocação. A existência de arquivos não prova execução. Não baixe adaptadores, não altere versões e não execute revisão para testar setup. Se plugin nativo estiver ausente e o usuário desejar integração, oriente a instalação/ativação oficial no escopo aprovado e retome a conferência; não mude permissões ou marketplace silenciosamente. G2 futuro é pendente, não erro de setup; só bloqueia avanço quando a revisão for exigível. Sem EGM compatível, ofereça descoberta/bootstrap manual autorizado e, no Strict, revisão humana explicitamente registrada para G2; nunca simule revisão independente. Se a integração estiver pendente, informe. Verifique disponibilidade de tdd, code-review e demais skills apenas quando necessárias; não declare testes ou revisões concluídos. Use `sdd-doctor` se disponível para o inventário inicial ou validação final, sem repetir diagnóstico atual suficiente. Não torne a ausência do doctor bloqueio do setup e não invente sua execução.
+
+Antes de decidir sobre capacidades externas, use o procedimento de evidência do sdd-doctor; consulte também a documentação distribuída com a versão instalada (para EGM, inclusive `docs/claude.md` no plugin, quando existente). Proponha `EGM artifact directory: docs` (ou diretório do brief existente) como configuração durável quando o suporte estiver confirmado. Se a evidência faltar, registre NÃO VERIFICADO, não “não suportado”; informe caminho consultado, versão e impacto. Não suponha que procurar apenas no SKILL.md esgota a documentação. Para revisão, workflow usa diretório temporário exclusivo fora da árvore de trabalho e o GoldfishContext real; consolida um único review.md por feature, preservando evidências. O diretório docs do brief não é destino padrão dos relatórios de revisão. Confirme a configuração e as restrições na sessão; não trate cache ou arquivo como execução comprovada. Para Matt, reutilize as respostas e o contrato da seção 3, sem duplicá-los. Não mude skills externas.
+
+Para Brownfield, informe untangle-codebase como integração preferencial de análise estrutural. Detecte por diagnóstico contextual; o instalador padrão já oferece Untangle, mas o setup não instala automaticamente; se indisponível, a capacidade será atendida pelo procedimento nativo do workflow. Não execute refatoração no setup.
+
+## Context7 (opcional)
+
+Reutilize a preferência do usuário e a instância identificável na sessão; o template registra apenas a política durável. Não crie `.mcp.json`, não altere configuração global/local, não instale/desative conectores e não peça API Key durante setup. Se houver conflito ou cota esgotada, informe a origem observada e a alternativa do workflow; não bloqueie preparação. O doctor distingue presença de consulta comprovada. Não grave estado transitório da cota ou nomes de instâncias não confirmados no arquivo canônico.

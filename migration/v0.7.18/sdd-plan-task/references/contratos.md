@@ -1,0 +1,10 @@
+# Contratos da tarefa
+
+Leia o LLD, a spec, as convenções locais e os artefatos donos existentes. Use templates/contract.md para os tipos pertinentes. O plano registra o delta aprovado; após implementação, o artefato dono é a fonte da forma realizada e o plano é histórico. Não replique convenções globais ou regras canônicas; use links. Não edite manualmente artefatos gerados nem implemente mudanças enquanto planeja.
+
+- Para cada item identifique tipo, nome e operação (novo, alterado, removido). Para alteração, registre antes/depois apenas do delta; para remoção, motivo, consumidores, compatibilidade e estratégia de retirada. Campos não aplicáveis podem ser indicados como tal.
+- API: método e caminho, autenticação/autorização, parâmetros e limites, corpo e headers, sucesso e erros com status/códigos, compatibilidade. Para BFF, adicione chamada subjacente e transformações. Para outras interfaces, aplique contrato equivalente.
+- Eventos WebSocket ou mensageria: nome, direção/tópico, produtor/consumidor, autorização, payload e tipos, confirmação, erros, entrega e idempotência quando relevantes; referencie as regras canônicas da spec/LLD.
+- Tabelas: nome/banco, colunas/tipos/nulabilidade/default, chaves primárias/únicas/estrangeiras e exclusão, índices e restrições. Registre constraints não expressáveis pelo gerador e como conferir na migration. Para mudanças de dados, planeje expansão/migração/contração, backfill, compatibilidade e rollback conforme risco.
+- Na seção Verificação do contrato, relacione cada resposta de sucesso e erro, evento, restrição ou outro comportamento verificável ao ID de critério; inclua método estrutural/manual quando pertinente. Proponha correção de cobertura na tarefa, sem alterar silenciosamente critérios. Para itens sem contrato, escreva O contrato não muda.
+- Em G4 compare contratos implementados e artefatos donos com o plano aprovado, execute as verificações e registre divergências/evidências; diferenças materiais reabrem os gates e não podem ser ocultadas.

@@ -1,8 +1,41 @@
 # Changelog — SDD Forge
 
+## v0.7.19 — Workflow automático e journal de execução (candidata, não publicada)
+
+- Workflow automático, referências seletivas, templates proporcionais, review.md único, análise Brownfield com Untangle, setup Matt integrado, verificador estrutural e journal schema 3 (MEL-029 a 084); estado de validação de cada item no BACKLOG.md.
+- MEL-097 a 099: record-delivery, check --historical e journals persistentes; exercitados no TEST-0719-02 com as ressalvas do backlog.
+- MEL-100: ciclos Red–Green sucessivos por CA, sem mudar o schema. Novo Red exige Green ainda válido (sem change que cite o CA nem change sem ids material ou de ambiente) seguido de test-write, com referências distintas; red-reject descarta uma tentativa por vez; change material ou de ambiente sem ids é recusado com ciclo reaberto; change que cite CA com Red tipado sem comprovação, ou sem ids, é recusado. Journals com mais de um ciclo, ou com red-reject de Red nascido verde, exigem este verificador.
+- Revisão independente da MEL-100: a primeira rodada não aprovou (Red retroativo após change, descarte de Red legítimo e change sem ids encerrável); correções aplicadas; a segunda rodada aprovou com ressalvas, sem bloqueadores.
+- check-structure.py exige a seção de evidências em cada tarefa: documentos sem ela passam a sair com código 2.
+- Skills: sem estado transitório do Git em tarefas; conferência exata dos caminhos autorizados antes do commit.
+- Limitações: depois de red-reject é preciso novo test-write; distinção de referências é textual; Red que falha ao executar só se resolve repetindo a mesma referência; a metodologia não persiste pareceres; sem validação integrada de release (MEL-101, futura).
+- OpenCode: disponível como integração **experimental**, sem validação do workflow completo. Instalação e setup aprovados; no TEST-0719-06 o pedido natural não acionou o workflow e, citando-o, gates e TDD não foram cumpridos; journal inconclusivo, retomada e entrega não validadas. Dispensado como requisito de publicação da v0.7.19.
+- Validação real em Claude Code (TEST-0719-02 a 05), com ressalvas: update.sh não validado; execução do Untangle não validada (MEL-041); em instalação com conflito o sdd-workflow permanece na versão antiga: resolva e execute o instalador novamente antes de usar.
+
+### Etapas do desenvolvimento
+
+Registro das etapas na ordem em que foram escritas. O estado de validação de cada item está no BACKLOG.md e no VALIDATION.md.
+
+- Workflow: referências sob demanda para revisão, artefatos e análise estrutural; continuidade por evidências.
+- Brownfield: análise obrigatória com Untangle Codebase preferencial quando compatível, fallback mínimo sem escrita.
+- Revisão: política de automação suportada, registro único, temporários e verificação focalizada sem reduzir os gates.
+- Migração: snapshot íntegro da v0.7.18.
+- Segunda etapa: instruções de design/contratos, scaffolds/revisão de código e integrações do setup carregadas por necessidade. Contratos de regressão apontam para os novos donos; setup não recomenda mais pasta permanente de relatórios EGM.
+- Terceira etapa: templates PRD/spec/plan/task mais compactos, revisão consolidada, Mermaid proporcional e verificação mecânica somente leitura do formato canônico. Não cria gates nem substitui evidência semântica.
+- Validação preparatória: corrigida a delimitação de critérios Standard no template, detecção de tarefa duplicada em duas fontes e IDs locais de outra tarefa. A regressão de arquitetura permite somente os três templates visuais explicitamente alterados.
+- TEST-0719-01A: suíte anterior 102/102 aprovada no commit d9d0f57; entrega funcional relatada, mas plano curto, delegação e revisão omitidos. Ponytail estava ativo por hook; influência causal não comprovada. MEL-040: compatibilidade opcional explícita, plano Light no chat permitido, delegação efetiva antes de bootstrap/código e conclusão condicionada a G4. Sem instalação automática ou novas skills/gates.
+- MEL-041: instalador padrão inclui Untangle Codebase com SHA fixado, sem executar upstream; `--no-untangle` e `--core-only` preservam opt-out e modo offline. Doctor inventaria a skill e origem registrada; cópias divergentes preservadas, falhas parciais, fallback nativo intacto. Atualizador continua core-only.
+- MEL-042: `sdd-setup` prepara a configuração Matt pelo adaptador nativo quando upstream é manual-only e as consumidoras estão disponíveis com contrato conhecido. Aprovação agrupada dos diffs, tracker canônico, domínio/triagem proporcionais, preservação de instruções e reexecução sem escrita quando equivalente. Oficial manual permanece exceção; não há alteração de upstream, nova skill ou autorização Git implícita.
+- MEL-043–049: sequência TDD antes de comportamento, revisão do delta material, bootstrap limpo final, handoff G4 com verificador de evidências declaradas, inventário de scaffold e referências sob demanda. Instalação distingue avisos de preparação/origem namespaced de falhas reais, mantendo diagnóstico normal. Sem novos gates/skills/artefatos permanentes.
+- MEL-056–063: fingerprint conservador do worktree Git no início/fim da revisão e verificação, regressão e preparação separadas, timestamps/rejeições privadas, contexto de revisão focalizado, conferência semântica do relato e setup agrupado com escrita segura. Não prova invocação/independência, arquivos ignorados ou cópia isolada.
+- MEL-050–055: journal temporário incremental com captura de comandos e logs privados, handoff e decisão explícita G4 pelo workflow, revisão focalizada conforme skill e referências antes das etapas. Modo stdin legado apenas diagnóstico. Não intercepta ferramentas nem certifica autenticidade.
+- MEL-064–073: journal schema 3 com comandos tipados, test-write, evidência compartilhada, validação incremental, tentativa falha preservada e repetição por finalidade; decisões pendentes registradas e encerramento manual distinto. Preflight proporcional, scaffold sem scripts incompatíveis, reinvocação real e contexto sem ancoragem. Sem novas skills/gates/dependências.
+- TEST-0719-01F: Light aprovado com ressalvas pelo relatório de auditoria; 151 testes offline reportados OK, journal consistente, G4 automático e fingerprint do commit local igual ao alvo final. MEL-074–084: setup Bash/Zsh e diff integral, diagnóstico e preferência contextual Context7 com fallback, review-pass tipado (schema 3 mantido), ajuda CLI, EditorConfig e modo de revisão conforme contrato instalado.
+- MEL-097–099 (TEST-0719-02): registro pós-close restrito a metadados canônicos com snapshot prévio, fingerprint completo e check atual; check histórico explícito para journals encerrados; armazenamento privado persistente. Schema 3 legível, sem reconstruir evidências anteriores ou alterar gates.
+
 ## v0.7.18 — Atualizador de versões e migração segura (candidata)
 
-- MEL-023: update.sh e scripts/update.py consultam releases privadas via GitHub CLI; seleção de versão, dry-run, bloqueio de conflitos e downgrade, validação do pacote, instalação core-only e diagnóstico.
+- MEL-023: update.sh e scripts/update.py consultam as releases via GitHub CLI autenticado; seleção de versão, dry-run, bloqueio de conflitos e downgrade, validação do pacote, instalação core-only e diagnóstico.
 - MEL-024: descoberta automática e numérica de snapshots anteriores, preservação de alterações locais e symlinks; snapshot integral v0.7.17 (50 arquivos das 11 skills); fluxo legado v0.6 preservado.
 - TEST-05 registrado; MEL-025–028 permanecem propostas. Nenhuma mudança funcional nas skills, perfis, gates ou dependências externas; apenas metadados e marcadores de release.
 - UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (114,969 s e 117,137 s); 59 regressões e 27 casos de atualização/migração. UPD-04: candidata sincronizada validada no commit 57b69c4 (86/86 em 100,396 s; sync-version --check OK). TEST-UPD-01 real pendente.
