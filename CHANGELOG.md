@@ -1,10 +1,12 @@
 # Changelog — SDD Forge
 
-## v0.7.20 — candidata em desenvolvimento (não publicada)
+## v0.7.20 — distribuição estável para Claude Code supervisionado
+
+- Encerramento do ciclo: CI 265 testes por ambiente, macOS/Python 3.13 e Ubuntu/Python 3.10 e 3.13, confirmado no commit ce78e84 (run 49384096603). C9 permanece reprovado na última prova real por declaração inexata sobre o plano Light. Uso supervisionado: conferir CA/plano antes de escrita e evidências finais. OpenCode e preflight experimental; não é garantia de autonomia ou autenticação. Nenhum novo delta funcional após 839be01. Consulte Releases para confirmar a publicação.
 
 - Entrada e delegação: descrição do workflow e bloco de setup tornam explícita a invocação antes de mudanças, inclusive pequenas; revisão obrigatória no escopo autorizado quando a interface e política permitem; rota explícita /sdd-workflow e conferência de review.rounds no resumo. Nenhuma alteração de permissões ou hooks, sem garantia de roteamento automático. CI 3/3 aprovado em 839be01; prova focalizada confirmou acionamento e delegação em projeto preparado, mas reprovou C9 por declaração inexata sobre apresentação de plano Light. Ver VALIDATION.md; não implica autonomia integral.
 
-- Revisão: `init --review-verdicts` junto a `--observe-writes`; `review-result` deriva PASS/BLOCKED dos dois pareceres originais com veredito terminal, preserva rodadas bloqueantes e impede G4 sem nova revisão válida. Seis regressões novas. CI 3/3 confirmado no commit 8dc52c2, 262/262 locais e 12/12 journals históricos reportados. Validação focalizada real positiva do mecanismo com ressalvas de acionamento, delegação, omissão de histórico no relato final e autenticidade; ver VALIDATION.md. Não autentica origem nem impede bypass deliberado. Publicação ainda não autorizada.
+- Revisão: `init --review-verdicts` junto a `--observe-writes`; `review-result` deriva PASS/BLOCKED dos dois pareceres originais com veredito terminal, preserva rodadas bloqueantes e impede G4 sem nova revisão válida. Seis regressões novas. CI 3/3 confirmado no commit 8dc52c2, 262/262 locais e 12/12 journals históricos reportados. Validação focalizada real positiva do mecanismo com ressalvas de acionamento, delegação, omissão de histórico no relato final e autenticidade; ver VALIDATION.md. Não autentica origem nem impede bypass deliberado. Decisão de publicação registrada em VALIDATION.md.
 
 - Estrutura: check-structure aceita --requirements sem --tasks, conferindo formato e IDs dos CA antes de G1 em artefatos novos; três casos de regressão. Política de aprovação agrupada reforçada no início do workflow, com artefatos prontos e ordem Strict preservada; tarefa única sem aprovação de decomposição separada. Nenhum gate adicional.
 
