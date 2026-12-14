@@ -98,6 +98,27 @@ class Proportionality0720(unittest.TestCase):
                        'não demonstram coerência semântica', 'não mude spec aprovada'):
             self.assertIn(phrase, spec)
 
+class ApprovalRouting0720(unittest.TestCase):
+    """Policy regression, not proof of model compliance."""
+    def test_single_gate_contract_and_partial_approval(self):
+        core = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        self.assertNotIn('- G0:', core)
+        self.assertEqual(core.count('| G0 |'), 1)
+        self.assertIn('uma resposta pode aprovar várias decisões identificadas', core)
+        self.assertIn('aprovação parcial não libera decisão omitida', core)
+        self.assertIn('G2 obrigatório e vigente antes da decomposição Strict', core)
+        self.assertIn('plano na revisão atual explicitamente aprovado antes de codificar', core)
+        self.assertIn('Não transforme permissão de implementação em permissão Git', core)
+
+    def test_resume_and_report_do_not_approve(self):
+        core = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        self.assertIn('CONSISTENTE_SEM_CLOSE', core)
+        self.assertIn('ATENDIDO_HISTORICO', core)
+        self.assertIn('não substitui decisão, revisão ou check atual', core)
+        self.assertIn('não reconstrua Red, aprovação ou revisão retroativamente', core)
+        self.assertIn('não a implemente antes de G3', core)
+
+
 class Followup0719(unittest.TestCase):
     def test_context7_selection_policy(self):
         workflow = (SKILLS / 'sdd-workflow/SKILL.md').read_text()

@@ -9,11 +9,11 @@ Baseline: main `255ad843052d94294407715ee3fc87150dcd3075`; pre-release v0.7.19 e
 | R20-01 | Diagnóstico de responsabilidades e evidências (MEL-029–039, 082, 085–101) | Inicial realizado; arquitetura final ainda não aprovada |
 | R20-02 | Preflight de autorização e fronteira de execução | Protótipo opt-in; não autentica humano nem impede bypass |
 | R20-03 | Simplificação do journal | Declarações tipadas, preservação opcional de pareceres aceitos e relatório JSON derivado do replay; captura automática de escritas e demais pareceres pendentes |
-| R20-04 | Classificação, skills e documentos proporcionais | Incremento 1: risco separado de abrangência, roteamento enxuto, conferência semântica de contratos compartilhados e diagnóstico de ID divergente; validação real pendente |
+| R20-04 | Classificação, skills e documentos proporcionais | Incrementos 1–2: risco separado de abrangência, roteamento enxuto, conferência de contratos, diagnóstico estrutural e política única de gates/aprovações/retomada; validação real pendente |
 | R20-05 | Integrações proporcionais e fallback | Pendente; preservar EGM, Matt, validar Untangle e capacidades reais |
 | R20-06 | Regressões, validação comportamental, migração e publicação | Pendente; comparar cenários e manter OpenCode experimental até validação |
 
-R20-02 permanece isolado do workflow. Não adotar preflight como garantia de autorização nem instalar o checkout experimental como se fosse a tag v0.7.19. R20-03 preserva a API JSON anterior e o replay do journal. R20-04 iniciou a simplificação de classificação e documentos; a redução adicional de duplicações e os controles de escrita externos ao agente seguem pendentes; não alterar VERSION, tag ou release antes da validação da candidata. Resultados em VALIDATION.md. As tabelas abaixo são o histórico das versões anteriores.
+R20-02 permanece isolado do workflow. Não adotar preflight como garantia de autorização nem instalar o checkout experimental como se fosse a tag v0.7.19. R20-03 preserva a API JSON anterior e o replay do journal. R20-04 consolidou classificação, roteamento e aprovações; seguir com R20-05 e validar comportamento; controles de escrita externos ao agente seguem pendentes; não alterar VERSION, tag ou release antes da validação da candidata. Resultados em VALIDATION.md. As tabelas abaixo são o histórico das versões anteriores.
 
 Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Modular SDD é a metodologia. Preserve os três perfis (Light, Standard e Strict), as 11 skills e os contratos vigentes até evidência que justifique mudança.
 

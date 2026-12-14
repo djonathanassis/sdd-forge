@@ -2,6 +2,8 @@
 
 ## v0.7.20 — em desenvolvimento (não publicada)
 
+- R20-04 (incremento 2): tabela única de gates e decisões humanas; aprovação agrupada com tratamento explícito de respostas parciais e condições, invalidação seletiva e retomada sem repetir etapas válidas. Relatório do journal opcional na retomada, sem substituir check atual ou aprovação. Autorização Git continua separada.
+
 - R20-04 (incremento 1): separar abrangência de risco no G0, identificar produto antes de decompor, condensar roteamento às skills donas, conferir conflitos de contratos entre funcionalidades antes do G1 e corrigir diagnóstico estrutural de ID divergente (MEL-035, 085–090, 093–094). Sem novo perfil, gate, skill ou documento obrigatório.
 
 - R20-03 (incremento 3): comando `report` somente leitura, JSON com cobertura mecânica por CA, contagem de eventos Green e comandos, estado da revisão e G4 atual/histórico. Reutiliza replay e check, distingue consistência de fechamento, não registra aprovação nem altera schema 3.
