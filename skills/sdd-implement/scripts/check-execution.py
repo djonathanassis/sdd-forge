@@ -243,6 +243,53 @@ def digest(path):
     return h.hexdigest()
 
 
+MAX_REPORT_BYTES = 2 * 1024 * 1024
+
+
+def read_report(path):
+    # Caller selects a real, non-secret report. Refuse devices, symlinks and huge inputs.
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        need(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "parecer deve ser arquivo regular")
+        data = stream.read(MAX_REPORT_BYTES + 1)
+    need(len(data) <= MAX_REPORT_BYTES and bool(data.decode("utf-8").strip()),
+         "parecer vazio, inválido ou acima de 2 MiB")
+    return data
+
+
+def report_path(journal, sha):
+    need(valid_target(sha), "hash de parecer inválido")
+    return journal.parent / f"review-{sha}.txt"
+
+
+def verify_report_files(journal, files):
+    need(isinstance(files, dict) and set(files) == {"Standards", "Spec"},
+         "arquivos dos dois eixos exigidos")
+    for sha in files.values():
+        path = report_path(journal, sha)
+        need(path.is_file() and not path.is_symlink() and not (path.stat().st_mode & 0o077)
+             and digest(path) == sha, "parecer ausente ou alterado (ou sem permissão privada)")
+
+
+def archive_reports(journal, sources):
+    # Read both before writing either. Existing content is never overwritten.
+    contents = {axis: read_report(source) for axis, source in sources.items()}
+    files = {axis: hashlib.sha256(data).hexdigest() for axis, data in contents.items()}
+    for axis, data in contents.items():
+        path = report_path(journal, files[axis])
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            need(path.is_file() and not path.is_symlink() and not (path.stat().st_mode & 0o077)
+                 and digest(path) == files[axis], "parecer existente inválido; não sobrescreva")
+            continue
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+    return files
+
+
 def git_root(cwd=None):
     result = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True)
     need(result.returncode == 0, "fingerprint exige worktree Git; alternativa manual autorizada se indisponível")
@@ -505,6 +552,9 @@ def replay(path, extra=None):
             e = dict(row["event"])
             k = e["kind"]
             target = e.get("target")
+            if "report_files" in e:
+                need(k == "review", "arquivos de parecer somente em review")
+                verify_report_files(path, e["report_files"])
             if k in TARGET_EVENTS:
                 need(valid_target(target), "evento sem fingerprint")
             need(nonempty(e.get("ref")) and k != "plan" and "exit" not in e and "receipts" not in e,
@@ -700,6 +750,8 @@ def journal_main():
         if action == "review-pass":
             p.add_argument("--standards", required=True, help="referência ao parecer Standards real")
             p.add_argument("--spec", required=True, help="referência ao parecer Spec real")
+            p.add_argument("--standards-file", type=Path, help="texto integral Standards (UTF-8, sem segredos)")
+            p.add_argument("--spec-file", type=Path, help="texto integral Spec (UTF-8, sem segredos); use ambos")
             p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres sem bloqueio")
         if action == "check":
             p.add_argument("--historical", action="store_true", help="valida fechamento e logs, não o worktree atual")
@@ -845,10 +897,17 @@ def journal_main():
                 event = typed_event(args)
             else:
                 event = json.load(sys.stdin)
-            need("target" not in event, "fingerprint é coletado pelo journal, não declarado")
+            need("target" not in event and "report_files" not in event,
+                 "fingerprint e arquivos de parecer são coletados pelo journal, não declarados")
             if event["kind"] in TARGET_EVENTS:
                 event["target"] = fingerprint(root)
             entry = {"type": "event", "event": event}
+            if args.action == "review-pass":
+                need(bool(args.standards_file) == bool(args.spec_file), "informe os dois arquivos de parecer")
+                if args.standards_file:
+                    replay(path, entry)  # Reject invalid transitions before archiving.
+                    event["report_files"] = archive_reports(path, {"Standards": args.standards_file,
+                                                                  "Spec": args.spec_file})
         elif args.action in ("discard", "reopen"):
             entry = {"type": args.action, "ref": args.ref}
         elif args.action == "close-manual":

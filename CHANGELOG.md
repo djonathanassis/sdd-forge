@@ -2,6 +2,8 @@
 
 ## v0.7.20 — em desenvolvimento (não publicada)
 
+- R20-03 (incremento 2): `review-pass` aceita dois arquivos de parecer integral, preserva cópias privadas por SHA-256 e verifica integridade no replay atual e histórico. Compatível com referências anteriores; não captura pareceres bloqueantes automaticamente nem autentica revisores.
+
 - R20-02: protótipo opt-in de preflight vinculado à tarefa, spec/plano e escopo staged; não é sandbox, não autentica aprovação humana, não substitui G4 e não executa commit.
 - R20-03 (incremento 1): interface tipada para init e declarações do journal, preservando JSON legado, schema 3, fingerprints e o mecanismo de replay existente.
 - Roadmap atualizado com etapas R20-01 a R20-06. VERSION permanece 0.7.19 até a preparação autorizada da candidata; nenhuma mudança nas integrações externas ou nas 11 skills como conjunto.

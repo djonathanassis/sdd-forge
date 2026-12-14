@@ -8,12 +8,12 @@ Baseline: main `255ad843052d94294407715ee3fc87150dcd3075`; pre-release v0.7.19 e
 | --- | --- | --- |
 | R20-01 | Diagnóstico de responsabilidades e evidências (MEL-029–039, 082, 085–101) | Inicial realizado; arquitetura final ainda não aprovada |
 | R20-02 | Preflight de autorização e fronteira de execução | Protótipo opt-in; não autentica humano nem impede bypass |
-| R20-03 | Simplificação do journal | Primeiro incremento: declarações tipadas sem JSON manual; captura automática e persistência de pareceres pendentes |
+| R20-03 | Simplificação do journal | Declarações tipadas e preservação opcional dos pareceres aceitos com hashes; captura automática de escritas e demais pareceres pendentes |
 | R20-04 | Classificação, skills e documentos proporcionais | Pendente; separar risco de abrangência, eliminar duplicação e conferir CA cruzados |
 | R20-05 | Integrações proporcionais e fallback | Pendente; preservar EGM, Matt, validar Untangle e capacidades reais |
 | R20-06 | Regressões, validação comportamental, migração e publicação | Pendente; comparar cenários e manter OpenCode experimental até validação |
 
-R20-02 permanece isolado do workflow. Não adotar preflight como garantia de autorização nem instalar o checkout experimental como se fosse a tag v0.7.19. R20-03 preserva a API JSON anterior e o replay do journal. O próximo incremento deve avaliar os controles de escrita externos ao agente e os pareceres completos; não alterar VERSION, tag ou release antes da validação da candidata. Resultados em VALIDATION.md. As tabelas abaixo são o histórico das versões anteriores.
+R20-02 permanece isolado do workflow. Não adotar preflight como garantia de autorização nem instalar o checkout experimental como se fosse a tag v0.7.19. R20-03 preserva a API JSON anterior e o replay do journal. O próximo incremento deve avaliar controles de escrita externos ao agente e relatórios de execução derivados do journal; não alterar VERSION, tag ou release antes da validação da candidata. Resultados em VALIDATION.md. As tabelas abaixo são o histórico das versões anteriores.
 
 Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Modular SDD é a metodologia. Preserve os três perfis (Light, Standard e Strict), as 11 skills e os contratos vigentes até evidência que justifique mudança.
 
