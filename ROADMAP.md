@@ -1,5 +1,25 @@
 # Roadmap — SDD Forge
 
+## Ciclo v0.7.21 — backlog proposto, aguardando uso real
+
+Baseline: release estável v0.7.20, commit `0df5dd71af4bc8567e2616228240aaa29ade332b`, Claude Code supervisionado. Objetivo: confiabilidade, simplicidade e eficiência, sem ampliar a metodologia. Prioridades abaixo são planejamento; não autorizam implementação, mudança de VERSION ou publicação.
+
+| ID | Melhoria | Prioridade | Critério de avanço |
+| --- | --- | --- | --- |
+| R21-01 | Integridade das declarações (C9) | Alta | Identificar evidência observada versus declaração; testar contradições reproduzíveis e impedir afirmações de comprovação sem suporte. Não prometer autenticação ou enforcement integral. |
+| R21-02 | Plano proporcional antes de escrita | Alta | Reproduzir o desvio Light reportado em RC-0720-acionamento; verificar ordem real de apresentação de CA/plano e primeira escrita, sem novo gate ou aprovação rotineira. Não reconstruir evidência retrospectiva. |
+| R21-03 | Atualização da release publicada | Alta | Exercitar update.sh de v0.7.19 para v0.7.20 em cópia isolada, por projeto e global quando disponível; conferir dry-run, 11 skills, backups, preservação de configurações e integrações, idempotência e recarga. Corrigir somente falhas comprovadas. |
+| R21-04 | Retomada | Média | Caso real de interrupção/falha: retomar pelo último gate comprovado, manter alterações alheias, journal e aprovações válidas; não repetir etapas suficientes nem fabricar registros. |
+| R21-05 | Resumo final derivado do journal | Média | Reportar critérios, resultados e rodadas BLOCKED/PASS preservadas; distinguir pendências e informações não verificáveis; não apresentar check mecânico como aprovação. Reutilizar report existente. |
+| R21-06 | Eficiência | Média | Medir custo, tempo, tokens e intervenções quando disponíveis, em tarefas comparáveis; reduzir leituras, invocações e confirmações redundantes sem remover controles obrigatórios. |
+| R21-07 | Manutenção do CI | Baixa | Avaliar versões compatíveis de actions/checkout e actions/setup-python para eliminar avisos Node.js 20; preservar matriz e regressões, conferir documentação oficial antes da alteração. |
+
+### Estratégia de execução
+
+Primeiro utilizar v0.7.20 em projeto real, preferencialmente Laravel, com supervisão humana antes da implementação e do fechamento. Registrar somente desvios relevantes e reproduzíveis (versão, agente/perfil, objetivo, esperado, observado, impacto e evidência sanitizada). Não armazenar segredos, logs privados ou dados de cliente no repositório público. A validação de update.sh pode ser feita isoladamente sem alterar a release. Priorizar correções com evidência de necessidade; agrupar R21-01/R21-02/R21-05 se resolverem a mesma causa, sem criar artefatos redundantes. Definir escopo de implementação após observações de uso, preservar regressões anteriores e testar somente deltas relevantes. Não exigir prova universal de comportamento de agentes.
+
+Preservar 11 skills, perfis Light/Standard/Strict, G0–G4, Docker, integrações EGM/Matt/Untangle e compatibilidade de journals. Não alterar tag/release v0.7.20. OpenCode continua experimental; estabilização multiplataforma, novos agentes, hooks de enforcement, autenticação de aprovadores e paralelismo ficam fora do escopo proposto (avaliar v0.8.0 ou posterior). Critério de encerramento: regressões aprovadas, evidências dos deltas selecionados, limitações transparentes e autorização específica de publicação. Sem prazo ou meta de custo inventados.
+
 ## Ciclo v0.7.20 — estabilização encerrada
 
 Baseline: main `255ad843052d94294407715ee3fc87150dcd3075`; pre-release v0.7.19 encerrada. Objetivo: reduzir operação manual sem enfraquecer critérios, aprovações, TDD, revisão e evidências. Preservar 11 skills, Concepts Brief/EGM, Matt Pocock, três perfis, gates e schema 3 até evidência que justifique alteração.
@@ -27,6 +47,8 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.17 | Autonomia, autorização e reprodutibilidade | Publicada; TEST-05 reportado como aprovado com ressalvas |
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
+| v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
+| v0.7.21 (backlog proposto) | Confiabilidade, eficiência e experiência de uso | Priorizar após uso real; sem implementação autorizada |
 | v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |
