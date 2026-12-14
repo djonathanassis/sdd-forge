@@ -34,7 +34,7 @@ class ObservedWrites(unittest.TestCase):
     def mark(self, action, *args, expected=0):
         return self.call(action, "--ref", "fixture", *args, expected=expected)
 
-    def test_write(self, path="test.php", expected=0):
+    def record_test_write(self, path="test.php", expected=0):
         return self.mark("test-write", "--ca", "CA1", "--path", path, expected=expected)
 
     def change(self, expected=0):
@@ -47,20 +47,20 @@ class ObservedWrites(unittest.TestCase):
 
     def test_missing_and_unchanged_test_cannot_be_recorded(self):
         before = self.journal.read_bytes()
-        self.assertIn("nenhuma alteração", self.test_write("not-written.php", expected=2))
-        self.assertIn("nenhuma alteração", self.test_write(expected=2))
+        self.assertIn("nenhuma alteração", self.record_test_write("not-written.php", expected=2))
+        self.assertIn("nenhuma alteração", self.record_test_write(expected=2))
         (self.root / "unrelated.md").write_text("changed elsewhere")
-        self.test_write(expected=2)
+        self.record_test_write(expected=2)
         self.assertEqual(before, self.journal.read_bytes())
         (self.root / "test.php").write_text("new assertion")
-        self.test_write()
+        self.record_test_write()
         before = self.journal.read_bytes()
-        self.test_write(expected=2)
+        self.record_test_write(expected=2)
         self.assertEqual(before, self.journal.read_bytes())
 
     def test_noop_implementation_after_red_and_valid_completion(self):
         (self.root / "test.php").write_text("new assertion")
-        self.test_write()
+        self.record_test_write()
         self.command("red", 1)
         before = self.journal.read_bytes()
         self.assertIn("nenhuma alteração", self.change(expected=2))
@@ -85,7 +85,7 @@ class ObservedWrites(unittest.TestCase):
         self.call("event", expected=2, data=event)
         self.call("event", expected=2, data=dict(event, write_delta={"test.php": {"before": None, "after": "a"*64}}))
         self.mark("test-write", "--ca", "CA1", expected=2)
-        self.test_write()
+        self.record_test_write()
 
     def test_invalid_ignored_and_symlink_paths(self):
         (self.root / "ignored.txt").write_text("ignored")
@@ -93,19 +93,19 @@ class ObservedWrites(unittest.TestCase):
         (self.root / "link.php").symlink_to(self.state / "outside")
         for path in ("../outside", "/tmp/anything", ".git/config", "./test.php", "ignored.txt", "link.php"):
             with self.subTest(path=path):
-                self.test_write(path, expected=2)
+                self.record_test_write(path, expected=2)
 
     def test_scaffold_checkpoint_does_not_count_generated_test_as_new_write(self):
         self.mark("read", "--name", "scaffolds")
         (self.root / "test.php").write_text("generated")
         self.mark("scaffold", "--environment", "no")
-        self.test_write(expected=2)
+        self.record_test_write(expected=2)
         (self.root / "test.php").write_text("real new assertion")
-        self.test_write()
+        self.record_test_write()
 
     def test_historical_chain_rejects_inconsistent_delta(self):
         (self.root / "test.php").write_text("new assertion")
-        self.test_write()
+        self.record_test_write()
         rows = [json.loads(line) for line in self.journal.read_text().splitlines()]
         rows[-1]["event"]["write_delta"]["test.php"]["before"] = "a" * 64
         self.journal.write_text("".join(json.dumps(row) + "\n" for row in rows))
