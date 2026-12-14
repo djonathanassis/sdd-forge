@@ -34,7 +34,7 @@ class DeliveryPreflight(unittest.TestCase):
             os.chdir(cwd)
         self.assertEqual(code, expected, output.getvalue())
 
-    def prepare(self, close=True, bound=True):
+    def prepare(self, close=True, bound=True, extra=None):
         self.journal = self.private / 'journal.jsonl'
         task = self.root / 'docs/features/F001-demo/task.md'
         task.parent.mkdir(parents=True)
@@ -44,6 +44,8 @@ class DeliveryPreflight(unittest.TestCase):
         self.approve('commit', ('src.php',))
         self.journal_cmd('init', '--criterion', 'CA1:manual', '--ref', 'plan')
         (self.root / 'src.php').write_text('reviewed')
+        if extra:
+            (self.root / extra).write_text('reviewed but not staged')
         self.journal_cmd('manual', '--ca', 'CA1', '--ref', 'fixture evidence')
         self.journal_cmd('read', '--name', 'revisao', '--ref', 'read')
         self.journal_cmd('review-start', '--ref', 'start')
@@ -88,6 +90,14 @@ class DeliveryPreflight(unittest.TestCase):
         self.git('add', 'src.php')
         path.write_text('reviewed')
         self.assertIn('staged-content-mismatch', self.check(2))
+
+    def test_unstaged_tracked_change_outside_scope(self):
+        self.prepare(extra='extra.php')
+        self.assertIn('staged-content-mismatch: extra.php', self.check(2))
+
+    def test_untracked_change_outside_scope(self):
+        self.prepare(extra='new.php')
+        self.assertIn('staged-content-mismatch: new.php', self.check(2))
 
     def test_other_task_receipt_cannot_reuse_journal(self):
         self.prepare()

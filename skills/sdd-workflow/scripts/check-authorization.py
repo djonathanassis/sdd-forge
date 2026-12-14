@@ -137,8 +137,10 @@ def verify_delivery(root, args):
     require(report.get('task') == args.task, 'journal-task-mismatch-or-unbound')
     inventory = {os.fsdecode(p) for p in git(root, 'ls-files', '-co', '--exclude-standard', '-z').split(b'\0') if p}
     require({args.spec, args.plan} <= inventory, 'documents-not-covered-by-fingerprint')
-    # Compare actual index bytes and mode, not merely paths or git diff worktree flags.
-    for name in args.path:
+    # The reviewed worktree includes all tracked and nonignored untracked files.
+    # A subset of the reviewed delta must not pass as an equivalent index.
+    # Compare bytes and mode for the entire inventory, including staged deletions.
+    for name in sorted(inventory | set(args.path)):
         path = safe_path(root, name)
         entries = git(root, '--literal-pathspecs', 'ls-files', '--stage', '-z', '--', name)
         if not entries:

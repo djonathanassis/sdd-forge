@@ -93,6 +93,42 @@ class InstallPreflight(unittest.TestCase):
         self.assertEqual(self.snapshot(external), before)
         self.assertFalse((external / 'skills').exists())
 
+    def test_global_symlink_with_trailing_components(self):
+        external = self.root / 'redirected-config'
+        external.mkdir()
+        link = self.home / '.claude'
+        link.symlink_to(external, target_is_directory=True)
+        for suffix in ('/', '//', '/.', '/.//'):
+            with self.subTest(suffix=suffix):
+                self.env['CLAUDE_CONFIG_DIR'] = str(link) + suffix
+                out = self.run_cmd('bash', str(baseline.ROOT / 'install.sh'),
+                                   '--agent', 'claude-code', '--global', '--core-only', expected=2)
+                self.assertIn('Destino é symlink', out)
+                self.assertEqual(list(external.iterdir()), [])
+                self.assertTrue(link.is_symlink())
+
+    def test_backup_symlink_blocks_migration(self):
+        self.copy_old('v0.7.19')
+        external = self.root / 'external-backups'
+        external.mkdir()
+        backups = self.installed().parent / 'modular-sdd-backups'
+        backups.symlink_to(external, target_is_directory=True)
+        before = self.snapshot(self.installed())
+        out = self.install(expected=2)
+        self.assertIn('Destino é symlink', out)
+        self.assertEqual(self.snapshot(self.installed()), before)
+        self.assertEqual(list(external.iterdir()), [])
+        self.assertTrue(backups.is_symlink())
+
+    def test_dry_run_reports_conflicts_without_changes(self):
+        self.copy_old('v0.7.19')
+        (self.installed() / 'sdd-spec' / '.DS_Store').write_bytes(b'Finder metadata')
+        before = self.snapshot(self.installed())
+        out = self.install('claude-code', '--dry-run', expected=2)
+        self.assertIn('Conflito preservado', out)
+        self.assertEqual(self.snapshot(self.installed()), before)
+        self.assertFalse((self.installed().parent / 'modular-sdd-backups').exists())
+
     def test_unknown_legacy_design_blocks_before_install(self):
         legacy = self.installed() / 'sdd-design'
         legacy.mkdir(parents=True)

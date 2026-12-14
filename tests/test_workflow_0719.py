@@ -99,6 +99,11 @@ class Proportionality0720(unittest.TestCase):
             self.assertIn(phrase, spec)
 
 class ApprovalRouting0720(unittest.TestCase):
+    def test_g3_retains_authorization_when_required(self):
+        core = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
+        line = next(row for row in core.splitlines() if row.startswith('| G3 |'))
+        self.assertIn('autorização para implementar quando necessária', line)
+
     """Policy regression, not proof of model compliance."""
     def test_single_gate_contract_and_partial_approval(self):
         core = (SKILLS / 'sdd-workflow/SKILL.md').read_text()

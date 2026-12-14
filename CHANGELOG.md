@@ -2,6 +2,8 @@
 
 ## v0.7.20 — candidata em desenvolvimento (não publicada)
 
+- Fechamento da revisão independente: corrigir recusa de symlink com barra final/`/.`, recusar backup redirecionado, conferir conflitos também em dry-run, comparar todo o inventário revisado ao índice no preflight de entrega e restaurar a autorização de implementação quando necessária em G3. Comparação exata (inclusive `.DS_Store`) e bloqueio conservador de `sdd-design` desconhecido documentados; sem nova funcionalidade.
+
 - Revisão focalizada R20-06: recusar BASE ou diretório skills como symlink antes de qualquer instalação, inclusive em dry-run (código 2). Dois novos testes de regressão, com preservação do destino externo. Alinha a política conservadora do instalador à do atualizador; não cria nova funcionalidade.
 
 - R20-02 (incremento de entrega): preflight opt-in `delivery` exige recibo declarado de commit, journal atual fechado e vinculado à tarefa, documentos cobertos pelo fingerprint, escopo e bytes/modo staged correspondentes. Não autentica aprovadores, não é sandbox e não executa Git de escrita.

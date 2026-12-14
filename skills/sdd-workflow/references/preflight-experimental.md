@@ -14,7 +14,7 @@ python3 "$S" check --project "$PWD" --task F001-T001 \
   --action implement --path src/example.php --receipt "$A" --allow-declared
 ~~~
 
-O novo `delivery` é uma verificação somente leitura antes de um commit especificamente autorizado, para tarefas com `close ATENDIDO --task ... --delivery-file ...` vinculado à tarefa. Reutiliza `report` atual do journal e recusa fechamento manual, histórico, incompleto ou de outro projeto/tarefa, documentos fora do fingerprint, e diferença entre os bytes/modo do índice e os arquivos revisados. Exige recibo **de commit** distinto (nunca reaproveite o de implementação).
+O novo `delivery` é uma verificação somente leitura antes de um commit especificamente autorizado, para tarefas com `close ATENDIDO --task ... --delivery-file ...` vinculado à tarefa. Reutiliza `report` atual do journal e recusa fechamento manual, histórico, incompleto ou de outro projeto/tarefa, documentos fora do fingerprint, e diferença entre os bytes/modo do índice e os arquivos revisados. A conferência abrange todo o inventário rastreado e não ignorado usado no fingerprint, além dos caminhos autorizados; alterações não staged fora do escopo e arquivos novos não ignorados impedem entrega. Não restringe a comparação apenas a `--path`. O custo cresce com o inventário; use este experimento apenas em worktree estável. Arquivos ignorados continuam fora da evidência. Exige recibo **de commit** distinto (nunca reaproveite o de implementação).
 
 ~~~sh
 python3 "$S" delivery --project "$PWD" --task F001-T001 \

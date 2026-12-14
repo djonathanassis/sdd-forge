@@ -67,6 +67,11 @@ if [[ $SCOPE == project ]]; then
   PROJECT="$(cd -- "$PROJECT" && pwd -P)"
   BASE="$PROJECT/$LOCAL"
 fi
+# Remove trailing separators and dot components without resolving symlinks.
+while [[ "$BASE" != / && ( "$BASE" == */ || "$BASE" == */. ) ]]; do
+  case "$BASE" in */) BASE="${BASE%/}";; */.) BASE="${BASE%/.}";; esac
+done
+BASE="${BASE:-/}"
 DEST="$BASE/skills"
 STATE="${XDG_DATA_HOME:-$HOME/.local/share}/modular-sdd"
 OWN=(sdd-workflow sdd-hld sdd-lld sdd-roadmap sdd-prd sdd-spec sdd-tasks sdd-plan-task sdd-implement sdd-setup sdd-doctor)
@@ -74,27 +79,9 @@ MATT=(grill-with-docs grilling domain-modeling tdd codebase-design setup-matt-po
 printf 'SDD Forge v%s\nAgente: %s\nEscopo: %s\nSkills: %s\n' "$RELEASE" "$AGENT" "$SCOPE" "$DEST"
 # Do not follow a redirected configuration or skills directory. Match the
 # updater's conservative handling; a conflict must not change the destination.
-if [[ -L "$BASE" || -L "$DEST" ]]; then
+if [[ -L "$BASE" || -L "$DEST" || -L "$BASE/modular-sdd-backups" ]]; then
   warn 'Destino é symlink; revisão manual necessária (código 2).'
   exit 2
-fi
-if ((DRY)); then
-  printf 'Módulos próprios: %s\n' "${OWN[*]}"
-  printf 'Migração: snapshots anteriores reconhecidos automaticamente; alterações locais preservadas.\n'
-  if ((!NO_MATT)); then printf 'Matt Pocock: %s (ref %s)\n' "${MATT[*]}" "$MATT_REF"; else printf 'Matt Pocock: ignorado por opção.\n'; fi
-  if ((!NO_EGM)); then printf 'EGM: instalação nativa ou candidato experimental (conforme agente)\n'; else printf 'EGM: ignorado por opção.\n'; fi
-  if ((!NO_UNTANGLE)); then printf 'Untangle Codebase: untangle-codebase (ref %s)\n' "$UNTANGLE_REF"; else printf 'Untangle Codebase: ignorado por opção.\n'; fi
-  if ((DOCTOR)); then printf 'Doctor: seria executado após instalação (não executado em dry-run).\n'; else printf 'Doctor: desativado.\n'; fi
-  exit 0
-fi
-need "$BIN"
-if ((!NO_MATT || !NO_UNTANGLE || EXPERIMENTAL)); then need git; fi
-if ((EXPERIMENTAL)); then
-  [[ $AGENT == opencode && $CORE == 0 ]] || fail 'EGM experimental é apenas para OpenCode sem --core-only'
-  [[ $EGM_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail 'Informe --egm-ref com SHA Git completo de 40 caracteres'
-  need python3
-  [[ "$(opencode --version)" == 1.18.29 ]] || fail 'Adaptador EGM experimental requer OpenCode 1.18.29; nenhuma versão será substituída'
-  python3 -c 'import sys; sys.exit(sys.version_info < (3,10))' || fail 'Python 3.10+ necessário'
 fi
 # Preflight the complete owned set before migrating/installing any module.
 # This prevents known conflicts from producing a mixed core; it is not transactional
@@ -126,6 +113,24 @@ done
 if ((CONFLICT)); then
   warn 'Núcleo bloqueado antes de qualquer instalação/migração (código 2); resolva conflitos antes de usar.'
   exit 2
+fi
+if ((DRY)); then
+  printf 'Módulos próprios: %s\n' "${OWN[*]}"
+  printf 'Migração: snapshots anteriores reconhecidos automaticamente; alterações locais preservadas.\n'
+  if ((!NO_MATT)); then printf 'Matt Pocock: %s (ref %s)\n' "${MATT[*]}" "$MATT_REF"; else printf 'Matt Pocock: ignorado por opção.\n'; fi
+  if ((!NO_EGM)); then printf 'EGM: instalação nativa ou candidato experimental (conforme agente)\n'; else printf 'EGM: ignorado por opção.\n'; fi
+  if ((!NO_UNTANGLE)); then printf 'Untangle Codebase: untangle-codebase (ref %s)\n' "$UNTANGLE_REF"; else printf 'Untangle Codebase: ignorado por opção.\n'; fi
+  if ((DOCTOR)); then printf 'Doctor: seria executado após instalação (não executado em dry-run).\n'; else printf 'Doctor: desativado.\n'; fi
+  exit 0
+fi
+need "$BIN"
+if ((!NO_MATT || !NO_UNTANGLE || EXPERIMENTAL)); then need git; fi
+if ((EXPERIMENTAL)); then
+  [[ $AGENT == opencode && $CORE == 0 ]] || fail 'EGM experimental é apenas para OpenCode sem --core-only'
+  [[ $EGM_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail 'Informe --egm-ref com SHA Git completo de 40 caracteres'
+  need python3
+  [[ "$(opencode --version)" == 1.18.29 ]] || fail 'Adaptador EGM experimental requer OpenCode 1.18.29; nenhuma versão será substituída'
+  python3 -c 'import sys; sys.exit(sys.version_info < (3,10))' || fail 'Python 3.10+ necessário'
 fi
 mkdir -p -- "$DEST"
 PENDING=0

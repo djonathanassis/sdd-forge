@@ -99,16 +99,16 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-083 | Média | TEST-0719-01F | Preflight verifica overrides EditorConfig, sem confundir Compose config com lint. | Política implementada; validação real pendente |
 | MEL-084 | Alta | TEST-0719-01F | Respeitar foreground/background do contrato real; alternativa autorizada se indisponível. | Política implementada; validação real pendente. TEST-0719-02: não surtiu efeito; 14 chamadas de agente sem definir primeiro plano (recorrência do 01F). |
 
-| MEL-085 | Alta | TEST-0719-02 G0 | Separar classificação de risco da abrangência. | Candidata |
-| MEL-086 | Alta | TEST-0719-02 G0 | Identificar produto antes de definir features. | Candidata |
-| MEL-087 | Alta | TEST-0719-02 G0 | Avaliar decomposição antes de dispensar módulos. | Candidata |
-| MEL-088 | Alta | TEST-0719-02 G0 | HLD/LLD por decisões compartilhadas, sem duplicação. | Candidata |
-| MEL-089 | Alta | TEST-0719-02 G0 | Roadmap por capacidades e dependências. | Candidata |
-| MEL-090 | Média | TEST-0719-02 G0 | Justificar módulos dispensados no registro G0. | Candidata |
-| MEL-091 | Média | TEST-0719-02 planejamento | Agrupar aprovações materiais relacionadas. | Candidata |
+| MEL-085 | Alta | TEST-0719-02 G0 | Separar classificação de risco da abrangência. | Política implementada na candidata v0.7.20; validação comportamental pendente |
+| MEL-086 | Alta | TEST-0719-02 G0 | Identificar produto antes de definir features. | Política implementada na candidata v0.7.20; validação comportamental pendente |
+| MEL-087 | Alta | TEST-0719-02 G0 | Avaliar decomposição antes de dispensar módulos. | Política implementada na candidata v0.7.20; validação comportamental pendente |
+| MEL-088 | Alta | TEST-0719-02 G0 | HLD/LLD por decisões compartilhadas, sem duplicação. | Política implementada na candidata v0.7.20; validação comportamental pendente |
+| MEL-089 | Alta | TEST-0719-02 G0 | Roadmap por capacidades e dependências. | Política implementada na candidata v0.7.20; validação comportamental pendente |
+| MEL-090 | Média | TEST-0719-02 G0 | Justificar módulos dispensados no registro G0. | Política implementada na candidata v0.7.20; validação comportamental pendente |
+| MEL-091 | Média | TEST-0719-02 planejamento | Agrupar aprovações materiais relacionadas. | Política implementada na candidata v0.7.20; validação comportamental pendente |
 | MEL-092 | Alta | TEST-0719-02 HLD | Avaliar exposição de rede sem autenticação. | Candidata |
-| MEL-093 | Alta | TEST-0719-02 planejamento | Confirmar invocação efetiva das skills donas. | Candidata. TEST-0719-02: sdd-hld, sdd-lld e sdd-roadmap lidas pelo shell e nunca invocadas; divergência direta/skill na atualização de status. TEST-0719-04: sem a instrução no AGENTS.md o workflow não foi acionado (uma observação, não confirmada); primeira resposta sem sdd-spec. TEST-0719-06: skills não invocadas no pedido natural no OpenCode, apesar da instrução carregada. |
-| MEL-094 | Alta | TEST-0719-02 specs | Rastreabilidade de critérios compartilhados entre features. | Candidata. TEST-0719-02: CA-013 contraditório com CA-002/005 só detectado na validação final; complemento candidato: conferência cruzada de CA antes do G1. |
+| MEL-093 | Alta | TEST-0719-02 planejamento | Confirmar invocação efetiva das skills donas. | Política implementada na candidata v0.7.20; validação comportamental pendente. TEST-0719-02: sdd-hld, sdd-lld e sdd-roadmap lidas pelo shell e nunca invocadas; divergência direta/skill na atualização de status. TEST-0719-04: sem a instrução no AGENTS.md o workflow não foi acionado (uma observação, não confirmada); primeira resposta sem sdd-spec. TEST-0719-06: skills não invocadas no pedido natural no OpenCode, apesar da instrução carregada. |
+| MEL-094 | Alta | TEST-0719-02 specs | Rastreabilidade de critérios compartilhados entre features. | Política implementada na candidata v0.7.20; validação comportamental pendente. TEST-0719-02: CA-013 contraditório com CA-002/005 só detectado na validação final; complemento candidato: conferência cruzada de CA antes do G1. |
 | MEL-095 | Alta | TEST-0719-02 specs | Verificador estrutural e referências entre specs. | Candidata |
 | MEL-096 | Alta | TEST-0719-02 specs | Preservar specs aprovadas durante redistribuição. | Candidata |
 | MEL-097 | Crítica | TEST-0719-02 F001-T002 | Snapshot no close e registro de entrega restrito a status/CA/evidências canônicos; fingerprint completo preservado, rejeitar delta material. | Exercitado no TEST-0719-02: quatro record-delivery em tarefas sucessivas. Rejeição de delta material comprovada só offline. TEST-0719-04: record-delivery exercitado em Strict com task.md individual. |
