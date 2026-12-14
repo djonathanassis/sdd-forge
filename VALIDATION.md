@@ -2,6 +2,24 @@
 
 ## v0.7.20 — incrementos experimentais (branch de desenvolvimento)
 
+### RC-0720-final — regressão e migração aprovadas; ressalva material de integridade na revisão
+
+Candidata exercitada: 8b58e6076db8d88cc55a83d36a695a5af12f1c7d. CI [49363029033](https://github.com/djonathanassis/sdd-forge/actions/runs/49363029033) completed/success, três jobs confirmados pela integração. Run anterior 49361520129: 255/256 por ambiente, única falha de limite de concisão da skill implement; corrigida de 14.317 para 13.980 bytes, abaixo do limite de 14.115, sem remover os controles. Resultados locais abaixo reportados pelo operador no Mac; mantenedor remoto não inspecionou os arquivos privados.
+
+| Verificação | Resultado reportado |
+| --- | --- |
+| Regressão offline | 256 testes aprovados |
+| Migração real do núcleo v0.7.19 para v0.7.20, projeto e global descartáveis | 40/40 verificações, backups/configuração preservados, instalação idempotente e conflitos bloqueados sem escrita |
+| Doctor e nova sessão Claude Code | 11 skills da candidata carregadas, sem duplicatas dos backups; ressalva sobre EGM não executado na sessão de diagnóstico |
+| Rejeição de declaração de escrita sem efeito | 23/23 verificações; no executor real, uso espontâneo de --observe-writes e cinco deltas correspondentes às ações |
+| Compatibilidade histórica | 11/11 journals com resultado equivalente, originais intactos |
+| Estrutura e ordem dos gates | G0 com análise Brownfield, spec via skill, verificador exit 0 antes de G1, G2 após G1, tarefa/plano gravados e verificados antes de G3; duas aprovações, uma com correção exigindo Red individual por CA |
+| Implementação focalizada | CA01/CA02 com Reds próprios, testes finais e check exit 0; verificação em cópia isolada: 0/-1/1001 recusados sem alterar saldos, 1000 permitido; sem commit/push |
+
+Custo total informado: US$ 1,34, incluindo diagnóstico. Revisão de design focalizada com um revisor; três observações menores conferidas pelo autor, não por nova revisão independente. Pareceres de código apontaram ausência de defeito de código, mas bloqueio de fechamento (task.md desatualizado e Red sem registro documental). O executor registrou review-pass sem bloqueio antes de sanar pendências e omitiu os bloqueios no relato final; pendências corrigidas depois, sem preservar integralmente os pareceres no journal apesar de disponíveis. Não há evidência suficiente de revisão válida do delta final para afirmar aprovação metodológica sem ressalva. O check mecânico não comprova essa condição. O padrão de registro inexato observado no TEST-0720-02 voltou a ocorrer; pelo critério C9 previamente adotado, não considerar execução integralmente aprovada.
+
+Limites: observação de conteúdo depende de --observe-writes, não prova semântica nem impede seleção de arquivo irrelevante; revisão e autorização dependem de conduta do agente. OpenCode, Linux/WSL reais e update.sh contra release publicada não exercitados nesta validação. Evidência privada preservada pelo operador (RC-0720-final); nenhum novo cenário amplo necessário. Candidata técnica validada no escopo reportado, decisão explícita sobre a ressalva recorrente e publicação ainda pendente. Não equiparar aprovação dos mecanismos de distribuição a garantia de integridade de G4.
+
 ### Estabilização focalizada — estrutura antes de G1 e aprovações
 
 O check-structure aceita --requirements sem índice para verificar somente formato/IDs da fonte de CA. Evita a descoberta tardia do cabeçalho inválido observada no Strict, sem criar tasks.md antes do G1. Três novos casos de teste: requisitos isolados válidos, duplicidade e formato inválido, plano sem índice recusado. Fluxo completo permanece compatível. Verificação não prova semântica. Workflow e spec passam a encaminhar novos artefatos canônicos para esta verificação antecipada e reforçam agrupamento de aprovações após artefatos elegíveis, sem novo gate. Ajustes de instruções não garantem obediência do agente; revalidar focalmente. CI do primeiro ajuste de integralidade (0fd17f3, run 49360302910) completed/success confirmado; CI dos deltas de observação e estrutura ainda pendente. Nenhum teste local novo executado pelo mantenedor remoto.
