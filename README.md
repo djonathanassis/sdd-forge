@@ -6,7 +6,7 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Compatibilidade:** v0.7.19 é uma candidata em desenvolvimento; preserva 11 skills, três perfis, G0–G4 e identificadores. A integração Untangle Codebase é preferencial quando compatível, com fallback nativo. A validação em agentes cobre Claude Code, com ressalvas; no OpenCode o acionamento automático e os gates falharam no cenário exercitado. A migração da v0.7.18 foi testada por install.sh em projeto Claude Code; update.sh depende da publicação da release. A última release publicada é v0.7.18.
+**Compatibilidade:** v0.7.19 é distribuída como pre-release; preserva 11 skills, três perfis, G0–G4 e identificadores. A integração Untangle Codebase é preferencial quando compatível, com fallback nativo. A validação em agentes cobre Claude Code, com ressalvas; no OpenCode o acionamento automático e os gates falharam no cenário exercitado. A migração da v0.7.18 foi testada por install.sh em projeto Claude Code; update.sh ainda não foi validado contra a release publicada da v0.7.19.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -34,21 +34,21 @@ A instalação padrão também baixa automaticamente a skill externa `untangle-c
 
 `--core-only` continua sem rede; equivale a `--no-matt --no-egm --no-untangle`. O atualizador de releases permanece core-only. Reinicie o agente após instalar. O doctor inventaria arquivos e origem registrada, não comprova invocação. A análise Brownfield obrigatória usa fallback nativo quando não houver modo externo compatível de diagnóstico somente leitura.
 
-## Atualização de versões — v0.7.19 (candidata)
+## Atualização de versões — v0.7.19 (pre-release)
 
 O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM ou Untangle Codebase.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project /caminho/copia-isolada --check --prerelease
-# Após a publicação da pre-release v0.7.19:
+# Pre-release v0.7.19:
 ./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.19 --dry-run
 ./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.19
 ```
 
 Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
 
-A atualização para a v0.7.19 ainda não foi validada contra uma release publicada. No `install.sh`, um conflito deixa o `sdd-workflow` na versão antiga: resolva os conflitos e execute novamente antes de usar.
+A atualização com `update.sh` para a v0.7.19 ainda não foi validada contra a release publicada. No `install.sh`, um conflito deixa o `sdd-workflow` na versão antiga: resolva os conflitos e execute novamente antes de usar.
 
 Histórico da v0.7.18:
 
@@ -86,7 +86,7 @@ Para atualizar, extraia o pacote e execute `./install.sh --agent claude-code --p
 
 ## Histórico de versões
 
-As seções abaixo descrevem lançamentos anteriores; a última release publicada é a v0.7.18, e as instruções de atualização para a v0.7.19 (candidata) estão na seção acima; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
+As seções abaixo descrevem lançamentos anteriores; as instruções de atualização para a pre-release v0.7.19 estão na seção acima; as demais seções são históricas. Não use o projeto original de validação como destino para o próximo teste.
 
 ## Migração v0.6 → v0.7
 
@@ -251,13 +251,13 @@ Migração v0.7.14: snapshots integrais das 11 skills; apenas cópias idênticas
 
 ## Desenvolvimento da v0.7.19
 
-Candidata em desenvolvimento, não publicada. O workflow carrega referências por etapa; análise estrutural Brownfield é obrigatória, com preferência por Untangle Codebase somente em modo compatível e seguro. G2 usa um registro permanente por feature e relatórios temporários quando suportados. Automação não substitui aprovações humanas. Ponytail é uma integração opcional: quando já ativo (inclusive via hook), ajuda a reduzir complexidade de código, dependências e documentação sem dispensar plano proporcional, delegação a `sdd-implement`, revisão aplicável ou G4. Não é instalado pelo SDD Forge. Consulte o roadmap e backlog para pendências; não considere integrações comprovadas apenas por estas regras.
+Distribuída como pre-release. O workflow carrega referências por etapa; análise estrutural Brownfield é obrigatória, com preferência por Untangle Codebase somente em modo compatível e seguro. G2 usa um registro permanente por feature e relatórios temporários quando suportados. Automação não substitui aprovações humanas. Ponytail é uma integração opcional: quando já ativo (inclusive via hook), ajuda a reduzir complexidade de código, dependências e documentação sem dispensar plano proporcional, delegação a `sdd-implement`, revisão aplicável ou G4. Não é instalado pelo SDD Forge. Consulte o roadmap e backlog para pendências; não considere integrações comprovadas apenas por estas regras.
 
 ### Setup integrado Matt Pocock (MEL-042)
 
 Execute `/sdd-setup` como ponto único de preparação. Quando Matt estiver disponível e selecionado, reutilize a configuração válida; delegue à skill oficial se invocável. Quando a oficial exigir invocação manual, o SDD Forge prepara o tracker, domínio e triagem aplicável com seu adaptador nativo, agrupa a aprovação dos diffs e grava apenas a configuração autorizada. Não altera a skill upstream nem simula sua execução. `/setup-matt-pocock-skills` permanece opção explícita ou exceção de compatibilidade, não etapa normal. Matt ausente ou dispensado não gera configuração fictícia. Preserve o baseline Git e as aprovações existentes; reinicie a sessão se necessário. O adaptador é orientado por instruções e conteúdos próprios, não um instalador ou script determinístico. A compatibilidade com as consumidoras deve ser verificada em sessão real.
 
-### Validação de execução (v0.7.19 candidata)
+### Validação de execução (v0.7.19 pre-release)
 
 O sdd-implement usa um journal temporário privado (Python 3.10+) iniciado antes da implementação, com registro incremental, captura de comandos, códigos de saída e logs. O schema 3 oferece comandos tipados com associação automática (prepare, red, green, regression, preflight, bootstrap, verify), registro tipado de pareceres reais sem bloqueio (review-pass), test-write separado de change, múltiplos CA por evidência comprovada, ciclos Red–Green sucessivos por critério (fatias) e validação imediata. Preserva fingerprint do worktree Git (rastreados e não ignorados), horários/rejeições e tentativas falhas; close-manual registra exceção sem transformar check em sucesso. Sem Git ou alvo suportado, alternativa manual autorizada; não cobre arquivos ignorados nem prova independência. O workflow confere o handoff e registra G4 ATENDIDO/PENDENTE/BLOQUEADO; o modo JSON stdin legado é apenas diagnóstico. Não é sandbox, não intercepta ferramentas nem certifica autenticidade; a sessão deve confirmar os resultados reais. Não cria documento obrigatório por feature. O instalador retorna 0 para arquivos íntegros com apenas avisos de preparação/origem namespaced, 2 para instalação parcial/conflitos ou outros avisos do diagnóstico e 1 para erro impeditivo. O doctor normal mantém sua semântica. `--no-egm` não desativa plugins já instalados.
 

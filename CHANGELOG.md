@@ -1,6 +1,6 @@
 # Changelog — SDD Forge
 
-## v0.7.19 — Workflow automático e journal de execução (candidata, não publicada)
+## v0.7.19 — Workflow automático e journal de execução (pre-release)
 
 - Workflow automático, referências seletivas, templates proporcionais, review.md único, análise Brownfield com Untangle, setup Matt integrado, verificador estrutural e journal schema 3 (MEL-029 a 084); estado de validação de cada item no BACKLOG.md.
 - MEL-097 a 099: record-delivery, check --historical e journals persistentes; exercitados no TEST-0719-02 com as ressalvas do backlog.

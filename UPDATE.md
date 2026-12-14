@@ -1,11 +1,11 @@
-# Atualizador de versões — v0.7.19 (candidata, MEL-023/024)
+# Atualizador de versões — v0.7.19 (pre-release, MEL-023/024)
 
-A v0.7.19 ainda não está publicada; a última pre-release é a v0.7.18, cuja atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A v0.7.19 é distribuída como pre-release. Na anterior, v0.7.18, a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --check --prerelease
-# Após a publicação da pre-release v0.7.19, use uma cópia isolada:
+# Pre-release v0.7.19; use uma cópia isolada:
 ./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.19 --dry-run
 ./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.19
 ```
