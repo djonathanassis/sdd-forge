@@ -1,8 +1,8 @@
 # Roadmap — SDD Forge
 
-## Ciclo v0.7.21 — backlog proposto, aguardando uso real
+## Ciclo v0.7.21 — candidata em estabilização
 
-Baseline: release estável v0.7.20, commit `0df5dd71af4bc8567e2616228240aaa29ade332b`, Claude Code supervisionado. Objetivo: confiabilidade, simplicidade e eficiência, sem ampliar a metodologia. Prioridades abaixo são planejamento; não autorizam implementação, mudança de VERSION ou publicação.
+Baseline: release estável v0.7.20, commit `0df5dd71af4bc8567e2616228240aaa29ade332b`, Claude Code supervisionado. Objetivo: confiabilidade, simplicidade e eficiência, sem ampliar a metodologia. A auditoria StockFlow motivou os incrementos registrados no BACKLOG.md; VERSION identifica a candidata de migração. A matriz de validação e os limites estão em VALIDATION.md. A implementação em branch não autoriza merge, tag ou publicação.
 
 | ID | Melhoria | Prioridade | Critério de avanço |
 | --- | --- | --- | --- |

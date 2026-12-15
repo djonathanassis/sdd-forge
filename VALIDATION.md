@@ -1,5 +1,36 @@
 # Validação — SDD Forge
 
+## v0.7.21 — candidata em estabilização
+
+Baseline publicada: v0.7.20, `0df5dd71af4bc8567e2616228240aaa29ade332b`. A auditoria StockFlow/OpenCode motivou incrementos de diagnóstico, roteamento, cadeia causal, interrupções, invocação, Red focalizado, retomada e distribuição. Nenhum resultado desta candidata substitui o histórico abaixo.
+
+### Evidência do CI e correção focalizada
+
+- Incrementos 01–04: CI aprovado nos commits correspondentes (runs 49567994846, 49570721092, 49573043273 e 49574830500).
+- Incremento 05: [run 49575490245](https://github.com/djonathanassis/sdd-forge/actions/runs/49575490245), **falha em 3/3 ambientes**. Cada job executou 300 testes, 299 sem falha e um FAIL em `test_module_references_and_canonical_review`: sdd-implement/SKILL.md com 14276 bytes, acima do limite histórico de 14115 bytes. As regressões Red focalizado não foram o motivo da falha. A candidata reduz a redundância do texto principal e mantém o contrato detalhado em evidencias.md; o teste de tamanho permanece inalterado. Novo CI necessário.
+- Incrementos 06–07: runs 49576346298 e 49577037129 sem conclusão confirmada neste registro. Snapshot v0.7.20 contém 65 arquivos, árvore idêntica à tag publicada. Os ensaios de update usam transporte e CLIs simulados; não representam atualização de release real.
+- A versão no disco é 0.7.21 candidata; sem merge, tag ou publicação. Não declare C9 aprovado, OpenCode estável ou economia comprovada.
+
+### Matriz de validação comportamental — pendente
+
+Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.
+
+| ID | Cenário | Critério mínimo |
+| --- | --- | --- |
+| TEST-0721-01 | Greenfield Strict / Claude Code | Feature pequena com decisão arquitetural compartilhada real: roteamento HLD/LLD antes de G1, G2 independente, decomposição e plano aprovado, invocação dos módulos, Red focalizado/Green, review e verify no alvo final. |
+| TEST-0721-02 | Greenfield Strict / OpenCode | Mesmo escopo e critérios; confirmar origem, invocações, delegação compatível e ausência de falso OK. Ensaiar diagnóstico de instalação compatível em .claude e cópia divergente em ambiente descartável, sem remover automaticamente. |
+| TEST-0721-03 | Brownfield | Alterar comportamento localizado com teste de regressão e contrato existente; não reconstruir arquitetura sem necessidade, preservar alterações alheias. Conferir nova revisão após correção e regressão vinculada ao alvo. |
+| TEST-0721-04 | Retomada | Interromper após rodada de revisão incompleta; registrar motivo real e retornos disponíveis, preservar journal e usar report --resume. Retomar somente pendências, não converter PASS parcial em aprovação. |
+| TEST-0721-05 | Troca de agente | Retomar uma tarefa Strict de mesma revisão/plano em outro agente após checkpoint real. Conferir origem/versão, delta, journal e aprovação vigente. Não criar journal retroativo nem repetir gates válidos. |
+| TEST-0721-06 | Light | Pedido simples e natural; observar apresentação real de CA/plano antes da primeira escrita, sdd-implement e verificação proporcional, sem HLD/LLD ou arquivos desnecessários. Repetir teste C9 de declaração fiel. |
+| TEST-0721-07 | Migração | Instalação limpa da v0.7.20 em cópia isolada; dry-run e migração pela candidata, 11 backups, configurações/integrações intactas, repetição idempotente e origem/versão recarregadas. update.sh contra tag v0.7.21 somente depois de publicação explicitamente autorizada; antes, usar install.sh candidato e ensaios offline. |
+
+Registre por teste: SHA, agente/versão/modelo, ambiente, perfil, escopo, resultado (PASS/BLOCKED/INCONCLUSIVO), evidência sanitizada, desvios, limitações e decisões humanas. Preserve logs e journals privados fora do repositório; use `check-skill-trace.py` apenas com trace autorizado e intervalos reais, e `report`/`check` no journal. Compare invocações/leituras/tempo/tokens apenas em cenários equivalentes com telemetria disponível. Não preencher PASS sem execução. Cota ou modo de delegação indisponível mantém a etapa dependente pendente; não simular falha de provedor para alegar teste real.
+
+### Condição de encerramento
+
+CI integral aprovado no SHA final, regressões anteriores preservadas, resultados comportamentais com limites explícitos, conferência de C9 e decisão do mantenedor sobre pendências. Revisar CHANGELOG, README, VERSION e snapshot antes de solicitar autorização específica de merge/tag/release. Nenhuma aprovação ou publicação decorre deste plano.
+
 ## v0.7.20 — decisão de estabilização e histórico
 
 Em 2026-12-14, em resposta à autorização enumerada de merge, tag e release estável com ressalva C9, o mantenedor manifestou concordância. Congelar funcionalidades no escopo Claude Code supervisionado; OpenCode e preflight experimental. C9 não foi aprovado, não alterar o resultado histórico nem tratar check mecânico como garantia metodológica. A conferência humana dos CA/plano antes de escrita e evidências/pareceres antes de fechamento é condição de uso recomendado. CI [49384096603](https://github.com/djonathanassis/sdd-forge/actions/runs/49384096603) completed/success no commit ce78e84; commit funcional exercitado 839be01. A publicação efetiva depende da tag/release no GitHub, não deste registro. Os registros abaixo descrevem o estado de cada validação na época.
