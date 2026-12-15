@@ -93,6 +93,38 @@ class ReviewInterrupted(unittest.TestCase):
         self.assertIsNotNone(self.report()['review']['open_target'])
         self.assertFalse(self.archived())
 
+    def test_open_round_cannot_be_replaced_silently(self):
+        before = self.journal.read_bytes()
+        out = self.call('review-start', '--ref', 'retry without interruption', expected=2)
+        self.assertIn('registre review-interrupted', out)
+        self.assertEqual(before, self.journal.read_bytes())
+        self.interrupt('--standards-file', str(self.a))
+        self.call('review-start', '--ref', 'recorded retry')
+
+    def test_correction_requires_recorded_interruption(self):
+        (self.root / 'changed.txt').write_text('correction')
+        before = self.journal.read_bytes()
+        args = ('--ca', 'CA1', '--material', 'yes', '--environment', 'no',
+                '--path', 'changed.txt', '--ref', 'correction')
+        out = self.call('change', *args, expected=2)
+        self.assertIn('registre review-interrupted', out)
+        self.assertEqual(before, self.journal.read_bytes())
+        self.interrupt('--standards-file', str(self.a))
+        self.call('change', *args)
+        self.call('manual', '--ca', 'CA1', '--ref', 'new evidence')
+        self.call('review-start', '--ref', 'corrected target')
+
+    def test_resume_retains_anchor_after_interruption(self):
+        self.interrupt('--standards-file', str(self.a))
+        r = self.report('--resume')
+        self.assertFalse(r['target']['changed'])
+        self.assertIsNotNone(r['target']['anchor'])
+        (self.root / 'changed.txt').write_text('unreported delta')
+        r = self.report('--resume')
+        self.assertTrue(r['target']['changed'])
+        self.assertIn('TARGET_CHANGED', r['pending_checks'])
+        self.assertIn('REVIEW_PENDING', r['pending_checks'])
+
     def test_cannot_fake_interruption_through_generic_event(self):
         self.call('event', data={'kind': 'review-interrupted', 'ref': 'fake'}, expected=2)
         self.assertEqual(self.report()['review']['interruptions'], [])

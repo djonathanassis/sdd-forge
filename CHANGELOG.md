@@ -1,5 +1,21 @@
 # Changelog — SDD Forge
 
+## v0.7.21 — candidata em desenvolvimento (não publicada)
+
+### Confiabilidade operacional
+
+- Doctor: inventário OpenCode de caminhos compatíveis e ancestrais, SHA-256 e divergências de cópias; diferencia destino preferencial de carregamento comprovado. install-check permanece restrito ao destino selecionado. Não resolve universalmente a precedência.
+- Workflow: encaminhamento HLD/LLD quando necessário em G0/G1, com aprovações e dispensa justificada; invocação das skills de tarefas/plano e alternativa manual autorizada. Diagnóstico opcional de trace Claude/OpenCode distingue chamada, carregamento, falha e evidência insuficiente. Não comprova origem, execução integral ou autenticidade.
+- Journal: novos registros com observação de escrita e vereditos vinculam alterações/regressões ao alvo de revisão; preservam históricos anteriores. Rodadas interrompidas arquivam retornos originais disponíveis, sem aprovar parcialmente. Novo registro de revisão ou correção exige encerrar a rodada aberta no modo causal; não intercepta edição direta.
+- TDD: modo --red-evidence exige classificação funcional/bootstrap e marcador literal prévio encontrado no log do Red. Preserva fatias Red–Green e falhas anteriores, não interpreta a semântica da asserção.
+- Retomada: report --resume deriva pendências, comandos, CA, âncora da última rodada (inclusive bloqueada/interrompida) e durações capturadas. Não substitui aprovação nem verifica redução de tokens ou custo.
+- Distribuição: snapshot integral da tag v0.7.20, marcadores 0.7.21, preservação de bit executável no pacote extraído e bloqueio de backup symlink no dry-run. Ensaios offline com update/install reais e transporte/CLIs simulados.
+- Estabilização: regressão de tamanho da skill implement identificada em CI; texto reduzido sem alterar o limite histórico. Validação integrada em andamento. Matriz de cenários reais e critérios de publicação em VALIDATION.md.
+
+### Limites
+
+C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.
+
 ## v0.7.20 — distribuição estável para Claude Code supervisionado
 
 - Encerramento do ciclo: CI 265 testes por ambiente, macOS/Python 3.13 e Ubuntu/Python 3.10 e 3.13, confirmado no commit ce78e84 (run 49384096603). C9 permanece reprovado na última prova real por declaração inexata sobre o plano Light. Uso supervisionado: conferir CA/plano antes de escrita e evidências finais. OpenCode e preflight experimental; não é garantia de autonomia ou autenticação. Nenhum novo delta funcional após 839be01. Consulte Releases para confirmar a publicação.

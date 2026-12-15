@@ -11,6 +11,12 @@ Baseline publicada: v0.7.20, `0df5dd71af4bc8567e2616228240aaa29ade332b`. A audit
 - Incrementos 06–07: runs 49576346298 e 49577037129 sem conclusão confirmada neste registro. Snapshot v0.7.20 contém 65 arquivos, árvore idêntica à tag publicada. Os ensaios de update usam transporte e CLIs simulados; não representam atualização de release real.
 - A versão no disco é 0.7.21 candidata; sem merge, tag ou publicação. Não declare C9 aprovado, OpenCode estável ou economia comprovada.
 
+### Revisão técnica focalizada do nono incremento
+
+- Logs dos jobs Ubuntu do incremento 06 (152655348538 e 152655349238): 306 testes por job, único FAIL no mesmo limite de tamanho. Job Ubuntu/Python 3.13 do incremento 07 (152657808885): 312 testes, único FAIL no mesmo limite. Não extrapolar para jobs ainda não concluídos.
+- Inspeção do código da candidata: review-start podia substituir rodada ainda aberta; a retomada perdia a âncora quando o resultado era BLOCKED ou interrompido. Correções focalizadas: recusa novos registros de escrita/review-start enquanto rodada causal aberta; usa última rodada iniciada como âncora quando não há revisão válida mais recente. Quatro regressões novas, execução CI pendente. Histórico anterior preservado; não há interceptação de escrita, autenticação dos pareceres ou comprovação de independência.
+- Changelog consolidado como candidata não publicada. R21-02 (ordem real Light), R21-03 (update contra releases publicadas), R21-06 (benchmark equivalente) e R21-07 (Actions) não encerrados por inspeção estática.
+
 ### Matriz de validação comportamental — pendente
 
 Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.

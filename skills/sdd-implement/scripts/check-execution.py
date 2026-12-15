@@ -787,6 +787,11 @@ def replay(path, extra=None, review_contents=None):
             e = dict(row["event"])
             k = e["kind"]
             target = e.get("target")
+            # Preserve historical replay, but do not silently replace an open
+            # round or record corrections before documenting its interruption.
+            if row is extra and record.get("review_chain") and review_start is not None:
+                need(k not in WRITE_EVENTS | {"scaffold", "review-start"},
+                     "rodada de revisão aberta; registre review-interrupted antes de corrigir ou reiniciar")
             need("review_snapshot" not in e or (record.get("review_chain") and k == "review-start"),
                  "snapshot reservado ao início de revisão causal")
             if record.get("review_chain") and last_review_target is not None:
@@ -904,6 +909,7 @@ def replay(path, extra=None, review_contents=None):
                 need(all(c["id"] in covered for c in record["criteria"] if c["kind"] != "manual"),
                      "revisão exige evidência automatizada dos critérios afetados")
                 review_start = target
+                record["last_started_review_target"] = target
                 if record.get("review_verdicts"):
                     record["open_review_target"] = target
                 reviewed = verified = None
@@ -1062,7 +1068,9 @@ def report(state, root, historical=False, resume=False):
     coverage = {}
     anchor = current_target = None
     if resume:
-        anchor = (record.get("delivery_target") if closed else None) or record.get("active_review_target") or reviewed
+        anchor = ((record.get("delivery_target") if closed else None)
+                  or record.get("active_review_target") or reviewed
+                  or record.get("last_started_review_target"))
         if anchor is not None:
             current_target = fingerprint(root)
     errors = journal_errors(state, root, historical=historical, coverage=coverage,

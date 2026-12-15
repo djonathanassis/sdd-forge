@@ -79,6 +79,15 @@ class ReviewChain(unittest.TestCase):
         self.assertEqual(report['criteria'][0]['target'], report['review']['reviewed_target'])
         self.assertEqual(report['review']['causal_chain'], 'observed-delta-and-target')
 
+    def test_resume_keeps_anchor_after_blocked_review(self):
+        report = json.loads(self.call('report', '--resume', expected=1))
+        self.assertFalse(report['target']['changed'])
+        self.assertIsNotNone(report['target']['anchor'])
+        (self.root / 'app.txt').write_text('unrecorded change')
+        report = json.loads(self.call('report', '--resume', expected=1))
+        self.assertTrue(report['target']['changed'])
+        self.assertIn('TARGET_CHANGED', report['pending_checks'])
+
     def test_retry_same_target_needs_no_fictitious_delta(self):
         self.start()
         self.a.write_text('Standards final report\nSDD-REVIEW: PASS\n')
