@@ -609,6 +609,46 @@ def step_key(intent):
     return (intent["kind"], tuple(sorted(intent.get("ids", []))), intent["ref"])
 
 
+def red_bootstrap_ids(criteria, ids):
+    known = {c["id"] for c in criteria if c["kind"] == "new"}
+    need(isinstance(ids, list) and all(isinstance(cid, str) and cid in known for cid in ids)
+         and len(ids) == len(set(ids)),
+         "bootstrap-ca exige IDs novos, conhecidos e sem duplicatas")
+    return set(ids)
+
+
+def validate_red_intent(record, intent):
+    """Check a predeclared claim, not the semantic meaning of a test."""
+    ids = intent.get("ids")
+    kind = intent.get("failure_kind")
+    marker = intent.get("expected_failure")
+    need(isinstance(ids, list) and bool(ids) and all(isinstance(cid, str) for cid in ids),
+         "Red exige CA explícitos")
+    need(kind in ("functional", "bootstrap"),
+         "Red exige --failure-kind functional ou bootstrap")
+    need(isinstance(marker, str) and 8 <= len(marker.strip()) <= 512
+         and marker == marker.strip() and not any(c in marker for c in "\r\n\x00"),
+         "Red exige --expect-failure literal específico, de 8 a 512 caracteres em uma linha")
+    bootstrap = record["red_bootstrap_ids"]
+    need(all((cid in bootstrap) == (kind == "bootstrap") for cid in ids),
+         "falha de bootstrap não comprova CA funcional; separe os critérios e o Red")
+
+
+def log_contains_marker(path, marker):
+    # Match literal UTF-8, never run a regex supplied by the executor.
+    needle = marker.encode("utf-8")
+    with path.open("rb") as stream:
+        tail = b""
+        while True:
+            chunk = stream.read(65536)
+            if not chunk:
+                return False
+            data = tail + chunk
+            if needle in data:
+                return True
+            tail = data[-(len(needle) - 1):]
+
+
 def replay(path, extra=None, review_contents=None):
     need(path.is_file() and not path.is_symlink(), "journal ausente ou inválido")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
@@ -635,6 +675,13 @@ def replay(path, extra=None, review_contents=None):
         need(header["review_chain"] is True and "write_files" in record
              and record.get("review_verdicts"), "modo causal exige observação e vereditos")
         record["review_chain"] = True
+    if "red_evidence" in header:
+        need(header["red_evidence"] is True and record.get("review_chain"),
+             "modo Red focalizado exige observação de escrita e vereditos")
+        record["red_evidence"] = True
+        record["red_bootstrap_ids"] = red_bootstrap_ids(record["criteria"], header.get("red_bootstrap_ids"))
+    else:
+        need("red_bootstrap_ids" not in header, "bootstrap-ca exige modo Red focalizado")
     last_review_target = None
     review_cursor = 0
     born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
@@ -707,6 +754,8 @@ def replay(path, extra=None, review_contents=None):
             need(active is None and row["seq"] == count + 1, "comando interrompido ou fora de ordem")
             need(isinstance(row["argv"], list) and row["argv"] and nonempty(row["argv"][0]) and all(isinstance(x, str) for x in row["argv"])
                  and nonempty(row["cwd"]), "comando inválido")
+            if record.get("red_evidence") and isinstance(row.get("intent"), dict) and row["intent"].get("kind") == "red":
+                validate_red_intent(record, row["intent"])
             count += 1
             active = row
         elif typ == "result":
@@ -764,6 +813,9 @@ def replay(path, extra=None, review_contents=None):
                      "vereditos exigem init --review-verdicts")
             if needs_target(k, record):
                 need(valid_target(target), "evento sem fingerprint")
+            if "failure_kind" in e or "expected_failure" in e:
+                need(k == "red" and record.get("red_evidence"),
+                     "metadados de falha reservados ao Red focalizado")
             need(nonempty(e.get("ref")) and k != "plan" and "exit" not in e and "receipts" not in e,
                  "evento inválido; exit/receipts são coletados pelo journal")
             if k in COMMAND_EVENTS:
@@ -776,6 +828,12 @@ def replay(path, extra=None, review_contents=None):
                     need(len(pending) == 1, "Red/Green exige um comando focalizado")
                     if k == "red":
                         need(0 < pending[0]["exit"] < 126, "Red não pode ser erro de lançamento ou interrupção")
+                        if record.get("red_evidence"):
+                            need(len(intents) == 1, "Red focalizado exige comando tipado; run/event não comprova Red")
+                            validate_red_intent(record, intents[0])
+                            log = path.parent / f'command-{pending[0]["seq"]:04}.log'
+                            need(log_contains_marker(log, intents[0]["expected_failure"]),
+                                 "falha esperada não encontrada no log; Red não comprovado")
                 if record.get("review_chain") and k in CHAIN_COMMANDS:
                     need(all(r.get("before") == target == r.get("target") for r in pending),
                          "evidência de CA exige alvo estável antes/depois do comando")
@@ -979,6 +1037,16 @@ def report(state, root, historical=False):
         result["review"]["causal_chain"] = "observed-delta-and-target"
         for item in criteria:
             item["target"] = coverage.get(item["id"], {}).get("target")
+    if record.get("red_evidence"):
+        result["tdd"] = {
+            "mode": "predeclared-log-marker",
+            "bootstrap_criteria": sorted(record["red_bootstrap_ids"]),
+            "recorded_reds": [{"id": e["id"], "failure_kind": e["failure_kind"],
+                               "receipts": e["receipts"], "target": e["target"]}
+                              for e in events if e["kind"] == "red"],
+            "red_reject_events": sum(e["kind"] == "red-reject" for e in events),
+            "limit": "Histórico de marcadores encontrados, não prova semântica nem lista de Reds vigentes."
+        }
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 1 if errors or record.get("manual_close") else 0
 
@@ -1048,6 +1116,10 @@ def journal_main():
                            help="Registre baseline de conteúdo; exige --path em test-write/change.")
             p.add_argument("--review-verdicts", action="store_true",
                            help="Exija review-result com vereditos originais dos dois eixos.")
+            p.add_argument("--red-evidence", action="store_true",
+                           help="Exija classificação e marcador de falha antes de executar Red.")
+            p.add_argument("--bootstrap-ca", action="append", default=[],
+                           help="CA novo cujo comportamento é bootstrap; repita por ID, conforme plano.")
             p.add_argument("--criterion", action="append", help="ID:new, ID:regression ou ID:manual; repita por CA")
             p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
         if action in MARK_EVENTS:
@@ -1083,6 +1155,9 @@ def journal_main():
             p.add_argument("--ref", required=True)
             if action in ("red", "green", "regression"):
                 p.add_argument("--ca", required=True, help="IDs separados por vírgula")
+            if action == "red":
+                p.add_argument("--failure-kind", choices=("functional", "bootstrap"))
+                p.add_argument("--expect-failure", help="Trecho literal específico esperado no log, sem segredos.")
         if action == "close-manual":
             p.add_argument("--authorization", required=True)
             p.add_argument("--ref", required=True)
@@ -1113,6 +1188,12 @@ def journal_main():
                 header["review_verdicts"] = True
             if args.observe_writes and args.review_verdicts:
                 header["review_chain"] = True
+            need(not args.bootstrap_ca or args.red_evidence, "bootstrap-ca exige --red-evidence")
+            if args.red_evidence:
+                need(header.get("review_chain"), "--red-evidence exige --observe-writes e --review-verdicts")
+                red_bootstrap_ids(data["criteria"], args.bootstrap_ca)
+                header["red_evidence"] = True
+                header["red_bootstrap_ids"] = args.bootstrap_ca
             append(path, header, create=True)
             print(f"JOURNAL INICIADO: {path}")
             return 0
@@ -1166,6 +1247,13 @@ def journal_main():
                 intent = {"kind": args.action, "ref": args.ref}
                 if args.action in ("red", "green", "regression"):
                     intent["ids"] = args.ca.split(",")
+                if args.action == "red":
+                    if record.get("red_evidence"):
+                        intent.update(failure_kind=args.failure_kind, expected_failure=args.expect_failure)
+                        validate_red_intent(record, intent)
+                    else:
+                        need(args.failure_kind is None and args.expect_failure is None,
+                             "classificação/marcador exigem novo journal com --red-evidence")
                 expected = dict(intent, exit=1 if args.action == "red" else 0)
                 validate_prefix(record, criterion_events(expected, record["criteria"]))
                 if args.action in ("bootstrap", "verify"):
@@ -1216,6 +1304,8 @@ def journal_main():
                     append(path, failed)
                     print(f"TENTATIVA NÃO COMPROVADA: {exc}; repita com mesmos --ref/--ca"
                           + ("; Red que nasceu verde: registre red-reject com motivo" if intent["kind"] == "red" and not code else ""))
+                    if record.get("red_evidence") and intent["kind"] == "red":
+                        return 2  # The raw command exit remains in the receipt; evidence was rejected.
                     return code if code else 2
                 append(path, entry)
                 print(f"EVIDÊNCIA REGISTRADA: {intent['kind']}; comando {seq}")
@@ -1243,7 +1333,7 @@ def journal_main():
                 event = typed_event(args)
             else:
                 event = json.load(sys.stdin)
-            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint", "review_snapshot"} & event.keys()),
+            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint", "review_snapshot", "failure_kind", "expected_failure"} & event.keys()),
                  "fingerprint, arquivos de parecer e deltas são coletados pelo journal, não declarados")
             if event["kind"] in ("review", "review-blocked"):
                 need((args.action == "review-result") == bool(record.get("review_verdicts")),

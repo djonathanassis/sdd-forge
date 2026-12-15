@@ -13,7 +13,7 @@ J="$JDIR/journal.jsonl"
 Confira sucesso e caminho privado fora do worktree antes de init. Não sobrescreva journals anteriores; preserve logs e referências/pareceres pertinentes junto ao journal, sem segredos. Não faça upload, commit, descarte ou cópia de credenciais automaticamente. Registre caminho e alvo no artefato canônico; não dependa da memória da sessão.
 
 ~~~sh
-python3 "$S" init "$J" --observe-writes --review-verdicts --criterion CA1:new --criterion CA3:new --ref "mensagem real com CA/plano"
+python3 "$S" init "$J" --observe-writes --review-verdicts --red-evidence --criterion CA1:new --criterion CA3:new --ref "mensagem real com CA/plano"
 python3 "$S" read "$J" --name scaffolds --ref "leitura real"
 python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
 ~~~
@@ -34,7 +34,7 @@ Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios
 | manual | event com id e prova real, antes de verify |
 
 ~~~sh
-python3 "$S" red "$J" --ca CA1,CA3 --ref "falha esperada: rota ausente" -- docker compose run --rm app php artisan test --filter=HelloTest
+python3 "$S" red "$J" --ca CA1,CA3 --failure-kind functional --expect-failure "nome do teste: falha esperada específica" --ref "falha esperada: rota ausente" -- docker compose run --rm app php artisan test --filter=HelloTest
 # Após implementar e registrar change:
 python3 "$S" green "$J" --ca CA1,CA3 --ref "teste do contrato" -- docker compose run --rm app php artisan test --filter=HelloTest
 ~~~
@@ -55,6 +55,12 @@ python3 "$S" red-reject "$J" --ca CA1,CA3 --ref "motivo real da tentativa rejeit
 Os exemplos são independentes; não execute red-reject em ciclo válido. Para change sem CA, omita --ca somente quando legítimo; as mesmas validações do schema 3 continuam aplicáveis. `review-start`, `handoff` e `read` também aceitam `--ref` (read exige `--name`). Leia e registre read com name scaffolds/revisao/verificacao antes da etapa correspondente. Transições inválidas são rejeitadas antes de aceitar evento ou executar comando tipado. Não declare exit/receipts/target. O executor registra argv, cwd, horários, duração, exit, log privado e associação; Red exige exit 1–125, mas confira motivo e cobertura no log (uma falha de status não prova por si só outro critério). Não associe CA sem prova; agrupe critérios inseparáveis no plano quando apropriado. Se falha não for a esperada, registre event red-reject com ids e motivo real antes de implementar; repita Red válido. Não fabrique falha. Green/regression exigem exit 0. Falha tipada preserva log e sucessos anteriores, não satisfaz a etapa; repita com mesmos --ref/--ca (referência estável à finalidade) após corrigir. Tentativa final falha não pode ser mascarada por outro comando bem-sucedido. Comando interrompido mantém pendência; não edite o journal. `run` + `event`/ `discard` continuam para diagnóstico/compatibilidade, não são fluxo normal. Rejeições privadas em rejections.jsonl. Confira saída real, leia log completo se necessário.
 
 ## Fatias sucessivas do mesmo CA
+
+### Red focalizado (v0.7.21)
+
+Em novos journals use também `--red-evidence`. Antes de executar cada Red, declare `--failure-kind functional|bootstrap` e `--expect-failure` com trecho literal específico esperado do teste e motivo (8–512 caracteres, uma linha, sem segredos). Escolha pelo contrato e formato do teste, nunca copiando uma falha arbitrária depois da execução. Se o teste realmente exige inicialização/infraestrutura como comportamento de aceite, identifique o CA novo no plano e passe `--bootstrap-ca ID` no init (repetível). Não marque CA de HTTP, autorização ou regras de negócio como bootstrap só porque o ambiente ainda não inicializa. Separe CA quando os motivos não são inseparáveis. Falha de configuração, dependência ou inicialização em teste funcional não prova a asserção: investigue com run/discard e obtenha o Red esperado; se necessário, retorne ao workflow para ajustar plano/CA, sem reconstruir journal.
+
+O verificador associa marcador, classificação, recibo e fingerprint ao comando tipado, exige exit 1–125 e busca literal no log capturado, inclusive no replay histórico. Ausência de marcador, comando instável ou Red que nasceu verde é tentativa não comprovada (exit 2 do verificador; exit original permanece no recibo); repita com mesma referência/CA quando a falha for resolvida. Se nasceu verde, siga red-reject. Não use run/event para contornar. `report.tdd` informa histórico de Reds registrados, tipos, recibos, alvos e contagem de rejeições, sem copiar os marcadores. Um marcador encontrado não comprova que uma asserção foi alcançada, que todos os CA falharam pelo motivo alegado ou que a declaração é honesta; revisores e workflow devem conferir o log e o teste. Evite padrões genéricos como mensagens de resumo do runner. Journals anteriores mantêm o modo original e não recebem marcadores retroativos.
 
 O primeiro ciclo Red → change → Green é obrigatório para CA `new`. Depois do Green, cada fatia com comportamento ainda ausente repete: test-write → red → change → green, com `--ref` distinto dos ciclos anteriores do CA.
 
