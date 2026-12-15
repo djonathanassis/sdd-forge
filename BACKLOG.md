@@ -132,3 +132,5 @@ Auditoria supervisionada: G0–G3 sustentados; G4 ficou pendente corretamente. N
 | AUD-10 | MEL-030, R21-06 | Medir cenários comparáveis antes de declarar ganho de eficiência. |
 
 Primeiro incremento: diagnóstico de caminhos compatíveis e correção do roteamento HLD/LLD e tarefas/plano; testes offline adicionados, execução e validação real pendentes. Inventário estático não é resolvedor universal de precedência nem enforcement de invocação. Demais achados continuam pendentes de implementação/validação no escopo vigente.
+
+Segundo incremento (AUD-06 / MEL-056/058 / R21-01): novos journals com observação de escrita e vereditos ativam cadeia causal, checkpoint de conteúdo na primeira revisão, delta registrado e evidência de CA vinculada ao novo alvo. Replays de journals anteriores preservam seu modo. Testes de bloqueio e retomada adicionados; validação CI e real pendentes. O mecanismo verifica consistência de hashes, não semântica, nem autenticação de revisores.

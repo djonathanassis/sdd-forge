@@ -222,6 +222,13 @@ def legacy_main():
 COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "bootstrap", "verify"}
 TARGET_EVENTS = {"review-start", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
 REFERENCES = {"scaffolds", "revisao", "verificacao"}
+# Enabled for new journals that request both observed writes and reviewer verdicts.
+CHAIN_COMMANDS = {"red", "green", "regression"}
+CHAIN_TARGETS = CHAIN_COMMANDS | {"manual", "test-write", "change"}
+
+
+def needs_target(kind, record):
+    return kind in TARGET_EVENTS or (record.get("review_chain") and kind in CHAIN_TARGETS)
 
 
 class JournalError(ValueError):
@@ -618,6 +625,12 @@ def replay(path, extra=None, review_contents=None):
         need(header["review_verdicts"] is True, "modo de veredito inválido")
         record["review_verdicts"] = True
         record["review_rounds"] = []
+    if "review_chain" in header:
+        need(header["review_chain"] is True and "write_files" in record
+             and record.get("review_verdicts"), "modo causal exige observação e vereditos")
+        record["review_chain"] = True
+    last_review_target = None
+    review_cursor = 0
     born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
     # Validate criterion schema immediately, even for an unfinished execution.
     check(record)
@@ -670,9 +683,9 @@ def replay(path, extra=None, review_contents=None):
             log = path.parent / f"command-{count:04}.log"
             need(log.is_file() and not log.is_symlink() and digest(log) == row["sha256"],
                  "log ausente ou alterado")
-            if "verificacao" in refs:
+            if "verificacao" in refs or record.get("review_chain"):
                 need(valid_target(active.get("target")) and valid_target(row.get("target")),
-                     "comando final sem fingerprint")
+                     "comando sem fingerprint")
             record["command_exits"].append(row["exit"])
             pending.append(dict(row, before=active.get("target"), intent=active.get("intent")))
             active = None
@@ -690,6 +703,10 @@ def replay(path, extra=None, review_contents=None):
             e = dict(row["event"])
             k = e["kind"]
             target = e.get("target")
+            need("review_snapshot" not in e or (record.get("review_chain") and k == "review-start"),
+                 "snapshot reservado ao início de revisão causal")
+            if record.get("review_chain") and last_review_target is not None:
+                need(k != "scaffold", "após iniciar revisão use change, não scaffold")
             replay_write(record, e)
             if "report_files" in e:
                 need(k in ("review", "review-blocked"), "arquivos de parecer somente em revisão")
@@ -713,7 +730,7 @@ def replay(path, extra=None, review_contents=None):
             else:
                 need(k != "review-blocked" and "verdicts" not in e,
                      "vereditos exigem init --review-verdicts")
-            if k in TARGET_EVENTS:
+            if needs_target(k, record):
                 need(valid_target(target), "evento sem fingerprint")
             need(nonempty(e.get("ref")) and k != "plan" and "exit" not in e and "receipts" not in e,
                  "evento inválido; exit/receipts são coletados pelo journal")
@@ -727,6 +744,9 @@ def replay(path, extra=None, review_contents=None):
                     need(len(pending) == 1, "Red/Green exige um comando focalizado")
                     if k == "red":
                         need(0 < pending[0]["exit"] < 126, "Red não pode ser erro de lançamento ou interrupção")
+                if record.get("review_chain") and k in CHAIN_COMMANDS:
+                    need(all(r.get("before") == target == r.get("target") for r in pending),
+                         "evidência de CA exige alvo estável antes/depois do comando")
                 if k in ("bootstrap", "verify"):
                     need("verificacao" in refs, "leia verificacao antes dos comandos")
                     need(target == reviewed and all(r.get("before") == target == r.get("target") for r in pending),
@@ -744,6 +764,40 @@ def replay(path, extra=None, review_contents=None):
             if k == "review-start":
                 need("revisao" in refs, "leia revisao antes de iniciar revisão")
                 events = record["events"]
+                if record.get("review_chain"):
+                    snapshot = e.get("review_snapshot")
+                    need(valid_write_snapshot(snapshot), "review-start sem snapshot observado")
+                    if last_review_target is None:
+                        # Establish the observed baseline for subsequent review corrections.
+                        # This is not proof of writes before the first review.
+                        record["write_files"] = dict(snapshot)
+                    else:
+                        need(snapshot == record["write_files"],
+                             "alterações não registradas desde revisão anterior; registre delta real")
+                        if target != last_review_target:
+                            delta = events[review_cursor:]
+                            writes = [i for i, item in enumerate(delta) if item["kind"] in WRITE_EVENTS]
+                            need(writes and delta[writes[-1]].get("target") == target,
+                                 "novo alvo de revisão exige change/test-write observado no alvo atual")
+                            affected = set()
+                            all_ids = {c["id"] for c in record["criteria"]}
+                            for i in writes:
+                                affected.update(delta[i]["ids"] or all_ids)
+                            # All affected evidence must be collected after the final recorded write,
+                            # at exactly the target to be reviewed. No old Green or external log suffices.
+                            proven = set()
+                            for item in delta[writes[-1] + 1:]:
+                                if item.get("target") != target:
+                                    continue
+                                if item["kind"] in ("green", "manual"):
+                                    proven.add(item["id"])
+                                elif item["kind"] == "regression":
+                                    proven.update(item["ids"])
+                            need(affected <= proven,
+                                 "novo alvo de revisão exige regressão/evidência dos CA afetados no alvo atual: "
+                                 + ", ".join(sorted(affected - proven)))
+                    last_review_target = target
+                    review_cursor = len(events)
                 covered = set()
                 for item in events:
                     if item["kind"] in ("change", "test-write"):
@@ -879,6 +933,10 @@ def report(state, root, historical=False):
     if record.get("review_verdicts"):
         result["review"]["mode"] = "reviewer-verdicts"
         result["review"]["rounds"] = record["review_rounds"]
+    if record.get("review_chain"):
+        result["review"]["causal_chain"] = "observed-delta-and-target"
+        for item in criteria:
+            item["target"] = coverage.get(item["id"], {}).get("target")
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 1 if errors or record.get("manual_close") else 0
 
@@ -1005,6 +1063,8 @@ def journal_main():
                 header["write_baseline"] = write_snapshot(root)
             if args.review_verdicts:
                 header["review_verdicts"] = True
+            if args.observe_writes and args.review_verdicts:
+                header["review_chain"] = True
             append(path, header, create=True)
             print(f"JOURNAL INICIADO: {path}")
             return 0
@@ -1071,7 +1131,7 @@ def journal_main():
             start = {"type": "start", "seq": seq, "argv": argv, "cwd": os.getcwd()}
             if intent:
                 start["intent"] = intent
-            if "verificacao" in refs:
+            if "verificacao" in refs or record.get("review_chain"):
                 start["target"] = fingerprint(root)
             replay(path, start)
             append(path, start)
@@ -1096,7 +1156,7 @@ def journal_main():
             print(f"COMANDO {seq}: exit={code}; log={log}")
             if intent:
                 event = dict(intent)
-                if intent["kind"] in TARGET_EVENTS:
+                if needs_target(intent["kind"], record):
                     event["target"] = fingerprint(root)
                 entry = {"type": "event", "event": event}
                 try:
@@ -1121,7 +1181,7 @@ def journal_main():
                 event = typed_event(args)
             else:
                 event = json.load(sys.stdin)
-            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint"} & event.keys()),
+            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint", "review_snapshot"} & event.keys()),
                  "fingerprint, arquivos de parecer e deltas são coletados pelo journal, não declarados")
             if event["kind"] in ("review", "review-blocked"):
                 need((args.action == "review-result") == bool(record.get("review_verdicts")),
@@ -1135,8 +1195,11 @@ def journal_main():
                     event["write_checkpoint"] = write_snapshot(root)
             elif args.action in WRITE_EVENTS:
                 need(not args.path, "--path exige init --observe-writes; preserve o journal anterior")
-            if event["kind"] in TARGET_EVENTS:
+            if needs_target(event["kind"], record):
                 event["target"] = fingerprint(root)
+            if record.get("review_chain") and event["kind"] == "review-start":
+                event["review_snapshot"] = write_snapshot(root)
+                need(fingerprint(root) == event["target"], "alvo mudou durante snapshot de revisão")
             entry = {"type": "event", "event": event}
             if args.action == "review-result":
                 contents = {"Standards": read_report(args.standards_file), "Spec": read_report(args.spec_file)}
