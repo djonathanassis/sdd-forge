@@ -314,11 +314,11 @@ def archive_reports(journal, sources):
     return archive_report_contents(journal, {axis: read_report(source) for axis, source in sources.items()})
 
 
-def archive_report_contents(journal, contents):
-    # Read both before writing either. Existing content is never overwritten.
+def archive_report_contents(journal, contents, path_for=report_path):
+    # Read all sources before writing. Existing content is never overwritten.
     files = {axis: hashlib.sha256(data).hexdigest() for axis, data in contents.items()}
     for axis, data in contents.items():
-        path = report_path(journal, files[axis])
+        path = path_for(journal, files[axis])
         try:
             fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         except FileExistsError:
@@ -330,6 +330,34 @@ def archive_report_contents(journal, contents):
             stream.flush()
             os.fsync(stream.fileno())
     return files
+
+
+def reference_path(journal, sha):
+    need(valid_target(sha), "hash de referência inválido")
+    return journal.parent / f"reference-{sha}.txt"
+
+
+def read_reference(name):
+    # Only bundled, known reference files; no arbitrary paths or user data.
+    need(name in REFERENCES, "referência desconhecida")
+    return read_report(Path(__file__).resolve().parents[1] / "references" / (name + ".md"))
+
+
+def verify_reference_file(journal, sha):
+    source = reference_path(journal, sha)
+    need(source.is_file() and not source.is_symlink() and not (source.stat().st_mode & 0o077)
+         and digest(source) == sha, "referência arquivada ausente, alterada ou sem permissão privada")
+
+
+def reference_summary(record, refs):
+    return {
+        "mode": "captured-bytes" if record.get("reference_evidence") else "declared",
+        "captures": [{"name": name, "sha256": sha, "available_for_phase": name in refs}
+                     for name, sha in sorted(record.get("reference_captures", {}).items())],
+        "declared_names": sorted(refs) if not record.get("reference_evidence") else [],
+        "comprehension": "UNVERIFIED",
+        "limit": "Bytes recuperados e arquivados ou referência declarada; não prova leitura, compreensão ou obediência pelo agente."
+    }
 
 
 def git_root(cwd=None):
@@ -664,7 +692,7 @@ def log_contains_marker(path, marker):
             tail = data[-(len(needle) - 1):]
 
 
-def replay(path, extra=None, review_contents=None):
+def replay(path, extra=None, review_contents=None, reference_contents=None):
     need(path.is_file() and not path.is_symlink(), "journal ausente ou inválido")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     if extra is not None:
@@ -703,6 +731,10 @@ def replay(path, extra=None, review_contents=None):
         record["criterion_evidence"] = True
     need(record.get("criterion_evidence") or all(c["kind"] != "environment" for c in record["criteria"]),
          "CA de ambiente exige --criterion-evidence")
+    if "reference_evidence" in header:
+        need(header["reference_evidence"] is True, "modo de referência inválido")
+        record["reference_evidence"] = True
+        record["reference_captures"] = {}
     last_review_target = None
     review_cursor = 0
     born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
@@ -934,9 +966,20 @@ def replay(path, extra=None, review_contents=None):
                 reviewed = verified = None
                 refs.discard("verificacao")
                 continue
+            need("reference_sha256" not in e or (k == "read" and record.get("reference_evidence")),
+                 "hash de referência reservado à recuperação tipada")
             if k == "read":
                 name = e["name"]
                 need(name in REFERENCES, "referência desconhecida")
+                if record.get("reference_evidence"):
+                    sha = e.get("reference_sha256")
+                    need(valid_target(sha), "read exige referência efetivamente recuperada pelo comando tipado")
+                    if row is extra and reference_contents is not None:
+                        need(hashlib.sha256(reference_contents).hexdigest() == sha,
+                             "hash de referência divergente")
+                    else:
+                        verify_reference_file(path, sha)
+                    record["reference_captures"][name] = sha
                 if name == "verificacao":
                     need(reviewed is not None,
                          "leia verificacao após revisão")
@@ -1061,6 +1104,7 @@ def resume_summary(state, coverage, errors, status, current_target, anchor):
         "schema": 3, "scope": "resume", "g4": status, "closed": closed,
         "last_decision": record["last_decision"], "last_event": events[-1]["kind"],
         "read_references": sorted(refs),
+        "reference_access": reference_summary(record, refs),
         "criteria_without_recorded_evidence": missing, "failed_steps": failures,
         "commands": {
             "started": count, "completed": len(record["command_exits"]),
@@ -1083,7 +1127,7 @@ def resume_summary(state, coverage, errors, status, current_target, anchor):
 
 def report(state, root, historical=False, resume=False):
     """Read-only snapshot of replayed evidence; neither an approval nor a test runner."""
-    record, pending, active, closed, count, _, reviewed, verified = state
+    record, pending, active, closed, count, refs, reviewed, verified = state
     coverage = {}
     anchor = current_target = None
     if resume:
@@ -1132,6 +1176,12 @@ def report(state, root, historical=False, resume=False):
                          "full_reports": None if review.get("report_files") else False,
                          "reviewed_target": reviewed, "verified_target": verified},
               "delivery_target": record.get("delivery_target"),
+              "reference_access": reference_summary(record, refs),
+              "verification": [
+                  {"kind": e["kind"], "receipts": e.get("receipts", []),
+                   "exit": e.get("exit"), "target": e.get("target")}
+                  for e in events if e["kind"] in ("bootstrap", "verify")
+              ],
               "limit": "Consistência de evidências registradas; não prova semântica, independência ou autorização Git."}
     if record.get("review_verdicts"):
         result["review"]["mode"] = "reviewer-verdicts"
@@ -1228,6 +1278,8 @@ def journal_main():
                            help="Exija classificação e marcador de falha antes de executar Red.")
             p.add_argument("--bootstrap-ca", action="append", default=[],
                            help="CA novo cujo comportamento é bootstrap; repita por ID, conforme plano.")
+            p.add_argument("--reference-evidence", action="store_true",
+                           help="read recupera, exibe e arquiva a referência instalada, não apenas declara.")
             p.add_argument("--criterion-evidence", action="store_true",
                            help="Red com um CA por comando e CA de ambiente com evidência executável.")
             p.add_argument("--criterion", action="append", help="ID:new, ID:regression, ID:manual ou ID:environment; repita por CA")
@@ -1313,6 +1365,8 @@ def journal_main():
                 header["criterion_evidence"] = True
             need(args.criterion_evidence or all(c["kind"] != "environment" for c in data["criteria"]),
                  "CA de ambiente exige --criterion-evidence")
+            if args.reference_evidence:
+                header["reference_evidence"] = True
             append(path, header, create=True)
             print(f"JOURNAL INICIADO: {path}")
             return 0
@@ -1454,7 +1508,7 @@ def journal_main():
                 event = typed_event(args)
             else:
                 event = json.load(sys.stdin)
-            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint", "review_snapshot", "failure_kind", "expected_failure"} & event.keys()),
+            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint", "review_snapshot", "failure_kind", "expected_failure", "reference_sha256"} & event.keys()),
                  "fingerprint, arquivos de parecer e deltas são coletados pelo journal, não declarados")
             if event["kind"] in ("review", "review-blocked"):
                 need((args.action == "review-result") == bool(record.get("review_verdicts")),
@@ -1474,6 +1528,14 @@ def journal_main():
                 event["review_snapshot"] = write_snapshot(root)
                 need(fingerprint(root) == event["target"], "alvo mudou durante snapshot de revisão")
             entry = {"type": "event", "event": event}
+            if event["kind"] == "read" and record.get("reference_evidence"):
+                need(args.action == "read", "use read tipado para recuperar a referência instalada")
+                contents = read_reference(event["name"])
+                event["reference_sha256"] = hashlib.sha256(contents).hexdigest()
+                replay(path, entry, reference_contents=contents)
+                archive_report_contents(path, {event["name"]: contents}, path_for=reference_path)
+                print(contents.decode("utf-8"), end="\n", flush=True)
+                print("REFERÊNCIA RECUPERADA (compreensão não comprovada): " + event["reference_sha256"], flush=True)
             if args.action == "review-result":
                 contents = {"Standards": read_report(args.standards_file), "Spec": read_report(args.spec_file)}
                 verdicts = review_verdicts(contents)

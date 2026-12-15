@@ -25,6 +25,8 @@ Correção 10 (F-01): diagnóstico focalizado por caminho, hash e metadados de r
 
 Correção 11 (F-02/F-03): modo por CA, ambiente com comando tipado estável antes da revisão e Red limitado a um CA por comando; não substitui verificação final nem prova semântica. Sete regressões offline adicionadas. CI do incremento 10 (job Ubuntu/Python 3.13 152757790932) executou 324 testes e falhou em três referências cruzadas: corrigidas para encaminhamento nominal à seção do doctor, sem relaxar o teste. CI consolidado e validação real pendentes.
 
+Correção 12 (F-04/F-06): modo opt-in --reference-evidence recupera e exibe referência instalada no read tipado, arquiva bytes privados e verifica hash no replay; report diferencia captura de declaração e expõe recibos/exit/alvo dos comandos finais. Roteiro de handoff no registro existente cobre escopo, revisão, limites e decisão. Cinco regressões offline; não demonstra compreensão, autoria, C9 ou independência. CI e nova execução real pendentes.
+
 ### Matriz de validação comportamental — pendente
 
 Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.
