@@ -17,7 +17,7 @@ class IntegratedCandidate(unittest.TestCase):
         private.mkdir(mode=0o700)
         self.journal = private / 'journal.jsonl'
         self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence',
-                  '--criterion-evidence', '--reference-evidence', '--target-evidence', '--attempt-evidence',
+                  '--criterion-evidence', '--reference-evidence', '--target-evidence', '--attempt-evidence', '--tool-evidence',
                   '--criterion', 'CA1:new', '--criterion', 'CA2:environment',
                   '--ref', 'fixture plan')
 
@@ -80,6 +80,9 @@ class IntegratedCandidate(unittest.TestCase):
         current = self.report(expected=0)
         historical = self.report('--historical', expected=0)
         self.assertEqual(current['g4'], 'ATENDIDO_REGISTRADO')
+        self.assertEqual(current['tool_integrity']['status'], 'match')
+        self.assertEqual(historical['tool_integrity']['status'], 'historical-not-checked')
+        self.assertEqual(current['tool_integrity']['close_snapshot'], current['tool_integrity']['manifest_sha256'])
         self.assertEqual(historical['g4'], 'ATENDIDO_HISTORICO')
         self.assertEqual([c['evidence'] for c in current['criteria']],
                          ['green', 'environment-check'])

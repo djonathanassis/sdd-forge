@@ -22,7 +22,7 @@ J="$JDIR/journal.jsonl"
 Confira sucesso e caminho privado fora do worktree antes de init. Não sobrescreva journals anteriores; preserve logs e referências/pareceres pertinentes junto ao journal, sem segredos. Não faça upload, commit, descarte ou cópia de credenciais automaticamente. Registre caminho e alvo no artefato canônico; não dependa da memória da sessão.
 
 ~~~sh
-python3 "$S" init "$J" --observe-writes --review-verdicts --red-evidence --criterion-evidence --reference-evidence --target-evidence --attempt-evidence --criterion CA1:new --criterion CA2:environment --ref "mensagem real com CA/plano"
+python3 "$S" init "$J" --observe-writes --review-verdicts --red-evidence --criterion-evidence --reference-evidence --target-evidence --attempt-evidence --tool-evidence --criterion CA1:new --criterion CA2:environment --ref "mensagem real com CA/plano"
 # Somente se houver geração/importação:
 python3 "$S" read "$J" --name scaffolds --ref "preparação de scaffold"
 python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
@@ -115,6 +115,12 @@ O primeiro ciclo Red → change → Green é obrigatório para CA `new`. Depois 
 A observação de escrita confere diferenças de conteúdo nos caminhos declarados entre checkpoints; não intercepta a ferramenta, não prova momento exato, função do arquivo, causalidade ou cobertura semântica, e não detecta alterações transitórias/revertidas. No journal observado, não use JSON legado para test-write/change. O journal não detecta código removido para fabricar falha; revisores e workflow conferem o motivo de cada Red no log. Journals com mais de um ciclo, ou com `red-reject` de Red nascido verde, exigem este verificador ou posterior.
 
 Limitações: depois de um `red-reject` é preciso novo test-write; a distinção entre `--ref` é textual e separada por Red e Green; um Red que falhou ao executar (exit 126 ou superior) só se resolve repetindo o mesmo `--ref/--ca` com falha válida.
+
+## Integridade do ferramental instalado (M-02)
+
+Use --tool-evidence com --reference-evidence nos novos journals. O init registra SHA-256 dos bytes dos sete arquivos distribuídos da skill sdd-implement: SKILL.md, check-execution.py, quatro referências e template de PR. O manifesto usa caminhos relativos à própria skill, inclusive se instalada em diretório ignorado pelo Git ou fora do projeto; não muda o fingerprint da aplicação. Confere arquivos regulares e estáveis, sem redirecionamentos internos. Cada operação que escreve/executa no journal exige igualdade com o manifesto; o comando tipado também a confere antes de associar o resultado, e close ATENDIDO vincula o hash do manifesto. Referência recuperada deve coincidir com a entrada do init e seus bytes arquivados. Não exclua ferramentas do inventário de aplicação quando nele estiverem.
+
+Report e --resume expõem tool_integrity (match, mismatch, unavailable, not-recorded), hash do manifesto, contagem e nomes relativos divergentes quando disponíveis. TOOL_INTEGRITY_PENDING indica impedimento atual. Check atual e close não passam com divergência. Preserve journal, arquivos e configuração; investigue e restaure bytes legítimos da versão compatível somente com autorização ou encaminhe nova validação pelo workflow. Não edite o manifesto, substitua a baseline ou faça downgrade automático. Troca de agente com cópia byte a byte equivalente é possível; não exige caminho absoluto igual. Check histórico usa o manifesto e snapshot de fechamento registrados e valida arquivos de referência arquivados, sem exigir a instalação original; report histórico diz historical-not-checked, não confirma a instalação atual. Journals sem metadado continuam legíveis, sem acrescentar prova retrospectiva. Este controle é focalizado na skill de implementação, não cobre todas as skills ignoradas, runtime carregado, autoria, dependências, permissões, mutações transitórias ou falsificação por quem controla verificador/journal. Não é raiz externa de confiança. Compare as origens e versões reais conforme doctor e auditoria.
 
 ## Revisão e encerramento
 

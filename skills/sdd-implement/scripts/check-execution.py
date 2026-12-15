@@ -256,6 +256,9 @@ def legacy_main():
 COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "environment-check", "bootstrap", "verify"}
 TARGET_EVENTS = {"review-start", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
 REFERENCES = {"scaffolds", "revisao", "verificacao"}
+# Fixed, portable manifest of the installed implementation skill, not Git inventory.
+TOOL_FILES = frozenset({"SKILL.md", "scripts/check-execution.py", "references/evidencias.md",
+                        "templates/pull-request.md"} | {"references/" + name + ".md" for name in REFERENCES})
 # Enabled for new journals that request both observed writes and reviewer verdicts.
 CHAIN_COMMANDS = {"red", "green", "regression", "environment-check"}
 CHAIN_TARGETS = CHAIN_COMMANDS | {"manual", "test-write", "change"}
@@ -587,6 +590,45 @@ def write_snapshot(root, scoped=False):
     return result
 
 
+def tool_manifest():
+    root = Path(__file__).resolve().parents[1]
+    result = {}
+    for name in sorted(TOOL_FILES):
+        sha = write_hash(root, name, TOOL_FILES)
+        need(valid_target(sha), "ferramental instalado ausente ou inválido: " + name)
+        result[name] = sha
+    return result
+
+
+def valid_tool_manifest(value):
+    return isinstance(value, dict) and set(value) == TOOL_FILES and all(valid_target(sha) for sha in value.values())
+
+
+def tool_summary(record, historical=False):
+    baseline = record.get("tool_manifest")
+    summary = {"status": "not-recorded", "manifest_sha256": None, "files": 0,
+               "changed": [], "close_snapshot": record.get("tool_close"),
+               "limit": "Igualdade de bytes da skill sdd-implement em checkpoints; não prova origem, todas as skills, código carregado, autorização ou alterações transitórias."}
+    if baseline is None:
+        return summary
+    summary.update(status="historical-not-checked", manifest_sha256=manifest_hash(baseline), files=len(baseline))
+    if historical:
+        return summary
+    try:
+        current = tool_manifest()
+    except (OSError, ValueError, RuntimeError):
+        summary["status"] = "unavailable"
+        return summary
+    summary["changed"] = sorted(name for name in baseline if current[name] != baseline[name])
+    summary["status"] = "mismatch" if summary["changed"] else "match"
+    return summary
+
+
+def require_tool_match(record):
+    need(tool_summary(record)["status"] in ("match", "not-recorded"),
+         "ferramental divergiu do init ou está indisponível; preserve o journal e confira report")
+
+
 def valid_write_snapshot(value):
     return (isinstance(value, dict)
             and all(valid_write_path(name) and valid_target(sha)
@@ -899,6 +941,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         need(header["reference_evidence"] is True, "modo de referência inválido")
         record["reference_evidence"] = True
         record["reference_captures"] = {}
+    if "tool_manifest" in header:
+        need(record.get("reference_evidence") and valid_tool_manifest(header["tool_manifest"]),
+             "manifesto de ferramental inválido ou sem evidência de referência")
+        record["tool_manifest"] = header["tool_manifest"]
     last_review_target = None
     review_cursor = 0
     born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
@@ -907,6 +953,8 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
     refs, pending, active, closed, count = set(), [], None, False, 0
     for row in rows[1:]:
         typ = row["type"]
+        need("tool_close" not in row or (typ == "close" and "tool_manifest" in record),
+             "snapshot de ferramental reservado ao close")
         if typ == "delivery":
             need(closed and not record.get("manual_close") and record.get("delivery")
                  and nonempty(row.get("ref")) and valid_target(row.get("target"))
@@ -938,6 +986,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             if "delivery" in row:
                 need(valid_delivery(row["delivery"]), "snapshot de entrega inválido")
                 record["delivery"] = row["delivery"]
+            if "tool_manifest" in record:
+                need(row.get("tool_close") == manifest_hash(record["tool_manifest"]),
+                     "close sem snapshot de ferramental correspondente ao init")
+                record["tool_close"] = row["tool_close"]
             record["last_decision"] = "ATENDIDO"
             closed = True
             continue
@@ -1220,6 +1272,9 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 if record.get("reference_evidence"):
                     sha = e.get("reference_sha256")
                     need(valid_target(sha), "read exige referência efetivamente recuperada pelo comando tipado")
+                    if "tool_manifest" in record:
+                        need(sha == record["tool_manifest"]["references/" + name + ".md"],
+                             "referência diverge dos bytes registrados no init")
                     if row is extra and reference_contents is not None:
                         need(hashlib.sha256(reference_contents).hexdigest() == sha,
                              "hash de referência divergente")
@@ -1296,9 +1351,11 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
     return record, pending, active, closed, count, refs, reviewed, verified
 
 
-def journal_errors(state, root, historical=False, coverage=None, current_target=None, diagnostics=None):
+def journal_errors(state, root, historical=False, coverage=None, current_target=None, diagnostics=None, tools=None):
     record, pending, active, closed, _, _, reviewed, verified = state
     errors = check(record, coverage=coverage)
+    if not historical and (tools if tools is not None else tool_summary(record))["status"] not in ("match", "not-recorded"):
+        errors.append("ferramental divergiu do init ou está indisponível; preserve o journal e confira report")
     if pending or active is not None:
         errors.append("comando sem associação ou interrompido")
     if record.get("open_review_target") is not None:
@@ -1329,7 +1386,7 @@ def preparation_summary(record):
             "limit": "Somente preparação associada; ausência de recibo não prova omissão nem dispensa, e presença não prova completude."}
 
 
-def resume_summary(state, coverage, errors, status, current_target, anchor, diagnostics):
+def resume_summary(state, coverage, errors, status, current_target, anchor, diagnostics, tools):
     """Locate pending checks without carrying forward claims of approval."""
     record, pending, active, closed, count, refs, reviewed, verified = state
     events = record["events"]
@@ -1340,6 +1397,8 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
                 for k, ids, _ in sorted(record["failed_steps"])]
     drift = current_target != anchor if anchor is not None else None
     checks = []
+    if tools["status"] not in ("match", "not-recorded"):
+        checks.append("TOOL_INTEGRITY_PENDING")
     if active is not None:
         checks.append("INTERRUPTED_COMMAND")
     if pending:
@@ -1380,6 +1439,7 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
         "reference_access": reference_summary(record, refs),
         "preparation": preparation_summary(record),
         "rejections": diagnostics, "attempts": attempt_summary(record),
+        "tool_integrity": tools,
         "criteria_without_recorded_evidence": missing, "failed_steps": failures,
         "commands": {
             "started": count, "completed": len(record["command_exits"]),
@@ -1411,8 +1471,9 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
                   or record.get("last_started_review_target"))
         if anchor is not None:
             current_target = fingerprint(root, scoped=bool(record.get("target_evidence")))
+    tools = tool_summary(record, historical=historical)
     errors = journal_errors(state, root, historical=historical, coverage=coverage,
-                            current_target=current_target, diagnostics=diagnostics)
+                            current_target=current_target, diagnostics=diagnostics, tools=tools)
     if record.get("manual_close"):
         status = "MANUAL_REGISTRADO"
     elif errors:
@@ -1424,7 +1485,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
     else:
         status = "CONSISTENTE_SEM_CLOSE"
     if resume:
-        print(json.dumps(resume_summary(state, coverage, errors, status, current_target, anchor, diagnostics),
+        print(json.dumps(resume_summary(state, coverage, errors, status, current_target, anchor, diagnostics, tools),
                          ensure_ascii=False, separators=(",", ":")))
         return 1 if errors or record.get("manual_close") else 0
     events = record["events"]
@@ -1454,6 +1515,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
               "reference_access": reference_summary(record, refs),
               "preparation": preparation_summary(record),
               "rejections": diagnostics, "attempts": attempt_summary(record),
+              "tool_integrity": tools,
               "verification": [
                   {"kind": e["kind"], "receipts": e.get("receipts", []),
                    "exit": e.get("exit"), "target": e.get("target")}
@@ -1574,6 +1636,8 @@ def journal_main():
                            help="Red com um CA por comando e CA de ambiente com evidência executável.")
             p.add_argument("--attempt-evidence", action="store_true",
                            help="Vincule retentativas e confira diagnóstico privado antes do handoff.")
+            p.add_argument("--tool-evidence", action="store_true",
+                           help="Fixe bytes do verificador e da skill de implementação fora do inventário Git.")
             p.add_argument("--criterion", action="append", help="ID:new, ID:regression, ID:manual ou ID:environment; repita por CA")
             p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
         if action in MARK_EVENTS:
@@ -1674,6 +1738,9 @@ def journal_main():
                 header["attempt_evidence"] = True
             if args.reference_evidence:
                 header["reference_evidence"] = True
+            if args.tool_evidence:
+                need(args.reference_evidence, "--tool-evidence exige --reference-evidence")
+                header["tool_manifest"] = tool_manifest()
             append(path, header, create=True)
             print(f"JOURNAL INICIADO: {path}")
             return 0
@@ -1713,6 +1780,7 @@ def journal_main():
             else:
                 print(f"JOURNAL CONSISTENTE — alvo={verified}; confirme evidências reais; não é aprovação de G4.")
             return 0
+        require_tool_match(record)
         if args.action == "record-delivery":
             need(closed and not record.get("manual_close") and record.get("delivery")
                  and nonempty(args.ref), "entrega exige close ATENDIDO com snapshot prévio e conferência real")
@@ -1820,6 +1888,7 @@ def journal_main():
                     event["target"] = fingerprint(root, scoped=scoped)
                 entry = {"type": "event", "event": event}
                 try:
+                    require_tool_match(record)
                     replay(path, entry)
                 except (JournalError, ValueError, KeyError, TypeError) as exc:
                     reject(path, args.action, str(exc), type(exc).__name__, receipt=seq)
@@ -1938,6 +2007,9 @@ def journal_main():
                 print("G4 PENDENTE: " + "; ".join(errors))
                 return 1
             entry = {"type": "close", "ref": args.ref, "target": fingerprint(root, scoped=scoped)}
+            if "tool_manifest" in record:
+                require_tool_match(record)
+                entry["tool_close"] = manifest_hash(record["tool_manifest"])
             if args.delivery_file:
                 snapshot = delivery_snapshot(root, args.task, args.delivery_file)
                 need(fingerprint(root, restore=snapshot, scoped=scoped) == verified and fingerprint(root, scoped=scoped) == verified,
