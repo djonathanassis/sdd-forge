@@ -450,15 +450,37 @@ def valid_delivery(value):
                     and type(item.get("executable")) is bool for name, item in value["files"].items()))
 
 
-def fingerprint(root, restore=None):
-    """Hash tracked and nonignored untracked working files, not index blobs."""
+def target_paths(root, scoped=False):
     need(git_root(root) == root, "raiz Git original mudou")
     result = subprocess.run(["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "-z"],
                             capture_output=True)
     need(result.returncode == 0, "não foi possível inventariar o worktree")
+    paths = set(result.stdout.split(b"\0")) - {b""}
+    if scoped:
+        tracked = subprocess.run(["git", "-C", str(root), "ls-files", "-c", "-z"], capture_output=True)
+        need(tracked.returncode == 0, "inventário rastreado indisponível")
+        for raw in paths - set(tracked.stdout.split(b"\0")):
+            path = root / os.fsdecode(raw)
+            if path.name != ".DS_Store":
+                continue
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
+            # Narrow exception: never exclude tracked, executable, special or redirected files.
+            if (stat.S_ISREG(info.st_mode) and not (info.st_mode & 0o111)
+                    and path.resolve().is_relative_to(root)
+                    and not any(parent.is_symlink() for parent in path.parents
+                                if parent != root and parent.is_relative_to(root))):
+                paths.remove(raw)
+    return paths
+
+
+def fingerprint(root, restore=None, scoped=False):
+    """Hash tracked and nonignored untracked files, retaining instruction files."""
     h = hashlib.sha256()
     remaining = set(restore["files"]) if restore else set()
-    for raw in sorted(set(result.stdout.split(b"\0")) - {b""}):
+    for raw in sorted(target_paths(root, scoped)):
         path = root / os.fsdecode(raw)
         need(path.is_relative_to(root) and path.resolve().is_relative_to(root),
              "caminho fora do worktree; use alternativa autorizada")
@@ -506,15 +528,11 @@ def valid_write_path(name):
             and all(part not in ("", ".", "..", ".git") for part in name.split("/")))
 
 
-def write_inventory(root):
-    need(git_root(root) == root, "raiz Git original mudou")
-    result = subprocess.run(["git", "-C", str(root), "ls-files", "-co",
-                             "--exclude-standard", "-z"], capture_output=True)
-    need(result.returncode == 0, "inventário de escrita indisponível")
-    return {os.fsdecode(raw) for raw in result.stdout.split(b"\0") if raw}
+def write_inventory(root, scoped=False):
+    return {os.fsdecode(raw) for raw in target_paths(root, scoped)}
 
 
-def write_hash(root, name, inventory):
+def write_hash(root, name, inventory, scoped=False):
     need(valid_write_path(name), "caminho de escrita inválido; use caminho relativo à raiz")
     path = root / name
     need(path.resolve().is_relative_to(root)
@@ -532,14 +550,17 @@ def write_hash(root, name, inventory):
     need((before.st_ino, before.st_size, before.st_mtime_ns, before.st_mode) ==
          (after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode),
          "arquivo mudou durante conferência de escrita")
+    if scoped:
+        return hashlib.sha256(b"file\0" + bytes([bool(before.st_mode & 0o111)])
+                              + bytes.fromhex(sha)).hexdigest()
     return sha
 
 
-def write_snapshot(root):
-    inventory = write_inventory(root)
+def write_snapshot(root, scoped=False):
+    inventory = write_inventory(root, scoped)
     result = {}
     for name in sorted(inventory):
-        sha = write_hash(root, name, inventory)
+        sha = write_hash(root, name, inventory, scoped)
         if sha is not None:
             result[name] = sha
     return result
@@ -551,14 +572,14 @@ def valid_write_snapshot(value):
                     for name, sha in value.items()))
 
 
-def write_delta(root, previous, paths, kind):
+def write_delta(root, previous, paths, kind, scoped=False):
     need(paths and len(set(paths)) == len(paths),
          "informe --path para cada arquivo efetivamente alterado, sem duplicatas")
-    inventory = write_inventory(root)
+    inventory = write_inventory(root, scoped)
     changes = {}
     for name in paths:
         before = previous.get(name)
-        after = write_hash(root, name, inventory)
+        after = write_hash(root, name, inventory, scoped)
         need(before != after, "nenhuma alteração de conteúdo observada: " + name)
         need(kind != "test-write" or after is not None,
              "test-write exige teste existente após a escrita: " + name)
@@ -575,13 +596,13 @@ def replay_write(record, event):
         need("write_delta" not in event and "write_checkpoint" not in event,
              "metadados de escrita sem observação no init")
         return
-    if kind == "scaffold":
+    if kind == "scaffold" and not record.get("target_evidence"):
         need("write_delta" not in event and valid_write_snapshot(checkpoint),
              "scaffold sem checkpoint de escrita")
         record["write_files"] = dict(checkpoint)
         return
-    need("write_checkpoint" not in event, "checkpoint reservado ao scaffold")
-    if kind not in WRITE_EVENTS:
+    need("write_checkpoint" not in event, "checkpoint reservado ao scaffold legado")
+    if kind not in WRITE_EVENTS and not (kind == "scaffold" and record.get("target_evidence")):
         need("write_delta" not in event, "delta reservado a test-write/change")
         return
     need(isinstance(delta, dict) and bool(delta), "evento de escrita sem delta observado")
@@ -600,6 +621,48 @@ def replay_write(record, event):
         else:
             previous[name] = after
     record["observed_write_events"] += 1
+
+
+def manifest_hash(manifest):
+    return hashlib.sha256(json.dumps(manifest, sort_keys=True, ensure_ascii=True,
+                                    separators=(",", ":")).encode("ascii")).hexdigest()
+
+
+def selected_manifest(snapshot, paths):
+    need(isinstance(paths, list) and paths and all(valid_write_path(n) for n in paths)
+         and len(set(paths)) == len(paths) and all(n in snapshot for n in paths),
+         "cópia exige caminhos distintos do alvo revisado")
+    return {name: snapshot[name] for name in paths}
+
+
+def copy_manifest(root, paths, initial=False):
+    need(root.is_dir() and not root.is_symlink() and root == root.resolve(),
+         "cópia limpa deve ser diretório físico")
+    if initial:
+        actual = set()
+        def fail(exc):
+            raise exc
+        for directory, dirs, names in os.walk(root, onerror=fail, followlinks=False):
+            for name in dirs:
+                p = Path(directory) / name
+                need(name != ".git" and not p.is_symlink(),
+                     "cópia inicial contém Git ou diretório redirecionado")
+            for name in names:
+                p = Path(directory) / name
+                need(stat.S_ISREG(p.lstat().st_mode),
+                     "cópia inicial contém arquivo não regular")
+                actual.add(p.relative_to(root).as_posix())
+        need(actual == set(paths), "cópia inicial deve conter exatamente os arquivos selecionados, sem extras")
+    snapshot = {name: write_hash(root, name, set(paths), scoped=True) for name in paths}
+    need(valid_write_snapshot(snapshot), "arquivo da cópia ausente ou inválido")
+    return manifest_hash(snapshot)
+
+
+def valid_copy_root(copy, root, journal):
+    private = journal.parent.resolve()
+    need(copy.is_absolute() and not copy.is_relative_to(root) and not root.is_relative_to(copy)
+         and not copy.is_relative_to(private) and not private.is_relative_to(copy),
+         "cópia limpa deve estar isolada do worktree e journal")
 
 
 def append(path, entry, create=False):
@@ -731,6 +794,12 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         record["criterion_evidence"] = True
     need(record.get("criterion_evidence") or all(c["kind"] != "environment" for c in record["criteria"]),
          "CA de ambiente exige --criterion-evidence")
+    if "target_evidence" in header:
+        need(header["target_evidence"] is True and record.get("review_chain"),
+             "modo de alvo exige observação e vereditos")
+        record["target_evidence"] = True
+        record["copy_sessions"] = {}
+        record["copy_receipts"] = []
     if "reference_evidence" in header:
         need(header["reference_evidence"] is True, "modo de referência inválido")
         record["reference_evidence"] = True
@@ -809,6 +878,19 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                  and nonempty(row["cwd"]), "comando inválido")
             if record.get("red_evidence") and isinstance(row.get("intent"), dict) and row["intent"].get("kind") == "red":
                 validate_red_intent(record, row["intent"])
+            if record.get("target_evidence") and isinstance(row.get("intent"), dict) and row["intent"].get("kind") == "bootstrap":
+                copy = row.get("copy_evidence")
+                need(isinstance(copy, dict) and set(copy) == {"paths", "target", "initial"},
+                     "bootstrap exige evidência de cópia selecionada")
+                valid_copy_root(Path(row["cwd"]), Path(header["root"]), path)
+                expected = manifest_hash(selected_manifest(record["write_files"], copy["paths"]))
+                previous = record["copy_sessions"].get(row["cwd"])
+                need(copy["target"] == expected and row.get("target") == reviewed
+                     and type(copy["initial"]) is bool and copy["initial"] == (previous is None)
+                     and (previous is None or previous == expected),
+                     "manifesto da cópia não corresponde ao alvo ou sessão")
+            else:
+                need("copy_evidence" not in row, "metadados da cópia reservados ao bootstrap")
             count += 1
             active = row
         elif typ == "result":
@@ -824,13 +906,21 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             duration = row.get("duration_ms")
             if type(duration) is int and duration >= 0:
                 record["command_durations"].append(duration)
-            pending.append(dict(row, before=active.get("target"), intent=active.get("intent")))
+            if "copy_evidence" in active:
+                need("copy_target" in row and (row["copy_target"] is None or valid_target(row["copy_target"])),
+                     "resultado sem fingerprint da cópia")
+            else:
+                need("copy_target" not in row, "fingerprint de cópia sem início correspondente")
+            pending.append(dict(row, before=active.get("target"), intent=active.get("intent"),
+                                copy_evidence=active.get("copy_evidence"), cwd=active["cwd"]))
             active = None
         elif typ == "discard":
             need(active is None and pending and nonempty(row.get("ref")), "descarte exige tentativa capturada e motivo")
             for receipt in pending:
                 if receipt.get("intent"):
                     record["failed_steps"].add(step_key(receipt["intent"]))
+                    if record.get("target_evidence") and receipt["intent"]["kind"] == "bootstrap":
+                        record["copy_sessions"].clear()
                     if receipt["intent"]["kind"] == "red" and receipt["exit"] == 0:
                         key = step_key(receipt["intent"])
                         born_green = [k for k in born_green if k != key] + [key]
@@ -902,6 +992,17 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 if record.get("review_chain") and k in CHAIN_COMMANDS:
                     need(all(r.get("before") == target == r.get("target") for r in pending),
                          "evidência de CA exige alvo estável antes/depois do comando")
+                if k == "bootstrap" and record.get("target_evidence"):
+                    need(len(pending) == 1 and isinstance(pending[0].get("copy_evidence"), dict),
+                         "bootstrap exige cópia limpa vinculada ao comando tipado")
+                    receipt = pending[0]
+                    copy = receipt["copy_evidence"]
+                    need(receipt.get("copy_target") == copy["target"],
+                         "arquivos selecionados da cópia mudaram durante bootstrap")
+                    record["copy_sessions"][receipt["cwd"]] = copy["target"]
+                    record["copy_receipts"].append({"receipt": receipt["seq"], "original_target": target,
+                                                    "copy_target": copy["target"], "files": len(copy["paths"]),
+                                                    "initial": copy["initial"]})
                 if k in ("bootstrap", "verify"):
                     need("verificacao" in refs, "leia verificacao antes dos comandos")
                     need(target == reviewed and all(r.get("before") == target == r.get("target") for r in pending),
@@ -923,9 +1024,12 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     snapshot = e.get("review_snapshot")
                     need(valid_write_snapshot(snapshot), "review-start sem snapshot observado")
                     if last_review_target is None:
-                        # Establish the observed baseline for subsequent review corrections.
-                        # This is not proof of writes before the first review.
-                        record["write_files"] = dict(snapshot)
+                        if record.get("target_evidence"):
+                            need(snapshot == record["write_files"],
+                                 "alterações não registradas desde init; confira baseline e deltas reais")
+                        else:
+                            # Preserve the historical first-review baseline.
+                            record["write_files"] = dict(snapshot)
                     else:
                         need(snapshot == record["write_files"],
                              "alterações não registradas desde revisão anterior; registre delta real")
@@ -959,6 +1063,8 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                      "tentativa anterior à revisão ainda não repetida com sucesso")
                 need(all(c["id"] in covered for c in record["criteria"] if c["kind"] != "manual"),
                      "revisão exige evidência automatizada dos critérios afetados")
+                if record.get("target_evidence"):
+                    record["copy_sessions"].clear()
                 review_start = target
                 record["last_started_review_target"] = target
                 if record.get("review_verdicts"):
@@ -1054,7 +1160,7 @@ def journal_errors(state, root, historical=False, coverage=None, current_target=
             errors.append("histórico exige close ATENDIDO")
     elif record["events"][-1]["kind"] == "handoff":
         expected = record.get("delivery_target", verified) if closed else verified
-        actual = fingerprint(root) if current_target is None else current_target
+        actual = fingerprint(root, scoped=bool(record.get("target_evidence"))) if current_target is None else current_target
         if not (reviewed == verified and actual == expected):
             errors.append("worktree mudou após revisão/verificação; " +
                           ("G4 histórico não valida o alvo atual; confira entrega ou revalide" if closed else "reabra e revalide"))
@@ -1135,7 +1241,7 @@ def report(state, root, historical=False, resume=False):
                   or record.get("active_review_target") or reviewed
                   or record.get("last_started_review_target"))
         if anchor is not None:
-            current_target = fingerprint(root)
+            current_target = fingerprint(root, scoped=bool(record.get("target_evidence")))
     errors = journal_errors(state, root, historical=historical, coverage=coverage,
                             current_target=current_target)
     if record.get("manual_close"):
@@ -1192,6 +1298,13 @@ def report(state, root, historical=False, resume=False):
         result["review"]["causal_chain"] = "observed-delta-and-target"
         for item in criteria:
             item["target"] = coverage.get(item["id"], {}).get("target")
+    if record.get("target_evidence"):
+        result["target_evidence"] = {
+            "scope": "git-tracked-and-nonignored-except-untracked-nonexecutable-DS_Store",
+            "first_review": "init-plus-declared-deltas",
+            "clean_copy_receipts": record["copy_receipts"],
+            "limit": "Manifesto de caminhos selecionados e bit executável; não prova completude do escopo, isolamento Docker, ausência de dependências externas ou mudanças transitórias."
+        }
     if record.get("criterion_evidence"):
         result["criterion_evidence"] = "single-ca-red-and-environment-check"
     if record.get("red_evidence"):
@@ -1278,6 +1391,8 @@ def journal_main():
                            help="Exija classificação e marcador de falha antes de executar Red.")
             p.add_argument("--bootstrap-ca", action="append", default=[],
                            help="CA novo cujo comportamento é bootstrap; repita por ID, conforme plano.")
+            p.add_argument("--target-evidence", action="store_true",
+                           help="Cadeia desde init, metadado Finder não rastreado excluído, bootstrap com cópia vinculada.")
             p.add_argument("--reference-evidence", action="store_true",
                            help="read recupera, exibe e arquiva a referência instalada, não apenas declara.")
             p.add_argument("--criterion-evidence", action="store_true",
@@ -1290,7 +1405,7 @@ def journal_main():
                 p.add_argument("--name", choices=sorted(REFERENCES), required=True)
             if action in ("scaffold", "change"):
                 p.add_argument("--environment", choices=("yes", "no"), required=True)
-            if action in WRITE_EVENTS:
+            if action in WRITE_EVENTS or action == "scaffold":
                 p.add_argument("--path", action="append", help="arquivo alterado relativo à raiz; repita por arquivo")
             if action == "change":
                 p.add_argument("--material", choices=("yes", "no"), required=True)
@@ -1317,6 +1432,9 @@ def journal_main():
             p.add_argument("--ref", required=True, help="conferência real do delta de status/evidências pelo workflow")
         if action == "run":
             p.add_argument("argv", nargs=argparse.REMAINDER)
+        if action == "bootstrap":
+            p.add_argument("--clean-copy", type=Path, help="diretório físico isolado para executar o comando")
+            p.add_argument("--copy-path", action="append", default=[], help="arquivo revisado relativo à raiz; repita por arquivo")
         if action in COMMAND_EVENTS:
             p.add_argument("--ref", required=True)
             if action in ("red", "green", "regression", "environment-check"):
@@ -1349,7 +1467,10 @@ def journal_main():
             header = {"type": "init", "schema": 3, "root": str(root),
                       "criteria": data["criteria"], "ref": data["ref"]}
             if args.observe_writes:
-                header["write_baseline"] = write_snapshot(root)
+                header["write_baseline"] = write_snapshot(root, scoped=args.target_evidence)
+            if args.target_evidence:
+                need(args.observe_writes and args.review_verdicts, "--target-evidence exige observação e vereditos")
+                header["target_evidence"] = True
             if args.review_verdicts:
                 header["review_verdicts"] = True
             if args.observe_writes and args.review_verdicts:
@@ -1373,6 +1494,7 @@ def journal_main():
         state = replay(path)
         record, pending, active, closed, count, refs, reviewed, verified = state
         root = Path(json.loads(path.read_text(encoding="utf-8").splitlines()[0])["root"])
+        scoped = bool(record.get("target_evidence"))
         if args.action == "report":
             if not args.historical:
                 need(root.is_dir(), "worktree original indisponível")
@@ -1401,8 +1523,8 @@ def journal_main():
         if args.action == "record-delivery":
             need(closed and not record.get("manual_close") and record.get("delivery")
                  and nonempty(args.ref), "entrega exige close ATENDIDO com snapshot prévio e conferência real")
-            current = fingerprint(root)
-            need(fingerprint(root, restore=record["delivery"]) == verified and fingerprint(root) == current,
+            current = fingerprint(root, scoped=scoped)
+            need(fingerprint(root, restore=record["delivery"], scoped=scoped) == verified and fingerprint(root, scoped=scoped) == current,
                  "delta fora dos registros de entrega ou alvo instável; revalide")
             before = record.get("delivery_target", verified)
             if current != before:
@@ -1414,6 +1536,8 @@ def journal_main():
         need(not closed, "journal já encerrado")
         if args.action == "run" or args.action in COMMAND_EVENTS:
             intent = None
+            clean_copy = None
+            copy_evidence = None
             argv = args.argv if args.action == "run" else command
             if args.action in COMMAND_EVENTS:
                 need(not pending and nonempty(args.ref), "resolva comando pendente; informe referência real")
@@ -1432,25 +1556,47 @@ def journal_main():
                 expected = dict(intent, exit=1 if args.action == "red" else 0)
                 validate_prefix(record, criterion_events(expected, record["criteria"]))
                 if args.action in ("bootstrap", "verify"):
-                    need("verificacao" in refs and reviewed == fingerprint(root),
+                    need("verificacao" in refs and reviewed == fingerprint(root, scoped=scoped),
                          "comando final exige revisão do alvo atual e leitura de verificacao")
+                if args.action == "bootstrap":
+                    if scoped:
+                        need(args.clean_copy is not None and args.copy_path,
+                             "bootstrap exige --clean-copy e --copy-path no modo de alvo")
+                        supplied = args.clean_copy.absolute()
+                        clean_copy = supplied.resolve(strict=True)
+                        need(supplied == clean_copy, "informe caminho físico da cópia, sem redirecionamento")
+                        valid_copy_root(clean_copy, root, path)
+                        paths = sorted(args.copy_path)
+                        expected_copy = manifest_hash(selected_manifest(record["write_files"], paths))
+                        initial = str(clean_copy) not in record["copy_sessions"]
+                        need(initial or record["copy_sessions"][str(clean_copy)] == expected_copy,
+                             "manifesto selecionado mudou; use cópia limpa")
+                        need(copy_manifest(clean_copy, paths, initial=initial) == expected_copy,
+                             "bytes ou permissões da cópia divergem do alvo revisado")
+                        copy_evidence = {"paths": paths, "target": expected_copy, "initial": initial}
+                    else:
+                        need(args.clean_copy is None and not args.copy_path,
+                             "opções de cópia exigem --target-evidence no init")
             if argv and argv[0] == "--":
                 argv = argv[1:]
             need(argv and active is None and record["events"][-1]["kind"] != "handoff",
                  "comando ausente, interrompido ou após handoff")
             seq = count + 1
-            start = {"type": "start", "seq": seq, "argv": argv, "cwd": os.getcwd()}
+            start = {"type": "start", "seq": seq, "argv": argv,
+                     "cwd": str(clean_copy) if clean_copy is not None else os.getcwd()}
+            if copy_evidence is not None:
+                start["copy_evidence"] = copy_evidence
             if intent:
                 start["intent"] = intent
             if "verificacao" in refs or record.get("review_chain"):
-                start["target"] = fingerprint(root)
+                start["target"] = fingerprint(root, scoped=scoped)
             replay(path, start)
             append(path, start)
             log = path.parent / f"command-{seq:04}.log"
             started = time.monotonic()
             with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as stream:
                 try:
-                    code = subprocess.run(argv, stdout=stream, stderr=subprocess.STDOUT).returncode
+                    code = subprocess.run(argv, cwd=clean_copy, stdout=stream, stderr=subprocess.STDOUT).returncode
                     if code < 0:
                         code = 128 - code
                 except OSError as exc:
@@ -1459,7 +1605,12 @@ def journal_main():
             result = {"type": "result", "seq": seq, "exit": code, "sha256": digest(log),
                       "duration_ms": round((time.monotonic() - started) * 1000)}
             if "target" in start:
-                result["target"] = fingerprint(root)
+                result["target"] = fingerprint(root, scoped=scoped)
+            if copy_evidence is not None:
+                try:
+                    result["copy_target"] = copy_manifest(clean_copy, copy_evidence["paths"])
+                except (OSError, ValueError):
+                    result["copy_target"] = None
             append(path, result)
             with log.open("rb") as stream:
                 stream.seek(max(0, log.stat().st_size - 16384))
@@ -1468,7 +1619,7 @@ def journal_main():
             if intent:
                 event = dict(intent)
                 if needs_target(intent["kind"], record):
-                    event["target"] = fingerprint(root)
+                    event["target"] = fingerprint(root, scoped=scoped)
                 entry = {"type": "event", "event": event}
                 try:
                     replay(path, entry)
@@ -1491,7 +1642,7 @@ def journal_main():
             sources = {"Standards": args.standards_file, "Spec": args.spec_file}
             contents = {axis: read_report(source) for axis, source in sources.items() if source is not None}
             entry = {"type": "review-interrupted", "reason": args.reason, "ref": args.ref,
-                     "target": record["open_review_target"], "observed_target": fingerprint(root),
+                     "target": record["open_review_target"], "observed_target": fingerprint(root, scoped=scoped),
                      "report_files": {axis: hashlib.sha256(data).hexdigest()
                                       for axis, data in contents.items()}}
             replay(path, entry, review_contents=contents)
@@ -1514,19 +1665,21 @@ def journal_main():
                 need((args.action == "review-result") == bool(record.get("review_verdicts")),
                      "journal com vereditos exige review-result; preserve modo legado nos anteriores")
             if "write_files" in record:
-                if event["kind"] in WRITE_EVENTS:
-                    need(args.action in WRITE_EVENTS,
-                         "journal com observação exige test-write/change tipado com --path")
-                    event["write_delta"] = write_delta(root, record["write_files"], args.path, event["kind"])
+                if event["kind"] in WRITE_EVENTS or (scoped and event["kind"] == "scaffold"):
+                    need(args.action == event["kind"],
+                         "journal com observação exige test-write/change tipado com --path"
+                         if event["kind"] in WRITE_EVENTS else "scaffold exige caminhos tipados com --path")
+                    event["write_delta"] = write_delta(root, record["write_files"], args.path, event["kind"], scoped)
                 elif event["kind"] == "scaffold":
+                    need(args.action != "scaffold" or not args.path, "--path de scaffold exige modo de alvo")
                     event["write_checkpoint"] = write_snapshot(root)
-            elif args.action in WRITE_EVENTS:
+            elif args.action in WRITE_EVENTS or args.action == "scaffold":
                 need(not args.path, "--path exige init --observe-writes; preserve o journal anterior")
             if needs_target(event["kind"], record):
-                event["target"] = fingerprint(root)
+                event["target"] = fingerprint(root, scoped=scoped)
             if record.get("review_chain") and event["kind"] == "review-start":
-                event["review_snapshot"] = write_snapshot(root)
-                need(fingerprint(root) == event["target"], "alvo mudou durante snapshot de revisão")
+                event["review_snapshot"] = write_snapshot(root, scoped)
+                need(fingerprint(root, scoped=scoped) == event["target"], "alvo mudou durante snapshot de revisão")
             entry = {"type": "event", "event": event}
             if event["kind"] == "read" and record.get("reference_evidence"):
                 need(args.action == "read", "use read tipado para recuperar a referência instalada")
@@ -1575,10 +1728,10 @@ def journal_main():
                 reject(path, "close", "; ".join(errors), "PendingEvidence")
                 print("G4 PENDENTE: " + "; ".join(errors))
                 return 1
-            entry = {"type": "close", "ref": args.ref, "target": fingerprint(root)}
+            entry = {"type": "close", "ref": args.ref, "target": fingerprint(root, scoped=scoped)}
             if args.delivery_file:
                 snapshot = delivery_snapshot(root, args.task, args.delivery_file)
-                need(fingerprint(root, restore=snapshot) == verified and fingerprint(root) == verified,
+                need(fingerprint(root, restore=snapshot, scoped=scoped) == verified and fingerprint(root, scoped=scoped) == verified,
                      "snapshot não corresponde ao alvo revisado")
                 entry["delivery"] = snapshot
         replay(path, entry)
