@@ -32,6 +32,8 @@
 
 - Pós R2 (incremento 19): rastreabilidade de requisitos/cenários relevantes, correção focalizada de cobertura por regressão e dois eixos, modelos neutros de revisão por eixo e conferência de afirmações materiais no handoff. Sem novo gate ou prova automática de independência, cobertura ou C9.
 
+- Pós R2 (incremento 20): diagnóstico de trace JSONL reconhece mcp__opencode__skill/input.id com retorno correlacionado, além de Skill/input.skill, sem inferir runtime, origem ou contrato; rejeita correlação ambígua. Fixtures sintéticas, confirmação real pendente.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.

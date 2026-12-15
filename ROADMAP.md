@@ -26,7 +26,7 @@ Candidata funcional congelada no commit `92e5aa6bef3005b0600763ce6b80f38430185ca
 
 ### Estabilização após auditoria R2
 
-TEST-0721-06-R2: 15 PASS / 4 FAIL / 1 NÃO VERIFICADO; aprovado com ressalvas pelo auditor, C9 FAIL leve. Ver VALIDATION.md. Incrementos 16–19 tratam A-01 (prepare inicial manual), M-01/M-05 (diagnóstico e retentativas), M-02 (integridade focalizada do ferramental) e M-03/M-06/M-07 (cobertura, revisão neutra e fidelidade); 20 proposto para trace; 21 regressão e repetição R3. Escopo focalizado em regressões demonstradas, não redução de gates. CI novo e R3 pendentes, depois 07, 01, 02, 03, 04, 05. Medir eficiência em sessão nova após setup, com condições equivalentes e limites explícitos.
+TEST-0721-06-R2: 15 PASS / 4 FAIL / 1 NÃO VERIFICADO; aprovado com ressalvas pelo auditor, C9 FAIL leve. Ver VALIDATION.md. Incrementos 16–20 tratam A-01 (prepare inicial manual), M-01/M-05 (diagnóstico e retentativas), M-02 (integridade focalizada do ferramental), M-03/M-06/M-07 (cobertura, revisão neutra e fidelidade) e B-01 (adaptador de trace híbrido, ainda sem confirmação real); 21 regressão e repetição R3. Escopo focalizado em regressões demonstradas, não redução de gates. CI novo e R3 pendentes, depois 07, 01, 02, 03, 04, 05. Medir eficiência em sessão nova após setup, com condições equivalentes e limites explícitos.
 
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 

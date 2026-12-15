@@ -42,36 +42,67 @@ def claude_records(raw):
     return rows
 
 
+# Exact tool names and argument contracts in the assistant/user JSONL envelope.
+# The bridge was reported by the R2 audit; its real export remains to be validated.
+JSONL_SKILL_TOOLS = {"Skill": "skill", "mcp__opencode__skill": "id"}
+
+
+def bridge_content_observed(content):
+    # MCP returns may be a string or a sequence of typed text blocks.
+    # Do not interpret arbitrary objects, assistant prose or nested tool names.
+    if isinstance(content, str):
+        return bool(content.strip())
+    return any(obj(block).get("type") == "text"
+               and isinstance(obj(block).get("text"), str) and obj(block)["text"].strip()
+               for block in blocks(content))
+
+
 def claude_events(rows, first, last, required):
     calls = {}
+    all_calls = {}
     results = {}
     # Correlate only records in the selected range; old invocations cannot authorize a new task.
     for number, row in enumerate(rows, 1):
         if not first <= number <= last:
             continue
         message = obj(row.get("message"))
+        session = row.get("sessionId")
+        session = session if isinstance(session, str) and session else None
         for block in blocks(message.get("content")):
             block = obj(block)
-            if row.get("type") == "assistant" and message.get("role") == "assistant" and block.get("type") == "tool_use" and block.get("name") == "Skill":
-                name = obj(block.get("input")).get("skill")
+            if row.get("type") == "assistant" and message.get("role") == "assistant" and block.get("type") == "tool_use":
                 key = block.get("id")
-                if isinstance(name, str) and name in required and isinstance(key, str) and key:
-                    calls.setdefault(key, []).append((name, number))
+                if not isinstance(key, str) or not key:
+                    continue
+                # A repeated ID, even from another tool or unrequested skill, is ambiguous.
+                all_calls[key] = all_calls.get(key, 0) + 1
+                tool = block.get("name")
+                if not isinstance(tool, str) or tool not in JSONL_SKILL_TOOLS:
+                    continue
+                name = obj(block.get("input")).get(JSONL_SKILL_TOOLS[tool])
+                if isinstance(name, str) and name in required:
+                    calls.setdefault(key, []).append((name, number, tool, session))
             elif row.get("type") == "user" and message.get("role") == "user" and block.get("type") == "tool_result":
                 key = block.get("tool_use_id")
-                if isinstance(key, str):
-                    status = "FAILED" if block.get("is_error") is True else (
-                        "INVOKED" if block.get("is_error", False) is False and bool(block.get("content")) else "UNVERIFIED")
-                    results.setdefault(key, []).append((number, status))
+                if isinstance(key, str) and key:
+                    results.setdefault(key, []).append((number, block, session))
     events = []
     for key, matches in calls.items():
-        for name, number in matches:
+        for name, number, tool, session in matches:
             returns = results.get(key, [])
-            if len(matches) == len(returns) == 1 and returns[0][0] > number:
-                end, status = returns[0]
-            else:
-                end, status = None, "UNVERIFIED"
-            events.append({"skill": name, "record": number, "result_record": end, "state": status})
+            end, status = None, "UNVERIFIED"
+            if all_calls[key] == len(matches) == len(returns) == 1 and returns[0][0] > number:
+                result_number, block, result_session = returns[0]
+                if session is None or result_session is None or session == result_session:
+                    end = result_number
+                    content = block.get("content")
+                    present = bridge_content_observed(content) if tool == "mcp__opencode__skill" else bool(content)
+                    if block.get("is_error") is True:
+                        status = "FAILED"
+                    elif block.get("is_error", False) is False and present:
+                        status = "INVOKED"
+            events.append({"skill": name, "record": number, "result_record": end,
+                           "state": status, "tool": tool})
     return events
 
 
@@ -121,7 +152,8 @@ def opencode_events(rows, first, last, required):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--agent", required=True, choices=("claude-code", "opencode"))
+    parser.add_argument("--agent", required=True, choices=("claude-code", "opencode"),
+                        help="Selecione o formato: claude-code (JSONL, inclusive ponte OpenCode) ou opencode (export messages).")
     parser.add_argument("--trace", required=True, type=Path)
     parser.add_argument("--require", action="append", required=True, help="nome exato; repita por skill")
     parser.add_argument("--from-record", required=True, type=int, help="primeiro registro da demanda, 1-based")
@@ -146,11 +178,12 @@ def main(argv=None):
             skills.append({"skill": name, "state": state, "events": found})
         complete = all(skill["state"] == "INVOKED" for skill in skills)
         print(json.dumps({
-            "agent": args.agent, "trace_sha256": hashlib.sha256(raw).hexdigest(),
+            "agent": args.agent, "format": "assistant-user-jsonl" if args.agent == "claude-code" else "opencode-messages",
+            "trace_sha256": hashlib.sha256(raw).hexdigest(),
             "range": [args.from_record, last], "skills": skills,
             "all_invocations_observed": complete,
             "contract_execution": "UNVERIFIED", "origin_and_release": "UNVERIFIED",
-            "limit": "Trace fornecido não autenticado; não comprova contrato, origem, aprovação, cobertura de subagentes nem ordem de escrita fora do intervalo."
+            "limit": "Trace fornecido não autenticado; agent seleciona formato, não identidade do runtime. Não comprova contrato, origem, aprovação, cobertura de subagentes nem ordem de escrita fora do intervalo."
         }, ensure_ascii=False, indent=2))
         return 0 if complete else 1
     except (OSError, UnicodeError, ValueError, TypeError):
