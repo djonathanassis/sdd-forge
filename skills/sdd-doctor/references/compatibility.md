@@ -30,3 +30,8 @@
 ## Untangle Codebase v0.7.19
 
 - Instalado por padrão no escopo selecionado, com SHA fixado em DEPENDENCIES. `--no-untangle` ou `--core-only` dispensam instalação e aviso de ausência, sem remover cópias nem ocultar conflitos. O registro `modular-sdd-untangle-ref` indica a origem registrada, não a integridade atual. Doctor não executa a skill. Preserve `disable-model-invocation: true`; instalação não autoriza refatoração nem comprova modo somente leitura.
+
+## Diagnóstico de compatibilidade (ciclo v0.7.21)
+
+- OpenCode: inventário inclui raízes ancestrais potenciais; caminhos e SHA-256 do SKILL.md são evidências de arquivos, não de precedência nem de invocação. Cópias com auxiliares diferentes também divergem. Confirme a origem na sessão antes de utilizar um contrato ambíguo; não remova cópias automaticamente.
+- No diagnóstico normal OpenCode, um núcleo não vazio com metadado de nome válido em root candidato evita falso ERROR de ausência no destino preferencial. A origem efetivamente carregada continua UNKNOWN. Auxiliares do doctor devem coexistir no mesmo candidato. O modo `--install-check` continua exigindo o destino selecionado pelo instalador; não confunda compatibilidade com instalação bem-sucedida. O diagnóstico Claude permanece restrito aos seus caminhos.

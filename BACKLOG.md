@@ -116,3 +116,19 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-099 | Alta | TEST-0719-02 F001 | Journal e logs privados persistentes fora do worktree, referências duráveis, sem reconstruir registros antigos. | Parcial no TEST-0719-02: journals persistidos fora do worktree. A cópia privada da F001 não levou os 10 pareceres nem a spec original; a metodologia não grava pareceres. |
 | MEL-100 | Alta | TEST-0719-02 achados 1 e 2 | Múltiplos ciclos Red–Green por CA (fatias), com referências distintas, red-reject para Red que nasce verde e ciclo incompleto bloqueando o handoff; schema 3. | Implementado; 1ª revisão independente não aprovou; 2ª aprovou com ressalvas, sem bloqueadores; validada em sessão real no TEST-0719-03 (dois ciclos Red–Green), o que resolve o bloqueio desta melhoria; caminhos negativos cobertos só offline. A publicação ainda depende da matriz em VALIDATION.md. red-reject descarta um Red aceito por vez. Não bloqueantes, sem implementação na v0.7.19 (avaliar depois): novo test-write após red-reject; referências comparadas como texto, por Red e Green; Red que falha ao executar só se resolve pela mesma referência; estado redundante e muitos conjuntos em check(); cobertura de mutação parcial; com Red que falhou ao executar pendente em ciclo reaberto, red-reject descarta o Red aceito (recuperável por regression, test-write e a mesma referência). |
 | MEL-101 | Média | TEST-0719-02 achados 3 e 10 | Validação integrada de features e releases, incluindo quando repetir a instalação limpa. | Candidata para versão futura; não implementada. |
+
+## Evidência de uso real — StockFlow / OpenCode (v0.7.20)
+
+Auditoria supervisionada: G0–G3 sustentados; G4 ficou pendente corretamente. Não duplicar IDs. A referência é a auditoria sanitizada, não os logs privados da sessão.
+
+| Achado | Itens existentes | Critério adicional do ciclo v0.7.21 |
+| --- | --- | --- |
+| AUD-01/02/03 | MEL-031, MEL-049 | Distinguir destino do instalador de raízes compatíveis; inventariar candidatos ancestrais, hashes e divergências; confirmar a origem na sessão. Diagnóstico normal não deve falhar apenas pela ausência de .opencode; install-check preserva destino obrigatório. |
+| AUD-04 | MEL-088/090/094 | Decidir necessidade de HLD/LLD no G0; encaminhar módulos donos antes de concluir G1 sem solicitação separada; preservar aprovações e dispensa justificada. |
+| AUD-05 | MEL-093 | Distinguir leitura de invocação observada antes do artefato; fallback autorizado quando indisponível; testar comportamento real. |
+| AUD-06 | MEL-056/058, MEL-097/098, R21-01 | Exigir cadeia observável entre alvos de revisão, delta e regressões vinculadas ao alvo novo; preservar journals históricos. |
+| AUD-07/08 | MEL-084, R21-04/05 | Respeitar contrato de revisão, aguardar e agregar eixos; falha de provedor mantém gate pendente, sem parecer fabricado. |
+| AUD-09 | MEL-043/100, R21-01 | Evidência Red proporcional à falha observada; não atribuir falha de bootstrap a asserção funcional não alcançada. |
+| AUD-10 | MEL-030, R21-06 | Medir cenários comparáveis antes de declarar ganho de eficiência. |
+
+Primeiro incremento: diagnóstico de caminhos compatíveis e correção do roteamento HLD/LLD e tarefas/plano; testes offline adicionados, execução e validação real pendentes. Inventário estático não é resolvedor universal de precedência nem enforcement de invocação. Demais achados continuam pendentes de implementação/validação no escopo vigente.
