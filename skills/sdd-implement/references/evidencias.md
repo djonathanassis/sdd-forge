@@ -2,6 +2,15 @@
 
 Leia antes da primeira escrita/scaffold. Python 3.10+ da metodologia, não runtime da aplicação. Um journal por tarefa, um escritor, fora do worktree em diretório privado persistente. Prefira um diretório de estado do usuário (não /tmp nem scratchpad da sessão), ou destino privado já autorizado. Inicie na raiz Git após apresentar CA/plano. Resolva S (caminho absoluto de scripts/check-execution.py da skill instalada) e J (caminho absoluto journal.jsonl). Preserve journals anteriores, não migre nem reconstrua evidências. Não registre segredos. Sem Git/alvo suportado, alternativa manual autorizada. O journal não intercepta ferramentas nem comprova independência.
 
+## Fluxo Light mínimo
+
+Antes do init e de qualquer escrita, confira o plano apresentado pelo workflow ou equivalente: G0 (tipo, abrangência, risco e dispensa justificada de módulos), IDs estáveis e tipos dos CA com a prova prevista por ID, arquivos/componentes, passos, comandos e seam aplicável. Se faltar mapeamento, apresente a versão curta corrigida antes de escrever; não copie CA de exemplos nem reclassifique após executar. Preserve a autorização real; só pergunte por decisão material, seam exigido ainda não confirmado ou bloqueio concreto. Não imponha aprovação rotineira, arquivo de plano ou documento adicional.
+
+- Se escrever Dockerfile/Compose/configuração manualmente, sem importação de gerador, registre change de ambiente com os caminhos realmente alterados e CA de ambiente afetados; não simule scaffold, prepare ou read de scaffolds. Consulte scaffolds quando houver geração/importação ou saída temporária que exija o checklist. A configuração de ambiente não pode introduzir comportamento de produto antes do Red aplicável.
+- Use environment-check para CA de ambiente e Red/Green para comportamento novo. Prefira passos necessários à prova, sem guard artificial, script auxiliar, README ou dependência fora do escopo. Comandos de uso no chat bastam quando não houver documento exigido/alterado.
+- Não repita preflight já coberto por execução capturada no alvo pertinente: escolha somente verificações adicionais que revelem falha distinta, exigência do projeto ou risco real. Não repita sondagens, consultas externas, leitura de referência ou confirmação de seam por rotina. Não reutilize recibos para forjar eventos distintos; a verificação final após revisão e o bootstrap limpo aplicável continuam exigidos.
+- Invoque sdd-implement antes da primeira escrita, tdd para CA funcionais automatizáveis e code-review conforme contrato e política. Mantenha revisão, journal privado, handoff, G4, Docker e autorizações Git. Sem comprovação, declare pendência. Não confunda simplificação com dispensa de evidência.
+
 ## Fluxo normal
 
 ~~~sh
@@ -13,7 +22,8 @@ J="$JDIR/journal.jsonl"
 Confira sucesso e caminho privado fora do worktree antes de init. Não sobrescreva journals anteriores; preserve logs e referências/pareceres pertinentes junto ao journal, sem segredos. Não faça upload, commit, descarte ou cópia de credenciais automaticamente. Registre caminho e alvo no artefato canônico; não dependa da memória da sessão.
 
 ~~~sh
-python3 "$S" init "$J" --observe-writes --review-verdicts --red-evidence --criterion-evidence --reference-evidence --criterion CA1:new --criterion CA4:environment --ref "mensagem real com CA/plano"
+python3 "$S" init "$J" --observe-writes --review-verdicts --red-evidence --criterion-evidence --reference-evidence --criterion CA1:new --criterion CA2:environment --ref "mensagem real com CA/plano"
+# Somente se houver geração/importação:
 python3 "$S" read "$J" --name scaffolds --ref "preparação de scaffold"
 python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
 ~~~
@@ -64,10 +74,10 @@ Classifique no plano antes do init: new para comportamento novo, regression para
 Após scaffold/preparação ou mudança de ambiente autorizada, execute o comando real que demonstra o CA:
 
 ```bash
-python3 "$S" environment-check "$J" --ca CA4 --ref "suíte no container conforme plano" -- docker compose run --rm app php artisan test
+python3 "$S" environment-check "$J" --ca CA2 --ref "suíte no container conforme plano" -- docker compose run --rm app php artisan test
 ```
 
-O comando exige sucesso capturado no alvo estável e CA de ambiente; não exige Red nem tdd. Não substitui Red/Green funcional, bootstrap limpo após revisão ou verify final. Alteração de ambiente invalida evidência de ambiente; mudança que cite CA4 ou material sem IDs também exige repetir a prova. Se a prova já ocorreu fora do journal, não declare recibo retroativo. Use a execução real pertinente, sem repetir comandos só para fabricar falhas. Se a classificação já registrada não corresponder ao plano, preserve o journal, reporte a divergência e solicite revalidação/alternativa autorizada; não invente testes para fechar G4. Exit 0 demonstra execução capturada, não semântica do requisito nem isolamento Docker.
+O comando exige sucesso capturado no alvo estável e CA de ambiente; não exige Red nem tdd. Não substitui Red/Green funcional, bootstrap limpo após revisão ou verify final. Alteração de ambiente invalida evidência de ambiente; mudança que cite o CA de ambiente ou material sem IDs também exige repetir a prova. Se a prova já ocorreu fora do journal, não declare recibo retroativo. Use a execução real pertinente, sem repetir comandos só para fabricar falhas. Se a classificação já registrada não corresponder ao plano, preserve o journal, reporte a divergência e solicite revalidação/alternativa autorizada; não invente testes para fechar G4. Exit 0 demonstra execução capturada, não semântica do requisito nem isolamento Docker.
 
 ### Red focalizado (v0.7.21)
 

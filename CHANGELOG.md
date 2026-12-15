@@ -18,6 +18,8 @@
 
 - Integridade do relato: read recupera e arquiva referência instalada no modo --reference-evidence, sem tratar hash como compreensão; report diferencia captura/declarado e expõe evidências finais. Handoff proporcional confronta limites, sugestões e decisões com fontes reais.
 
+- Light proporcional: G0/IDs/tipos/provas previstas no plano curto existente antes do init; mudança manual de ambiente sem scaffold fictício; reutilização de preflights pertinentes, sem documentos ou consultas opcionais por rotina. Mantém revisão e verificação final, sem alegar economia medida.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.

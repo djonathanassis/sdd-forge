@@ -54,6 +54,27 @@ class CriterionEvidence(unittest.TestCase):
         self.assertEqual(r['criteria'][0]['receipts'], [2])
         self.call('check', '--historical')
 
+    def test_manual_environment_needs_no_fictitious_scaffold(self):
+        (self.root / 'Dockerfile').write_text('fixture')
+        self.mark('change', '--ca', 'CA4', '--path', 'Dockerfile',
+                  '--material', 'yes', '--environment', 'yes')
+        self.command('environment-check', 'CA4')
+        self.review()
+        self.mark('read', '--name', 'verificacao')
+        self.command('verify', expected=2)  # clean bootstrap still required
+        self.command('bootstrap')
+        self.command('verify')
+        self.mark('handoff')
+        self.call('close', 'ATENDIDO', 'checked')
+        r = self.report(expected=0)
+        self.assertEqual(r['criteria'][0]['evidence'], 'environment-check')
+        self.assertEqual(r['tdd']['recorded_reds'], [])
+        self.assertEqual(r['commands']['started'], 3)
+        rows = [json.loads(line) for line in self.journal.read_text().splitlines()]
+        self.assertFalse(any(row.get('event', {}).get('kind') == 'scaffold' or
+                             row.get('event', {}).get('name') == 'scaffolds'
+                             for row in rows))
+
     def test_environment_change_invalidates_check(self):
         self.command('environment-check', 'CA4')
         (self.root / 'Dockerfile').write_text('changed')
