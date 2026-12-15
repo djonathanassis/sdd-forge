@@ -26,7 +26,7 @@ Candidata funcional congelada no commit `92e5aa6bef3005b0600763ce6b80f38430185ca
 
 ### Estabilização após auditoria R2
 
-TEST-0721-06-R2: 15 PASS / 4 FAIL / 1 NÃO VERIFICADO; aprovado com ressalvas pelo auditor, C9 FAIL leve. Ver VALIDATION.md. Incrementos 16–20 tratam A-01 (prepare inicial manual), M-01/M-05 (diagnóstico e retentativas), M-02 (integridade focalizada do ferramental), M-03/M-06/M-07 (cobertura, revisão neutra e fidelidade) e B-01 (adaptador de trace híbrido, ainda sem confirmação real); 21 regressão e repetição R3. Escopo focalizado em regressões demonstradas, não redução de gates. CI novo e R3 pendentes, depois 07, 01, 02, 03, 04, 05. Medir eficiência em sessão nova após setup, com condições equivalentes e limites explícitos.
+TEST-0721-06-R2: 15 PASS / 4 FAIL / 1 NÃO VERIFICADO; aprovado com ressalvas pelo auditor, C9 FAIL leve. Ver VALIDATION.md. Incrementos 16–20 tratam A-01 (prepare inicial manual), M-01/M-05 (diagnóstico e retentativas), M-02 (integridade focalizada do ferramental), M-03/M-06/M-07 (cobertura, revisão neutra e fidelidade) e B-01 (adaptador de trace híbrido, ainda sem confirmação real); 21 consolida CI 3/3 (381 testes em cada ambiente no SHA 7e755f3) e protocolo R3 em VALIDATION.md. Escopo focalizado em regressões demonstradas, não redução de gates. R3 pendente, depois 07, 01, 02, 03, 04, 05; CI do SHA final a confirmar. Medir eficiência em sessão nova após setup, com condições equivalentes e limites explícitos.
 
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 
@@ -82,7 +82,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
-| v0.7.21 (candidata não publicada) | Confiabilidade, eficiência e experiência de uso | Congelada após incremento 15; CI 353 testes, 3/3 no SHA 92e5aa6; C9 e cenários reais pendentes |
+| v0.7.21 (candidata não publicada) | Confiabilidade, eficiência e experiência de uso | Congelada após correções R2; CI 381 testes por ambiente, 3/3 no SHA 7e755f3; protocolo R3 preparado, C9 e cenários reais pendentes |
 | v0.7.22–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
 | v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |

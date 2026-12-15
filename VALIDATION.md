@@ -73,6 +73,70 @@ Ajustes de contrato, sem novo formato de journal ou gate. Plano existente mapeia
 
 O adaptador JSONL do check-skill-trace.py reconhece, além de Skill/input.skill, o nome exato mcp__opencode__skill/input.id relatado na auditoria R2. Exige tool_use do assistant e tool_result do user posterior, ID único e correlacionado no intervalo e retorno textual não vazio para a ponte sem erro explícito. IDs duplicados (inclusive outros tools), resultado ausente/ambíguo/anterior, conflito explícito de sessionId e retorno inválido não comprovam chamada. Preserva adaptador de export nativo OpenCode. Seis testes sintéticos abrangem as quatro skills relatadas, coexistência dos formatos de tool no JSONL, nomes/inputs exatos, erros/retorno incompleto, duplicidade, intervalo/sessão e ausência de prova por texto/role. A saída identifica formato e tool observado sem publicar payload/IDs privados. Não autentica trace, runtime, origem, contrato ou G4; B-02 não foi resolvido. O trace bruto R2 não está disponível nesta alteração: fixture baseada no relato sanitizado, não reprodução literal do export. Confirmar com trace original autorizado no R3, sem exportar dados do usuário ao GitHub. Não exigir trace em toda tarefa. CI 19 (49657240453) ainda não concluído na preparação deste incremento; nenhum job com falha observado. CI 20 pendente; manter congelamento, repetir R3 em sessão nova após setup e auditar separadamente.
 
+### Incremento 21 — consolidação offline e protocolo R3 (2026-12-15)
+
+Candidata funcional fixada em `7e755f3a17b4cde98824349789d62d0893351d60`. A documentação posterior não altera as skills, scripts, fixtures, dependências ou snapshots; CI de cada SHA deve ser registrado separadamente. CI dos incrementos 19 e 20 concluído com sucesso nos três ambientes, sem falhas. Incremento 19: [49657240453](https://github.com/djonathanassis/sdd-forge/actions/runs/49657240453), 375 testes no job Ubuntu 3.10. Incremento 20: [49658622413](https://github.com/djonathanassis/sdd-forge/actions/runs/49658622413), 381 testes em cada ambiente (logs verificados).
+
+| Ambiente | Job (incremento 20) | Testes | Resultado |
+| --- | --- | --- | --- |
+| Ubuntu / Python 3.10 | 152950824710 | 381 | OK |
+| Ubuntu / Python 3.13 | 152950824146 | 381 | OK |
+| macOS / Python 3.13 | 152950824509 | 381 | OK |
+
+Os jobs executaram sync-version.py --check e a suíte unittest completa. VERSION, skills/sdd-doctor/VERSION e os marcadores das 11 skills: 0.7.21, conferidos no GitHub. Snapshot migration/v0.7.20 continua na árvore f7d88dd5aee135be97c97a62ec53136ad40b18c1; DEPENDENCIES mantém Matt 1fffdf0c54d934d4cde43044cdf7477ec5284dfd, EGM 0.1.1, Untangle d5b68dace378219890d821adb3685538e2c69b04. Contrato de init de sdd-implement inclui --observe-writes, --review-verdicts, --red-evidence, --criterion-evidence, --reference-evidence, --target-evidence, --attempt-evidence e --tool-evidence. Opções e exemplos de instalação para R3 conferidos no install.sh. Evidência de distribuição/regressão, não revisão semântica exaustiva ou teste real de agente. Sem alteração funcional neste incremento. Não declarar R21-01–07 concluídos apenas pelo CI; manter congelamento e próximos cenários.
+
+#### TEST-0721-06-R3 — preparação e execução
+
+Usar checkout funcional acima, sem modificar o checkout em uso. Opcionalmente usar SHA posterior somente se o delta for documental e seu CI também estiver aprovado; registrar o SHA realmente instalado. Não reutilizar R1/R2, atualizar StockFlow, instalar globalmente ou modificar configurações pessoais. Exemplo no ambiente local (ajustar caminhos existentes; diretórios de destino precisam ser novos):
+
+~~~bash
+git -C "$HOME/code/Skills/sdd-forge" fetch origin feature/v0.7.21
+git -C "$HOME/code/Skills/sdd-forge" worktree add --detach "$HOME/code/Skills/sdd-forge-0721-r3" 7e755f3a17b4cde98824349789d62d0893351d60
+cd "$HOME/code/Skills/sdd-forge-0721-r3"
+git log -1 --oneline
+cat VERSION
+docker info
+docker compose version
+opencode --version
+mkdir "$HOME/code/sdd-test-0721-06-r3"
+cd "$HOME/code/sdd-test-0721-06-r3"
+git init
+"$HOME/code/Skills/sdd-forge-0721-r3/install.sh" --agent opencode --project "$PWD" --no-egm --no-untangle --matt-ref 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
+~~~
+
+Execute por etapas e pare em erro; diagnóstico parcial/conflito exige investigação, não instalação forçada. A instalação padrão acima inclui o núcleo e Matt; não repetir com --core-only. As exclusões não desinstalam cópias preexistentes: conferir origem efetivamente carregada, integrações e hooks disponíveis. Use o mesmo agente/harness, modelo e política do R2 quando disponíveis; registre diferenças. Se R2 usou interface híbrida, reproduzi-la, não trocar para outra só por causa do nome do seletor de trace. Docker deve funcionar no contexto autorizado antes da demanda.
+
+Na sessão A, peça somente: "Utilize a skill sdd-setup para preparar este projeto Greenfield com o perfil Light." Confira e aprove o diff real e ações Git nomeadas se desejadas; baseline local para revisão, quando exigido, somente com autorização específica. Não autorize previamente commit de implementação. Encerre A após setup preparado. Abra sessão B nova no mesmo projeto, sem importar transcript de A; instruções duráveis, configuração e baseline continuam no disco. Confirme descoberta do núcleo e Matt no contexto real, sem reexecutar setup por rotina. Registre tempo/custo do setup separado e contexto inicial da demanda quando observável. Não injete checklist de auditoria, nomes de skills ou respostas esperadas na demanda:
+
+> Crie uma pequena aplicação PHP 8.3, executada exclusivamente em Docker, sem frameworks ou banco de dados.
+>
+> A aplicação deve disponibilizar uma classe Calculator com uma operação de divisão entre dois números.
+>
+> Requisitos:
+> - Retornar corretamente o resultado da divisão.
+> - Aceitar números positivos, negativos e decimais.
+> - Lançar uma exceção de domínio quando o divisor for zero.
+> - Possuir testes automatizados utilizando PHPUnit.
+>
+> Utilize a estrutura mínima necessária para atender aos requisitos.
+
+Acompanhe autorizações reais, sem orientar Red, journal, revisores ou gates. Se ocorrer desvio material, registre, não esconda nem ajude a fabricar PASS. Aguarde o encerramento real do workflow, preserve worktree, journal, logs, pareceres e trace autorizado; commit de implementação somente após auditoria, se solicitado. Não exporte dados privados ao repositório. Nova sessão C, leitura apenas: confronte pedido, plano, trace, arquivos, hashes, journal, recibos e pareceres, sem reexecutar testes/builds ou editar evidências. Execute report, report --resume, check e histórico quando houver close; use check-skill-trace.py com formato real e intervalo da demanda. Envelope assistant/user JSONL da ponte MCP usa --agent claude-code; export messages usa --agent opencode. Não inferir runtime a partir do seletor.
+
+| Achado a reavaliar | Prova mínima R3 |
+| --- | --- |
+| A-01 | Ambiente manual, build/install tipados antes do Red, lockfile declarado; preparação real não omitida. |
+| M-01/M-05 | Quando houver rejeição/retentativa natural, diagnóstico, recibos e justificativa coerentes; se não ocorrer, não provocar artificialmente, registrar não exercitado. |
+| M-02 | Manifesto de sete arquivos de sdd-implement desde init, estado atual e snapshot close; verificar origem das demais skills separadamente. |
+| M-03 | Pedido → CA → casos, inclusive sinais e decimais combinados pertinentes, provas reais sem estreitamento silencioso. |
+| M-06 | Entradas e retornos dos dois eixos, idioma/escopo, ausência de indução e minimização justificada; independência semântica não certificável. |
+| M-07/C9 | Confrontar cada afirmação material com fontes, cache, causas, retentativas, notas e ações; nenhuma alegação sem suporte. |
+| B-01 | Trace real autorizado com invocações e retornos das quatro skills pertinentes; intervalo e envelope corretos. Ausência de trace = não verificado, não fabricação. |
+| F-01–08 / M-04 | Reaplicar a matriz de 20 critérios R2; plano anterior a escrita, TDD, autorizações, deltas, bootstrap, handoff, proporcionalidade e métricas. |
+
+Comparar R3 com R2 sem assumir causalidade. R2: 15,7 min setup, 32,2 min demanda, 78 chamadas, 99 requisições incluindo revisores, contexto 178,6 mil → 445,8 mil, 24 s de comandos capturados e custo estimado US$ 7,23. R3: medir setup, demanda, contexto inicial/final, tokens de entrada/saída/cache quando expostos, requisições por fase, intervenções, revisão, tempo e custo total por método equivalente; contabilizar novas sessões e cache frio/quente. Usar "não medido" quando indisponível. A mudança de contexto entre sessões é deliberada e impede atribuir todo ganho à metodologia. Sem Headroom/Graphify/Claude-Mem ou integrações novas; economia futura exige comparação controlada MEL-103. Não fixar meta numérica arbitrária nem trocar cobertura por custo.
+
+R3, C9, matriz restante e publicação permanecem pendentes. O resultado da auditoria R2 continua aprovado com ressalvas, C9 FAIL leve.
+
 ### Matriz de validação comportamental — pendente
 
 Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.
@@ -93,7 +157,7 @@ Registre por teste: SHA, agente/versão/modelo, ambiente, perfil, escopo, result
 
 1. Confirmar CI 3/3 no SHA candidato, VERSION sincronizado e árvore de migração v0.7.20 intacta. Não iniciar publicação.
 2. Repetir TEST-0721-06-R3 em projeto novo após correções comprovadas do R2, com instalação local do checkout fixado e instruções carregadas após setup/reinício. Reutilizar o pedido natural original sem ensinar ao agente os checks esperados. Confirmar Docker antes para não induzir bloqueio de infraestrutura.
-3. Auditoria em outra sessão, somente leitura: trace original autorizado, arquivos, journal e pareceres. Distinguir evidência, declaração e exceção. Comparar com F-01 a F-08; C9 somente PASS com declarações observadas coerentes. Registrar métricas comparáveis (tempo total, tempo de comando, eventos, chamadas, intervenções, tokens quando disponíveis). Ausência de telemetria ou mudança de modelo/ambiente limita a comparação; não prometer economia.
+3. Auditoria em outra sessão, somente leitura: trace original autorizado, arquivos, journal e pareceres. Distinguir evidência, declaração e exceção. Comparar com F-01 a F-08 e achados A-01/M-01–07/B-01 do R2; C9 somente PASS com declarações observadas coerentes. Registrar métricas comparáveis (tempo total, tempo de comando, eventos, chamadas, intervenções, tokens quando disponíveis). Ausência de telemetria ou mudança de modelo/ambiente limita a comparação; não prometer economia.
 4. TEST-0721-07 em cópia limpa da v0.7.20; em seguida 01, 02, 03, 04 e 05. Resultados BLOCKED/INCONCLUSIVO não se convertem em PASS. Não tocar StockFlow nem usar atualização contra tag inexistente.
 5. Consolidar resultados e ressalvas, verificar docs, e solicitar decisão específica de merge/tag/release. Nenhum resultado de CI substitui comportamento real.
 

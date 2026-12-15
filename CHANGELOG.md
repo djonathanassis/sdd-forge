@@ -34,6 +34,8 @@
 
 - Pós R2 (incremento 20): diagnóstico de trace JSONL reconhece mcp__opencode__skill/input.id com retorno correlacionado, além de Skill/input.skill, sem inferir runtime, origem ou contrato; rejeita correlação ambígua. Fixtures sintéticas, confirmação real pendente.
 
+- Incremento 21: consolidação documental do CI funcional (381 testes por ambiente no SHA 7e755f3; run 49658622413) e protocolo TEST-0721-06-R3. Sem alteração de código, sem publicar e sem antecipar conclusão comportamental.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.
