@@ -4,7 +4,7 @@ Leia antes da primeira escrita/scaffold. Python 3.10+ da metodologia, não runti
 
 ## Fluxo Light mínimo
 
-Antes do init e de qualquer escrita, confira o plano apresentado pelo workflow ou equivalente: G0 (tipo, abrangência, risco e dispensa justificada de módulos), IDs estáveis e tipos dos CA com a prova prevista por ID, arquivos/componentes, passos, comandos e seam aplicável. Se faltar mapeamento, apresente a versão curta corrigida antes de escrever; não copie CA de exemplos nem reclassifique após executar. Preserve a autorização real; só pergunte por decisão material, seam exigido ainda não confirmado ou bloqueio concreto. Não imponha aprovação rotineira, arquivo de plano ou documento adicional.
+Antes do init e de qualquer escrita, confira o plano apresentado pelo workflow ou equivalente: G0 (tipo, abrangência, risco e dispensa justificada de módulos), IDs estáveis e tipos dos CA com a prova prevista por ID, arquivos/componentes, passos, comandos e seam aplicável. No mapeamento requisito → CA → cenário/prova, confira classes de entrada, limites, erros e cruzamentos relevantes para o pedido; não confunda lista de exemplos com cobertura. Se faltar mapeamento, apresente a versão curta corrigida antes de escrever; não copie CA de exemplos nem reclassifique após executar. Preserve a autorização real; só pergunte por decisão material, seam exigido ainda não confirmado ou bloqueio concreto. Não imponha aprovação rotineira, arquivo de plano ou documento adicional.
 
 - Se escrever Dockerfile/Compose/configuração manualmente, registre change de ambiente com os caminhos e CA de ambiente realmente afetados. Não simule scaffold ou read de scaffolds. Capture build/install iniciais reais com prepare, um comando por recibo, após esse change e antes de Red ou outra prova de CA. Se gerar lockfile/configuração, confira e registre o novo delta de ambiente antes de prosseguir. Consulte scaffolds somente quando houver geração/importação ou saída temporária que exija o checklist. Não introduza comportamento de produto antes do Red aplicável.
 - Use environment-check para CA de ambiente e Red/Green para comportamento novo. Prefira passos necessários à prova, sem guard artificial, script auxiliar, README ou dependência fora do escopo. Comandos de uso no chat bastam quando não houver documento exigido/alterado.
@@ -147,7 +147,18 @@ Antes do handoff, derive os fatos mecânicos de report e confronte os recibos e 
 - **Limites e exceções:** origem/revisão não confirmada, autorização de alternativa, tracker/spec/baseline ausente, execução parcial/cache e demais limitações pertinentes; cite sugestões relevantes não aplicadas, com motivo. Se parecer foi retranscrito, declare-o; não diga igualdade byte a byte sem prova.
 - **Decisão e entrega:** estado registrado do G4 e pendências/autorizações Git. Antes de close, não anuncie G4 atendido. Após close, confira report/check e confronte o resumo final; corrija afirmação inexata, não reescreva a evidência original.
 
-Não invente campos para fatos ausentes: use NÃO VERIFICADO, NÃO APLICÁVEL com motivo ou PENDENTE conforme o caso. Não reproduza logs completos, nem transforme este roteiro em novo gate mecânico.
+Conferência de afirmações materiais (M-07), no próprio campo pertinente:
+
+| Afirmação | Fonte mínima e tratamento fiel |
+|---|---|
+| Cobertura de requisito/contrato ou seam | Teste real, cenário/asserção, código pertinente e recibo; grep de log não é inspeção do código. Caso documentado não exercitado não tem cobertura integral. |
+| Cache/pull a frio | Log completo pertinente (etapas FROM/CACHED, pull/download quando observados) e estado anterior quando necessário. Etapa de build executada não prova imagens-base novas. Tail parcial ou estado inicial ausente = NÃO VERIFICADO para pull a frio; não force execução só para obter esse dado. |
+| Causa de rejeição | Mensagem real em rejections.jsonl e recibo quando houver; se causa interna não demonstrada, cite a mensagem e identifique hipótese como hipótese. Não leia código do verificador por rotina; encaminhe suspeita à auditoria. |
+| Red retentado | Recibos anterior/novo, marcador e argv reais; diga se a escolha veio de log anterior, formato ou teste. Não atribua predeclaração à primeira tentativa se ocorreu depois. |
+| Parecer e sugestão | Eixo, rodada, achado e disposição efetiva; não generalize nota de Spec para ambos. Se retranscrito, indique limite de origem/integralidade. |
+| Ações e contagens | Eventos, recibos e ferramentas efetivamente observados; não transforme exit 0, previsão ou consulta parcial em ação realizada. |
+
+Se faltar prova de requisito, aplique a rota de teste/regressão e revisão focalizada de revisao.md, ou mantenha G4 pendente. Não invente campos para fatos ausentes: use NÃO VERIFICADO, NÃO APLICÁVEL com motivo ou PENDENTE conforme o caso. Não reproduza logs completos, nem transforme este roteiro em novo gate mecânico.
 
 Registre handoff com ref do resumo real e execute:
 

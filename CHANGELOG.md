@@ -30,6 +30,8 @@
 
 - Pós R2 (incremento 18): manifesto de bytes da skill de implementação com --tool-evidence, conferência atual independente de Git, referência vinculada ao init e snapshot no close. Histórico não exige instalação original; escopo focalizado, sem raiz de confiança externa.
 
+- Pós R2 (incremento 19): rastreabilidade de requisitos/cenários relevantes, correção focalizada de cobertura por regressão e dois eixos, modelos neutros de revisão por eixo e conferência de afirmações materiais no handoff. Sem novo gate ou prova automática de independência, cobertura ou C9.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.
