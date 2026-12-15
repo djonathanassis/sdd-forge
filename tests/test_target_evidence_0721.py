@@ -94,9 +94,9 @@ class TargetEvidence(unittest.TestCase):
         shutil.copy2(self.root / 'app.php', clean / 'app.php')
         return clean
 
-    def bootstrap(self, clean, script='pass', expected=0):
+    def bootstrap(self, clean, script='pass', expected=0, ref='clean'):
         # Private journal and copy must be siblings, not within each other.
-        return self.call('bootstrap', '--ref', 'clean', '--clean-copy', str(clean.resolve()),
+        return self.call('bootstrap', '--ref', ref, '--clean-copy', str(clean.resolve()),
                          '--copy-path', 'app.php', '--', sys.executable, '-c', script,
                          expected=expected)
 
@@ -142,6 +142,39 @@ class TargetEvidence(unittest.TestCase):
         self.assertEqual((self.root / 'app.php').read_text(), 'original')
         shutil.copy2(self.root / 'app.php', clean / 'app.php')
         self.bootstrap(clean)
+        self.finish()
+
+    def test_retry_repeats_known_sequence_from_first_step(self):
+        self.isolated()
+        clean = self.prepare_copy()
+        self.bootstrap(clean, ref='step-one')
+        self.bootstrap(clean, 'raise SystemExit(1)', expected=1, ref='step-two')
+        self.assertTrue(self.report()['target_evidence']['retry_pending'])
+        before = self.journal.read_bytes()
+        self.bootstrap(clean, expected=2, ref='step-two')
+        self.assertEqual(before, self.journal.read_bytes())
+        self.call('verify', '--ref', 'verify', '--', sys.executable, '-c', 'pass', expected=2)
+        self.bootstrap(clean, ref='step-one')
+        self.assertTrue(self.report()['target_evidence']['retry_pending'])
+        self.bootstrap(clean, ref='step-two')
+        self.finish()
+        evidence = self.report('--historical', expected=0)['target_evidence']
+        self.assertFalse(evidence['retry_pending'])
+        self.assertEqual(evidence['current_copy_steps'], 2)
+        self.assertEqual(evidence['known_retry_steps'], 2)
+        self.assertEqual([r['initial'] for r in evidence['clean_copy_receipts']], [True, True, False])
+
+    def test_bootstrap_cannot_mix_two_copies_in_one_sequence(self):
+        self.isolated()
+        clean = self.prepare_copy()
+        other = self.state / 'other-copy'
+        other.mkdir()
+        shutil.copy2(self.root / 'app.php', other / 'app.php')
+        self.bootstrap(clean, ref='step-one')
+        before = self.journal.read_bytes()
+        self.bootstrap(other, expected=2, ref='step-two')
+        self.assertEqual(before, self.journal.read_bytes())
+        self.bootstrap(clean, ref='step-two')
         self.finish()
 
     def test_legacy_finder_scope_unchanged(self):

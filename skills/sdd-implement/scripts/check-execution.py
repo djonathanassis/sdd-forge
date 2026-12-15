@@ -206,6 +206,9 @@ def check(record, final=True, coverage=None):
     if not final:
         return errors
     require(not record.get("failed_steps"), "tentativa tipada sem repetição bem-sucedida")
+    if record.get("copy_sequence_evidence"):
+        require(len(record["copy_sequence"]) >= len(record["copy_retry_prefix"]),
+                "bootstrap interrompido: repita toda a sequência conhecida")
     require(not record.get("manual_close"), "encerramento manual registrado; não é G4 automático")
     for cid in kinds:
         require(cid in greens, f"{cid}: evidência final ausente")
@@ -800,6 +803,12 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         record["target_evidence"] = True
         record["copy_sessions"] = {}
         record["copy_receipts"] = []
+    if "copy_sequence_evidence" in header:
+        need(header["copy_sequence_evidence"] is True and record.get("target_evidence"),
+             "sequência de cópia exige modo de alvo")
+        record["copy_sequence_evidence"] = True
+        record["copy_sequence"] = []
+        record["copy_retry_prefix"] = []
     if "reference_evidence" in header:
         need(header["reference_evidence"] is True, "modo de referência inválido")
         record["reference_evidence"] = True
@@ -885,6 +894,13 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 valid_copy_root(Path(row["cwd"]), Path(header["root"]), path)
                 expected = manifest_hash(selected_manifest(record["write_files"], copy["paths"]))
                 previous = record["copy_sessions"].get(row["cwd"])
+                if record.get("copy_sequence_evidence"):
+                    need(not record["copy_sessions"] or previous is not None,
+                         "bootstrap da mesma rodada exige a mesma cópia isolada")
+                    index = len(record["copy_sequence"])
+                    retry = record["copy_retry_prefix"]
+                    need(index >= len(retry) or row["intent"]["ref"] == retry[index],
+                         "repita a sequência limpa conhecida desde o primeiro passo com referências estáveis")
                 need(copy["target"] == expected and row.get("target") == reviewed
                      and type(copy["initial"]) is bool and copy["initial"] == (previous is None)
                      and (previous is None or previous == expected),
@@ -921,6 +937,11 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     record["failed_steps"].add(step_key(receipt["intent"]))
                     if record.get("target_evidence") and receipt["intent"]["kind"] == "bootstrap":
                         record["copy_sessions"].clear()
+                        if record.get("copy_sequence_evidence"):
+                            attempted = record["copy_sequence"] + [receipt["intent"]["ref"]]
+                            if len(attempted) > len(record["copy_retry_prefix"]):
+                                record["copy_retry_prefix"] = attempted
+                            record["copy_sequence"] = []
                     if receipt["intent"]["kind"] == "red" and receipt["exit"] == 0:
                         key = step_key(receipt["intent"])
                         born_green = [k for k in born_green if k != key] + [key]
@@ -1000,9 +1021,14 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     need(receipt.get("copy_target") == copy["target"],
                          "arquivos selecionados da cópia mudaram durante bootstrap")
                     record["copy_sessions"][receipt["cwd"]] = copy["target"]
+                    if record.get("copy_sequence_evidence"):
+                        record["copy_sequence"].append(e["ref"])
                     record["copy_receipts"].append({"receipt": receipt["seq"], "original_target": target,
                                                     "copy_target": copy["target"], "files": len(copy["paths"]),
                                                     "initial": copy["initial"]})
+                if k == "verify" and record.get("copy_sequence_evidence"):
+                    need(len(record["copy_sequence"]) >= len(record["copy_retry_prefix"]),
+                         "bootstrap interrompido: repita toda a sequência conhecida")
                 if k in ("bootstrap", "verify"):
                     need("verificacao" in refs, "leia verificacao antes dos comandos")
                     need(target == reviewed and all(r.get("before") == target == r.get("target") for r in pending),
@@ -1065,6 +1091,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                      "revisão exige evidência automatizada dos critérios afetados")
                 if record.get("target_evidence"):
                     record["copy_sessions"].clear()
+                if record.get("copy_sequence_evidence"):
+                    # Preserve the known retry obligation across a new review.
+                    # Successful sequences from an earlier target are not reused.
+                    record["copy_sequence"] = []
                 review_start = target
                 record["last_started_review_target"] = target
                 if record.get("review_verdicts"):
@@ -1197,6 +1227,8 @@ def resume_summary(state, coverage, errors, status, current_target, anchor):
             checks.append("REVIEW_PENDING")
         if "bootstrap limpo final pendente" in errors:
             checks.append("CLEAN_BOOTSTRAP_PENDING")
+        if record.get("copy_sequence_evidence") and len(record["copy_sequence"]) < len(record["copy_retry_prefix"]):
+            checks.append("CLEAN_BOOTSTRAP_RETRY_PENDING")
         if "verificação completa final pendente" in errors:
             checks.append("FINAL_VERIFICATION_PENDING")
         if events[-1]["kind"] != "handoff":
@@ -1305,6 +1337,10 @@ def report(state, root, historical=False, resume=False):
             "clean_copy_receipts": record["copy_receipts"],
             "limit": "Manifesto de caminhos selecionados e bit executável; não prova completude do escopo, isolamento Docker, ausência de dependências externas ou mudanças transitórias."
         }
+    if record.get("copy_sequence_evidence"):
+        result["target_evidence"]["known_retry_steps"] = len(record["copy_retry_prefix"])
+        result["target_evidence"]["current_copy_steps"] = len(record["copy_sequence"])
+        result["target_evidence"]["retry_pending"] = len(record["copy_sequence"]) < len(record["copy_retry_prefix"])
     if record.get("criterion_evidence"):
         result["criterion_evidence"] = "single-ca-red-and-environment-check"
     if record.get("red_evidence"):
@@ -1471,6 +1507,7 @@ def journal_main():
             if args.target_evidence:
                 need(args.observe_writes and args.review_verdicts, "--target-evidence exige observação e vereditos")
                 header["target_evidence"] = True
+                header["copy_sequence_evidence"] = True
             if args.review_verdicts:
                 header["review_verdicts"] = True
             if args.observe_writes and args.review_verdicts:
@@ -1558,6 +1595,9 @@ def journal_main():
                 if args.action in ("bootstrap", "verify"):
                     need("verificacao" in refs and reviewed == fingerprint(root, scoped=scoped),
                          "comando final exige revisão do alvo atual e leitura de verificacao")
+                if args.action == "verify" and record.get("copy_sequence_evidence"):
+                    need(len(record["copy_sequence"]) >= len(record["copy_retry_prefix"]),
+                         "bootstrap interrompido: repita toda a sequência conhecida")
                 if args.action == "bootstrap":
                     if scoped:
                         need(args.clean_copy is not None and args.copy_path,

@@ -31,6 +31,13 @@ Correção 13 (F-05/F-07): plano Light com G0, IDs/tipos, prova prevista, passos
 
 Correção 14 (F-08): modo --target-evidence preserva proteção de instruções e demais arquivos Git, exclui somente .DS_Store regular não executável e não rastreado; snapshot inclui bit executável e primeiro review-start exige cadeia desde init (scaffold com deltas reais). Bootstrap tipado executa no cwd da cópia isolada e vincula manifesto selecionado do alvo revisado antes/depois; inventário inicial exato da seleção, sem prova de completude ou isolamento de containers. Nove regressões offline adicionadas; compatibilidade de journals anteriores preservada. CI do incremento 12 (49606531649) aprovado nos três ambientes; CI atual e repetição real pendentes.
 
+### Incremento 15 — congelamento e revisão integrada
+
+- CI dos incrementos 11, 12 e 13 concluído com sucesso nos três ambientes (49605959949, 49606531649, 49607466025). Incremento 14 (49608571752) Ubuntu/Python 3.13 aprovado na consulta inicial; demais jobs ainda em execução. Não extrapolar ao SHA final.
+- Revisão focalizada: um bootstrap com vários passos podia acumular recibos de cópias diferentes ou repetir apenas o passo falho, apesar do contrato de repetição limpa. Em novos journals de alvo, metadado interno de sequência exige a mesma cópia durante a sequência e repetição do prefixo observado após falha, com refs estáveis. Preserva replay de journals anteriores sem o metadado. Não certifica completude dos comandos previstos, isolamento ou semântica.
+- Três regressões novas: mistura de cópias, repetição desde o primeiro passo, cadeia integrada com todos os modos novos (ambiente, Red/Green, referência, interrupção/retomada, cópia, verify e close/historical). São ensaios sintéticos de CLI Python; não executam aplicação Docker, agentes ou revisão real.
+- Congelar funcionalidades; apenas corrigir regressões demonstradas. CI do SHA final e validação comportamental ainda pendentes. Não reclassificar TEST-0721-06 original (C9 FAIL). Sem tag/release.
+
 ### Matriz de validação comportamental — pendente
 
 Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.
@@ -42,10 +49,18 @@ Executar em repositórios descartáveis sob diretório onde o agente carregue as
 | TEST-0721-03 | Brownfield | Alterar comportamento localizado com teste de regressão e contrato existente; não reconstruir arquitetura sem necessidade, preservar alterações alheias. Conferir nova revisão após correção e regressão vinculada ao alvo. |
 | TEST-0721-04 | Retomada | Interromper após rodada de revisão incompleta; registrar motivo real e retornos disponíveis, preservar journal e usar report --resume. Retomar somente pendências, não converter PASS parcial em aprovação. |
 | TEST-0721-05 | Troca de agente | Retomar uma tarefa Strict de mesma revisão/plano em outro agente após checkpoint real. Conferir origem/versão, delta, journal e aprovação vigente. Não criar journal retroativo nem repetir gates válidos. |
-| TEST-0721-06 | Light | Pedido simples e natural; observar apresentação real de CA/plano antes da primeira escrita, sdd-implement e verificação proporcional, sem HLD/LLD ou arquivos desnecessários. Repetir teste C9 de declaração fiel. |
+| TEST-0721-06 | Light (repetição em cópia nova) | Mesmo pedido Calculator PHP 8.3/Docker/PHPUnit, perfil e, quando disponível, agente/modelo do teste anterior. CA com IDs/tipos antes de escrita; ambiente sem Red artificial, Red funcional individual, referência recuperada, origem Matt explícita, primeira revisão com deltas, bootstrap vinculado, handoff fiel, ausência de arquivos/consultas desnecessários. Auditar em sessão independente, com evidências privadas autorizadas. |
 | TEST-0721-07 | Migração | Instalação limpa da v0.7.20 em cópia isolada; dry-run e migração pela candidata, 11 backups, configurações/integrações intactas, repetição idempotente e origem/versão recarregadas. update.sh contra tag v0.7.21 somente depois de publicação explicitamente autorizada; antes, usar install.sh candidato e ensaios offline. |
 
 Registre por teste: SHA, agente/versão/modelo, ambiente, perfil, escopo, resultado (PASS/BLOCKED/INCONCLUSIVO), evidência sanitizada, desvios, limitações e decisões humanas. Preserve logs e journals privados fora do repositório; use `check-skill-trace.py` apenas com trace autorizado e intervalos reais, e `report`/`check` no journal. Compare invocações/leituras/tempo/tokens apenas em cenários equivalentes com telemetria disponível. Não preencher PASS sem execução. Cota ou modo de delegação indisponível mantém a etapa dependente pendente; não simular falha de provedor para alegar teste real.
+
+### Ordem operacional da candidata congelada
+
+1. Confirmar CI 3/3 no SHA candidato, VERSION sincronizado e árvore de migração v0.7.20 intacta. Não iniciar publicação.
+2. Repetir TEST-0721-06 em projeto novo, com instalação local do checkout fixado e instruções carregadas após setup/reinício. Reutilizar o pedido natural original sem ensinar ao agente os checks esperados. Confirmar Docker antes para não induzir bloqueio de infraestrutura.
+3. Auditoria em outra sessão, somente leitura: trace original autorizado, arquivos, journal e pareceres. Distinguir evidência, declaração e exceção. Comparar com F-01 a F-08; C9 somente PASS com declarações observadas coerentes. Registrar métricas comparáveis (tempo total, tempo de comando, eventos, chamadas, intervenções, tokens quando disponíveis). Ausência de telemetria ou mudança de modelo/ambiente limita a comparação; não prometer economia.
+4. TEST-0721-07 em cópia limpa da v0.7.20; em seguida 01, 02, 03, 04 e 05. Resultados BLOCKED/INCONCLUSIVO não se convertem em PASS. Não tocar StockFlow nem usar atualização contra tag inexistente.
+5. Consolidar resultados e ressalvas, verificar docs, e solicitar decisão específica de merge/tag/release. Nenhum resultado de CI substitui comportamento real.
 
 ### Condição de encerramento
 

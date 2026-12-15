@@ -16,7 +16,7 @@ Baseline: release estável v0.7.20, commit `0df5dd71af4bc8567e2616228240aaa29ade
 
 ### Estratégia de execução
 
-Primeiro utilizar v0.7.20 em projeto real, preferencialmente Laravel, com supervisão humana antes da implementação e do fechamento. Registrar somente desvios relevantes e reproduzíveis (versão, agente/perfil, objetivo, esperado, observado, impacto e evidência sanitizada). Não armazenar segredos, logs privados ou dados de cliente no repositório público. A validação de update.sh pode ser feita isoladamente sem alterar a release. Priorizar correções com evidência de necessidade; agrupar R21-01/R21-02/R21-05 se resolverem a mesma causa, sem criar artefatos redundantes. Definir escopo de implementação após observações de uso, preservar regressões anteriores e testar somente deltas relevantes. Não exigir prova universal de comportamento de agentes.
+A v0.7.20 foi utilizada no StockFlow/OpenCode e a candidata no TEST-0721-06 Light, com desvios reportados em VALIDATION.md. Após correções F-01 a F-08 e incremento 15, congelar funcionalidades e repetir a matriz real com supervisão antes da implementação e do fechamento. Registrar somente desvios relevantes e reproduzíveis (versão, agente/perfil, objetivo, esperado, observado, impacto e evidência sanitizada). Não armazenar segredos, logs privados ou dados de cliente no repositório público. A validação de update.sh pode ser feita isoladamente sem alterar a release. Priorizar correções com evidência de necessidade; agrupar R21-01/R21-02/R21-05 se resolverem a mesma causa, sem criar artefatos redundantes. Definir escopo de implementação após observações de uso, preservar regressões anteriores e testar somente deltas relevantes. Não exigir prova universal de comportamento de agentes.
 
 Preservar 11 skills, perfis Light/Standard/Strict, G0–G4, Docker, integrações EGM/Matt/Untangle e compatibilidade de journals. Não alterar tag/release v0.7.20. OpenCode continua experimental; estabilização multiplataforma, novos agentes, hooks de enforcement, autenticação de aprovadores e paralelismo ficam fora do escopo proposto (avaliar v0.8.0 ou posterior). Critério de encerramento: regressões aprovadas, evidências dos deltas selecionados, limitações transparentes e autorização específica de publicação. Sem prazo ou meta de custo inventados.
 
@@ -48,7 +48,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
-| v0.7.21 (backlog proposto) | Confiabilidade, eficiência e experiência de uso | Priorizar após uso real; sem implementação autorizada |
+| v0.7.21 (candidata não publicada) | Confiabilidade, eficiência e experiência de uso | Funcionalidades congeladas após incremento 15; CI final, C9 e cenários reais pendentes |
 | v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |

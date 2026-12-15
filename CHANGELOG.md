@@ -22,6 +22,8 @@
 
 - Alvo verificável: --target-evidence protege cadeia desde init, inclui bit executável e exclui apenas .DS_Store regular não executável não rastreado; bootstrap com cwd e manifesto selecionado vinculados ao alvo revisado. Sem exclusão indiscriminada de instruções ou prova automática de isolamento.
 
+- Estabilização final: sequência conhecida de bootstrap em mesma cópia, repetição desde o primeiro passo após falha, regressão integrada dos modos candidatos e matriz real atualizada. Congelamento funcional; somente correções de regressões comprovadas antes da decisão de release.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.
