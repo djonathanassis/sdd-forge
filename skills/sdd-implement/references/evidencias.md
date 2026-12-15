@@ -6,7 +6,7 @@ Leia antes da primeira escrita/scaffold. Python 3.10+ da metodologia, não runti
 
 Antes do init e de qualquer escrita, confira o plano apresentado pelo workflow ou equivalente: G0 (tipo, abrangência, risco e dispensa justificada de módulos), IDs estáveis e tipos dos CA com a prova prevista por ID, arquivos/componentes, passos, comandos e seam aplicável. Se faltar mapeamento, apresente a versão curta corrigida antes de escrever; não copie CA de exemplos nem reclassifique após executar. Preserve a autorização real; só pergunte por decisão material, seam exigido ainda não confirmado ou bloqueio concreto. Não imponha aprovação rotineira, arquivo de plano ou documento adicional.
 
-- Se escrever Dockerfile/Compose/configuração manualmente, sem importação de gerador, registre change de ambiente com os caminhos realmente alterados e CA de ambiente afetados; não simule scaffold, prepare ou read de scaffolds. Consulte scaffolds quando houver geração/importação ou saída temporária que exija o checklist. A configuração de ambiente não pode introduzir comportamento de produto antes do Red aplicável.
+- Se escrever Dockerfile/Compose/configuração manualmente, registre change de ambiente com os caminhos e CA de ambiente realmente afetados. Não simule scaffold ou read de scaffolds. Capture build/install iniciais reais com prepare, um comando por recibo, após esse change e antes de Red ou outra prova de CA. Se gerar lockfile/configuração, confira e registre o novo delta de ambiente antes de prosseguir. Consulte scaffolds somente quando houver geração/importação ou saída temporária que exija o checklist. Não introduza comportamento de produto antes do Red aplicável.
 - Use environment-check para CA de ambiente e Red/Green para comportamento novo. Prefira passos necessários à prova, sem guard artificial, script auxiliar, README ou dependência fora do escopo. Comandos de uso no chat bastam quando não houver documento exigido/alterado.
 - Não repita preflight já coberto por execução capturada no alvo pertinente: escolha somente verificações adicionais que revelem falha distinta, exigência do projeto ou risco real. Não repita sondagens, consultas externas, leitura de referência ou confirmação de seam por rotina. Não reutilize recibos para forjar eventos distintos; a verificação final após revisão e o bootstrap limpo aplicável continuam exigidos.
 - Invoque sdd-implement antes da primeira escrita, tdd para CA funcionais automatizáveis e code-review conforme contrato e política. Mantenha revisão, journal privado, handoff, G4, Docker e autorizações Git. Sem comprovação, declare pendência. Não confunda simplificação com dispensa de evidência.
@@ -28,11 +28,23 @@ python3 "$S" read "$J" --name scaffolds --ref "preparação de scaffold"
 python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
 ~~~
 
+Para ambiente escrito à mão, após conferir os arquivos reais e antes da primeira prova de CA, a sequência pode ser (adapte IDs, caminhos e comandos):
+
+~~~sh
+python3 "$S" change "$J" --ca CA2 --environment yes --material no --path Dockerfile --path docker-compose.yml --ref "ambiente inicial escrito e conferido"
+python3 "$S" prepare "$J" --ref "build inicial" -- docker compose build
+python3 "$S" prepare "$J" --ref "dependências iniciais" -- docker compose run --rm app composer install
+# Se composer.lock foi criado, confira o delta antes de registrar:
+python3 "$S" change "$J" --ca CA2 --environment yes --material no --path composer.lock --ref "lockfile gerado e conferido"
+~~~
+
+Em novos journals com --criterion-evidence e CA de ambiente, o metadado interno environment_prepare mantém a preparação inicial aberta após change explícito exclusivamente ambiental, independentemente de material yes/no. Não muda a restrição de scaffold nem autoriza alteração de comportamento antes de Red. Change funcional/misto, change material/de ambiente sem CA ou primeira evidência de CA encerra essa preparação; o verificador distingue ordem de sucesso. Journals anteriores preservam a ordem anterior, sem alterar cabeçalho ou fabricar recibos. Report e report --resume expõem preparation.status (captured/not-recorded), recibos associados e modo; nenhum status prova que todos os comandos foram capturados ou que faltaram comandos. Se comando necessário for rejeitado, cite a mensagem real, investigue a causa sem afirmar hipótese como fato, preserve a tentativa e encaminhe pendência/alternativa autorizada. Não use shell direto, run/event ou scaffold fictício para contornar a rejeição.
+
 Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios new, regression, manual e environment (modo --criterion-evidence). Em novo journal de execução, use `--observe-writes`: ele registra hashes iniciais dos arquivos rastreados e não ignorados. Cada `test-write` e `change` exige `--path caminho/relativo` (repita por arquivo realmente alterado); bytes iguais ao último checkpoint ou teste inexistente são recusados. Declare somente arquivos pertinentes e realmente alterados, não documentação alheia para satisfazer o teste. No modo --target-evidence, scaffold exige --path de cada delta real; em journals anteriores atualiza o checkpoint inicial. Journals anteriores continuam legíveis, sem observação retroativa. Use subcomandos tipados abaixo, um comando real por chamada. Não agrupe comandos em variável de shell nem use pipeline que mascare falha. Use argv literal, argumentos entre aspas e caminhos absolutos; funciona em Bash/Zsh. Para executar em outro diretório, use subshell `(cd "$DIR" && python3 "$S" ...)` ou opção nativa do comando. Nunca execute runtime da aplicação no host.
 
 | Ação | Registro |
 |---|---|
-| prepare | Cada comando de preparação (gerador, importação, install, build, key); sucesso associado imediatamente |
+| prepare | Cada comando real de preparação inicial (gerador, importação, install, build, key); sucesso associado imediatamente; ambiente manual não exige scaffold |
 | scaffold | event com environment booleano após importação/preparação; sem comportamento de produto |
 | tdd | event com invocação real e seams confirmados; tdd-manual exige authorization prévia |
 | test-write | event com ids automatizáveis após escrever/alterar teste, antes de Red; não é change |

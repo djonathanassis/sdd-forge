@@ -22,7 +22,8 @@ class LightProportional(unittest.TestCase):
     def test_reuse_is_not_permission_to_skip_final_verification(self):
         body = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
         section = body.split('## Fluxo Light mínimo', 1)[1].split('## Fluxo normal', 1)[0]
-        for phrase in ('não simule scaffold, prepare ou read de scaffolds',
+        for phrase in ('Não simule scaffold ou read de scaffolds',
+                       'Capture build/install iniciais reais com prepare',
                        'Não repita preflight já coberto', 'Não reutilize recibos',
                        'verificação final após revisão', 'bootstrap limpo aplicável',
                        'tdd para CA funcionais automatizáveis', 'code-review conforme contrato',

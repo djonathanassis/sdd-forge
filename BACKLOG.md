@@ -190,3 +190,9 @@ Décimo quinto incremento: congelamento funcional e revisão integrada. Corrige 
 ### Confirmação posterior do CI (2026-12-15)
 
 A candidata funcional `92e5aa6bef3005b0600763ce6b80f38430185ca0` concluiu [CI 49610074584](https://github.com/djonathanassis/sdd-forge/actions/runs/49610074584) com 3/3 jobs aprovados (Ubuntu 3.10/3.13, macOS 3.13); 353 testes confirmados no Ubuntu 3.10. VERSION e snapshot v0.7.20 preservados. Esta atualização documental não altera a candidata funcional, não reclassifica resultados históricos nem aprova C9. Continuar TEST-0721-06 e matriz de VALIDATION.md antes de publicar; MEL-102–108 aguardam ciclos futuros e autorização própria.
+
+### Auditoria TEST-0721-06-R2 e correções de estabilização
+
+Ver VALIDATION.md. A-01 (alta) confirma lacuna de preparação após change ambiental manual; M-01–07 e B-01–07 são achados reportados, não itens automaticamente concluídos. Relacionar A-01 a MEL-050/053 e R21-01/02; M-01/M-05 a MEL-059/100; M-02 a MEL-056/097; M-03/M-06/M-07 a MEL-054/060/061 e R21-01; M-04 a MEL-030/063 e MEL-103; B-01 a MEL-093. Demais limites preservados no relato de validação. Sem novos IDs duplicados, sem ampliar o core.
+
+Incremento 16: corrige A-01 em novos journals de ambiente (--criterion-evidence, metadado interno environment_prepare); captura prepare real após change ambiental manual, separa ordem de sucesso, preserva trava de scaffold e replay anterior. Report/--resume listam recibos associados e não inferem completude. Quatro regressões CLI e ampliação do teste integrado com lockfile. CI e R3 pendentes; nenhum registro R2 alterado. Próximos incrementos propostos: 17 rejeições/retentativas M-01/M-05; 18 integridade do ferramental M-02; 19 revisão/cobertura/fidelidade M-03/M-06/M-07; 20 trace B-01; 21 regressão e R3. Não antecipar integrações ou alterar VERSION.

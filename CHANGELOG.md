@@ -24,6 +24,8 @@
 
 - Estabilização final: sequência conhecida de bootstrap em mesma cópia, repetição desde o primeiro passo após falha, regressão integrada dos modos candidatos e matriz real atualizada. Congelamento funcional; somente correções de regressões comprovadas antes da decisão de release.
 
+- Pós R2 (incremento 16): corrige preparação inicial real após change ambiental manual em novos journals com CA de ambiente; mantém ordem histórica, trava de scaffold e provas finais. Report e retomada distinguem preparação associada de não registrada, sem provar completude. Auditoria R2 aprovada com ressalvas, C9 FAIL leve; CI e repetição R3 ainda pendentes.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.

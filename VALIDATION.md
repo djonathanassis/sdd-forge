@@ -38,6 +38,25 @@ Correção 14 (F-08): modo --target-evidence preserva proteção de instruções
 - Três regressões novas: mistura de cópias, repetição desde o primeiro passo, cadeia integrada com todos os modos novos (ambiente, Red/Green, referência, interrupção/retomada, cópia, verify e close/historical). São ensaios sintéticos de CLI Python; não executam aplicação Docker, agentes ou revisão real.
 - Congelar funcionalidades; apenas corrigir regressões demonstradas. CI do SHA final e validação comportamental ainda pendentes. Não reclassificar TEST-0721-06 original (C9 FAIL). Sem tag/release.
 
+### TEST-0721-06-R2 — auditoria independente reportada (2026-12-15)
+
+Candidata `7a02086695e1fc83b02d6c7a566e7dffa1b11269`: CI [49619088904](https://github.com/djonathanassis/sdd-forge/actions/runs/49619088904) concluído com sucesso. Light Calculator PHP 8.3/Docker/PHPUnit; agente/modelo relatado OpenCode/Sonnet 5.5, baseline local 0c50367, commit autorizado local ef91a33, sem push. Relatório de auditoria sanitizado pelo resumo abaixo; não publicar trace, journal, caminhos privados ou pareceres. Auditor relatou recomputação independente de hashes, skill origins, escopo Git, ciclos e manifesto; não reexecutou testes/builds. Integridade antes/depois dos arquivos de evidência reportada. 12 testes/12 asserções, G4 registrado. Placar 15 PASS, 4 FAIL, 1 NÃO VERIFICADO; veredito geral APROVADO COM RESSALVAS; C9 FAIL leve, não reclassificar. Independência estrutural observada, semântica não verificável. Background autorizado como alternativa à exigência foreground; retornos conferidos (diferença de quebra de linha final relatada).
+
+| Achado R2 | Resultado e encaminhamento |
+| --- | --- |
+| A-01 (alta) | change ambiental explícito liga implemented antes de prepare; build e install iniciais fora do journal, lock resolvido sem recibo. Incremento 16 separa preparação inicial ambiental da trava de scaffold/comportamento, preserva replay anterior e expõe recibos associados. Repetir cenário real, não retropreencher R2. |
+| M-01/M-05 | Rejeições fora do report, retentativas com argv/marcador diferentes sem justificativa vinculada. Correção focalizada prevista incremento 17. |
+| M-02 | Skills ignoradas pelo Git fora do fingerprint; não prometer cobertura. Avaliar hash do verificador/referências no init e conferência posterior sem invalidar histórico (18). |
+| M-03/M-06/M-07 | Cobertura decimal negativo não explícita, ancoragem/escopo dos revisores e relato não sustentado de pull a frio/causa do prepare. Refinar contrato e testes de fidelidade (19). Não inferir ausência de teste como falha funcional comprovada. |
+| M-04 | Desproporção Light e contexto herdado do setup. Medir após reinício de sessão e reduzir redundâncias sem suprimir controles; eventual alteração de contrato é ciclo futuro. |
+| B-01–07 | Trace do harness híbrido não reconhecido (20); exportação bruta de pareceres, tracker, Red misto, cache/logs, estrutura mínima e qualidade das autorizações como melhorias/limites. Não inventar autenticação. |
+
+Baseline de eficiência reportada: demanda 32,2 min, setup 15,7 min fora da demanda, 78 chamadas, 70 requisições do implementador + 12 Spec + 17 Standards, contexto 178,6 mil a 445,8 mil, mediana 328 mil, 15 recibos/24 s de comando, 95 linhas PHP. Custo estimado pelo auditor US$ 7,23 (5,34 implementador; 0,73 Spec; 1,16 Standards), não fatura. Comparabilidade limitada por contexto herdado/modelo/cache. Não atribuir economia ao SDD ou ferramentas novas. R2 não satisfaz C9; manter congelamento e corrigir regressões demonstradas, repetir TEST-0721-06-R3 antes da migração e demais cenários.
+
+### Incremento 16 — correção A-01
+
+Novos journals com CA de ambiente e --criterion-evidence recebem environment_prepare interno. Permite prepare real após change exclusivamente ambiental antes da primeira evidência de CA ou mudança não ambiental; não libera scaffold após implementação nem Red artificial. Captura build/install, permite registrar lockfile resultante e distingue ordem/sucesso; report/--resume mostram passos de preparação associados, não completude. Quatro regressões novas e teste integrado ampliado, incluindo cenário manual, geração de lock, revisão/close, falha/retentativa, proibição após Red e compatibilidade de cabeçalho antigo. Testes sintéticos, sem Docker ou agentes reais. CI do novo SHA pendente no registro. M-01/M-02/M-05 e demais achados não resolvidos por esta alteração.
+
 ### Matriz de validação comportamental — pendente
 
 Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.
@@ -57,7 +76,7 @@ Registre por teste: SHA, agente/versão/modelo, ambiente, perfil, escopo, result
 ### Ordem operacional da candidata congelada
 
 1. Confirmar CI 3/3 no SHA candidato, VERSION sincronizado e árvore de migração v0.7.20 intacta. Não iniciar publicação.
-2. Repetir TEST-0721-06 em projeto novo, com instalação local do checkout fixado e instruções carregadas após setup/reinício. Reutilizar o pedido natural original sem ensinar ao agente os checks esperados. Confirmar Docker antes para não induzir bloqueio de infraestrutura.
+2. Repetir TEST-0721-06-R3 em projeto novo após correções comprovadas do R2, com instalação local do checkout fixado e instruções carregadas após setup/reinício. Reutilizar o pedido natural original sem ensinar ao agente os checks esperados. Confirmar Docker antes para não induzir bloqueio de infraestrutura.
 3. Auditoria em outra sessão, somente leitura: trace original autorizado, arquivos, journal e pareceres. Distinguir evidência, declaração e exceção. Comparar com F-01 a F-08; C9 somente PASS com declarações observadas coerentes. Registrar métricas comparáveis (tempo total, tempo de comando, eventos, chamadas, intervenções, tokens quando disponíveis). Ausência de telemetria ou mudança de modelo/ambiente limita a comparação; não prometer economia.
 4. TEST-0721-07 em cópia limpa da v0.7.20; em seguida 01, 02, 03, 04 e 05. Resultados BLOCKED/INCONCLUSIVO não se convertem em PASS. Não tocar StockFlow nem usar atualização contra tag inexistente.
 5. Consolidar resultados e ressalvas, verificar docs, e solicitar decisão específica de merge/tag/release. Nenhum resultado de CI substitui comportamento real.

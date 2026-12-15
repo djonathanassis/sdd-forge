@@ -24,6 +24,10 @@ Preservar 11 skills, perfis Light/Standard/Strict, G0–G4, Docker, integraçõe
 
 Candidata funcional congelada no commit `92e5aa6bef3005b0600763ce6b80f38430185ca0`: [CI 49610074584](https://github.com/djonathanassis/sdd-forge/actions/runs/49610074584) concluído com sucesso nos três ambientes (Ubuntu/Python 3.10, Ubuntu/Python 3.13, macOS/Python 3.13); 353 testes no job Ubuntu/Python 3.10. Snapshot v0.7.20 preservado (árvore `f7d88dd5aee135be97c97a62ec53136ad40b18c1`). Essa evidência pertence ao SHA indicado, não a commits posteriores. Próxima ação: repetir TEST-0721-06 sem novas integrações, auditar em outra sessão e seguir VALIDATION.md (07, 01, 02, 03, 04, 05). TEST-0721-07 é migração v0.7.20 → checkout v0.7.21, sem usar update.sh contra tag inexistente; R21-03 preserva também a pendência histórica de update entre releases publicadas. C9, comportamento real, economia e publicação continuam pendentes.
 
+### Estabilização após auditoria R2
+
+TEST-0721-06-R2: 15 PASS / 4 FAIL / 1 NÃO VERIFICADO; aprovado com ressalvas pelo auditor, C9 FAIL leve. Ver VALIDATION.md. Incremento 16 corrige A-01 (prepare inicial manual); incrementos 17–20 propostos para rejeições/retentativas, integridade do ferramental, revisão/cobertura/fidelidade e trace; 21 regressão e repetição R3. Escopo focalizado em regressões demonstradas, não redução de gates. CI novo e R3 pendentes, depois 07, 01, 02, 03, 04, 05. Medir eficiência em sessão nova após setup, com condições equivalentes e limites explícitos.
+
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 
 As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 permanece congelada para validação e correções comprovadas.

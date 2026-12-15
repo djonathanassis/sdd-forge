@@ -75,6 +75,67 @@ class CriterionEvidence(unittest.TestCase):
                              row.get('event', {}).get('name') == 'scaffolds'
                              for row in rows))
 
+    def manual_environment(self, material='no'):
+        (self.root / 'Dockerfile').write_text('fixture')
+        self.mark('change', '--ca', 'CA4', '--path', 'Dockerfile',
+                  '--material', material, '--environment', 'yes')
+
+    def test_prepare_after_manual_environment_change(self):
+        self.manual_environment()
+        self.assertEqual(self.report()['preparation']['status'], 'not-recorded')
+        self.command('prepare', script='raise SystemExit(1)', expected=1)
+        self.assertEqual(self.report()['preparation']['steps'], [])
+        self.command('prepare')
+        self.assertEqual(self.report()['preparation']['steps'], [{'receipts': [2], 'exit': 0}])
+        self.command('environment-check', 'CA4')
+        before = self.journal.read_bytes()
+        out = self.command('prepare', expected=2)
+        self.assertIn('preparação inicial encerrada', out)
+        self.assertEqual(before, self.journal.read_bytes())
+        self.review()
+        self.mark('read', '--name', 'verificacao')
+        self.command('bootstrap')
+        self.command('verify')
+        self.mark('handoff')
+        self.call('close', 'ATENDIDO', 'checked')
+        self.call('check', '--historical')
+
+    def test_prepare_after_material_environment_but_not_scaffold(self):
+        self.manual_environment('yes')
+        self.command('prepare')
+        self.mark('read', '--name', 'scaffolds')
+        (self.root / 'generated.php').write_text('fixture')
+        before = self.journal.read_bytes()
+        self.mark('scaffold', '--environment', 'yes', expected=2)
+        self.assertEqual(before, self.journal.read_bytes())
+
+    def test_prepare_not_reopened_by_environment_after_red(self):
+        self.journal.unlink()
+        self.init('CA1:new', 'CA4:environment')
+        self.manual_environment()
+        self.command('prepare')
+        self.mark('tdd')
+        self.command('red', 'CA1', "print('missing class'); raise SystemExit(1)", 1,
+                     '--failure-kind', 'functional', '--expect-failure', 'missing class')
+        (self.root / 'Dockerfile').write_text('environment correction')
+        self.mark('change', '--ca', 'CA4', '--path', 'Dockerfile',
+                  '--material', 'no', '--environment', 'yes')
+        before = self.journal.read_bytes()
+        self.command('prepare', expected=2)
+        self.assertEqual(before, self.journal.read_bytes())
+
+    def test_previous_candidate_keeps_prepare_order(self):
+        # Simulate an old header before any command, not a migration of evidence.
+        header = json.loads(self.journal.read_text())
+        self.assertTrue(header.pop('environment_prepare'))
+        self.journal.write_text(json.dumps(header) + '\n')
+        self.manual_environment()
+        before = self.journal.read_bytes()
+        self.assertIn('preparação inicial fora de ordem',
+                      self.command('prepare', expected=2))
+        self.assertEqual(before, self.journal.read_bytes())
+        self.assertEqual(self.report()['preparation']['mode'], 'historical-order')
+
     def test_environment_change_invalidates_check(self):
         self.command('environment-check', 'CA4')
         (self.root / 'Dockerfile').write_text('changed')

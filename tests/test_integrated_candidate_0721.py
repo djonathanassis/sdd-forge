@@ -33,6 +33,10 @@ class IntegratedCandidate(unittest.TestCase):
         (self.root / 'Dockerfile').write_text('fixture environment')
         self.mark('change', '--ca', 'CA2', '--material', 'yes',
                   '--environment', 'yes', '--path', 'Dockerfile')
+        self.cmd('prepare', 'initial build')
+        self.cmd('prepare', 'initial install', script="from pathlib import Path; Path('composer.lock').write_text('fixture lock')")
+        self.mark('change', '--ca', 'CA2', '--material', 'no',
+                  '--environment', 'yes', '--path', 'composer.lock')
         self.mark('tdd')
         (self.root / 'test.php').write_text('assert fixture')
         self.mark('test-write', '--ca', 'CA1', '--path', 'test.php')
@@ -62,7 +66,7 @@ class IntegratedCandidate(unittest.TestCase):
         self.mark('read', '--name', 'verificacao')
         clean = self.state / 'copy'
         clean.mkdir()
-        paths = ['app.php', 'test.php', 'Dockerfile']
+        paths = ['app.php', 'test.php', 'Dockerfile', 'composer.lock']
         for name in paths:
             shutil.copy2(self.root / name, clean / name)
         options = ['--clean-copy', str(clean.resolve())] + [
@@ -86,7 +90,11 @@ class IntegratedCandidate(unittest.TestCase):
         self.assertEqual(current['reference_access']['mode'], 'captured-bytes')
         self.assertEqual(current['reference_access']['comprehension'], 'UNVERIFIED')
         self.assertEqual(len(current['target_evidence']['clean_copy_receipts']), 1)
-        self.assertEqual(current['commands']['started'], 5)
+        self.assertEqual(current['commands']['started'], 7)
+        self.assertEqual(current['preparation']['status'], 'captured')
+        self.assertEqual(current['preparation']['steps'], [{'receipts': [1], 'exit': 0}, {'receipts': [2], 'exit': 0}])
+        self.assertEqual(historical['preparation'], current['preparation'])
+        self.assertEqual(resumed['preparation'], current['preparation'])
         self.assertEqual(before, self.journal.read_bytes())
         self.call('check', '--historical')
 

@@ -38,6 +38,10 @@ def check(record, final=True, coverage=None):
     # cycle = reopened and not yet Green. reds = accepted Red refs per criterion, newest last.
     # implemented never reopens: it guards preparation/scaffold. used = refs of completed cycles.
     armed, cycle, implemented, used, red_refs, fresh = set(), set(), False, set(), {}, set()
+    # New environment journals distinguish initial preparation from product writes.
+    # Keep the original scaffold guard and historical preparation ordering.
+    environment_prepare = record.get("environment_prepare", False)
+    preparation_closed = False
     allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
                "green", "regression", "prepare", "test-write", "red-reject", "preflight", "environment-check", "manual", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
     for n, e in enumerate(events):
@@ -109,8 +113,17 @@ def check(record, final=True, coverage=None):
                 ever_green.add(cid)
                 fresh.add(cid)
         if k == "prepare":
-            require(not implemented and not greens and review < 0 and type(e.get("exit")) is int and e["exit"] == 0,
-                    "preparação inicial fora de ordem ou sem sucesso")
+            if environment_prepare:
+                require(not preparation_closed and not greens and review < 0,
+                        "preparação inicial encerrada; confira a ordem e revalide alterações posteriores")
+                require(type(e.get("exit")) is int and e["exit"] == 0,
+                        "preparação inicial sem sucesso")
+            else:
+                require(not implemented and not greens and review < 0 and type(e.get("exit")) is int and e["exit"] == 0,
+                        "preparação inicial fora de ordem ou sem sucesso")
+        if k in ("red", "green", "regression", "environment-check", "manual",
+                 "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"):
+            preparation_closed = True
         if k == "red-reject":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
@@ -165,6 +178,11 @@ def check(record, final=True, coverage=None):
                     raise ValueError("change inválido")
                 if e["material"] or e["environment"]:
                     last_material = n
+                # Only explicit changes of environment criteria leave initial
+                # preparation open. This is a declaration, not code classification.
+                if (ids or e["material"] or e["environment"]) and not (
+                        e["environment"] and ids and all(kinds[cid] == "environment" for cid in ids)):
+                    preparation_closed = True
                 for cid in ids:
                     if kinds[cid] in ("new", "regression"):
                         require(tdd >= 0, f"{cid}: alteração antes de TDD")
@@ -702,13 +720,14 @@ def criterion_events(e, criteria):
 
 
 def validate_prefix(record, events):
-    errors = check({"criteria": record["criteria"], "events": record["events"] + events}, final=False)
+    prefix = {"criteria": record["criteria"], "events": record["events"] + events,
+              "environment_prepare": record.get("environment_prepare", False)}
+    errors = check(prefix, final=False)
     need(not errors, "transição inválida: " + "; ".join(errors))
     if events[-1]["kind"] == "verify":
         # Validate ordering before executing/accepting final verification; failed
         # attempts remain a separate handoff condition so a retry can proceed.
-        errors = check({"criteria": record["criteria"],
-                        "events": record["events"] + events + [{"kind": "handoff", "ref": "ordem de verificação"}]})
+        errors = check(dict(prefix, events=prefix["events"] + [{"kind": "handoff", "ref": "ordem de verificação"}]))
         need(not errors, "verificação fora de ordem: " + "; ".join(errors))
 
 
@@ -797,6 +816,11 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         record["criterion_evidence"] = True
     need(record.get("criterion_evidence") or all(c["kind"] != "environment" for c in record["criteria"]),
          "CA de ambiente exige --criterion-evidence")
+    if "environment_prepare" in header:
+        need(header["environment_prepare"] is True and record.get("criterion_evidence")
+             and any(c["kind"] == "environment" for c in record["criteria"]),
+             "preparação de ambiente exige CA de ambiente e evidência por CA")
+        record["environment_prepare"] = True
     if "target_evidence" in header:
         need(header["target_evidence"] is True and record.get("review_chain"),
              "modo de alvo exige observação e vereditos")
@@ -1197,6 +1221,14 @@ def journal_errors(state, root, historical=False, coverage=None, current_target=
     return errors
 
 
+def preparation_summary(record):
+    steps = [{"receipts": e.get("receipts", []), "exit": e.get("exit")}
+             for e in record["events"] if e["kind"] == "prepare"]
+    return {"mode": "initial-environment" if record.get("environment_prepare") else "historical-order",
+            "status": "captured" if steps else "not-recorded", "steps": steps,
+            "limit": "Somente preparação associada; ausência de recibo não prova omissão nem dispensa, e presença não prova completude."}
+
+
 def resume_summary(state, coverage, errors, status, current_target, anchor):
     """Locate pending checks without carrying forward claims of approval."""
     record, pending, active, closed, count, refs, reviewed, verified = state
@@ -1243,6 +1275,7 @@ def resume_summary(state, coverage, errors, status, current_target, anchor):
         "last_decision": record["last_decision"], "last_event": events[-1]["kind"],
         "read_references": sorted(refs),
         "reference_access": reference_summary(record, refs),
+        "preparation": preparation_summary(record),
         "criteria_without_recorded_evidence": missing, "failed_steps": failures,
         "commands": {
             "started": count, "completed": len(record["command_exits"]),
@@ -1315,6 +1348,7 @@ def report(state, root, historical=False, resume=False):
                          "reviewed_target": reviewed, "verified_target": verified},
               "delivery_target": record.get("delivery_target"),
               "reference_access": reference_summary(record, refs),
+              "preparation": preparation_summary(record),
               "verification": [
                   {"kind": e["kind"], "receipts": e.get("receipts", []),
                    "exit": e.get("exit"), "target": e.get("target")}
@@ -1521,6 +1555,8 @@ def journal_main():
             if args.criterion_evidence:
                 need(header.get("red_evidence"), "--criterion-evidence exige --red-evidence")
                 header["criterion_evidence"] = True
+                if any(c["kind"] == "environment" for c in data["criteria"]):
+                    header["environment_prepare"] = True
             need(args.criterion_evidence or all(c["kind"] != "environment" for c in data["criteria"]),
                  "CA de ambiente exige --criterion-evidence")
             if args.reference_evidence:
