@@ -24,7 +24,7 @@ def check(record, final=True, coverage=None):
     kinds = {}
     for c in criteria:
         cid, kind = c["id"], c["kind"]
-        if not nonempty(cid) or cid in kinds or kind not in ("new", "regression", "manual"):
+        if not nonempty(cid) or cid in kinds or kind not in ("new", "regression", "manual", "environment"):
             raise ValueError("critério inválido/duplicado")
         kinds[cid] = kind
     errors = []
@@ -39,7 +39,7 @@ def check(record, final=True, coverage=None):
     # implemented never reopens: it guards preparation/scaffold. used = refs of completed cycles.
     armed, cycle, implemented, used, red_refs, fresh = set(), set(), False, set(), {}, set()
     allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
-               "green", "regression", "prepare", "test-write", "red-reject", "preflight", "manual", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
+               "green", "regression", "prepare", "test-write", "red-reject", "preflight", "environment-check", "manual", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
     for n, e in enumerate(events):
         k = e["kind"]
         if k not in allowed or not nonempty(e.get("ref")):
@@ -70,7 +70,7 @@ def check(record, final=True, coverage=None):
                 reds.setdefault(cid, []).append(e["ref"])
                 red_refs.setdefault(cid, set()).add(e["ref"])
             elif k == "green":
-                require(kinds[cid] != "manual" and tdd >= 0, f"{cid}: Green sem TDD")
+                require(kinds[cid] in ("new", "regression") and tdd >= 0, f"{cid}: Green sem TDD ou CA funcional")
                 require(type(e.get("exit")) is int and e["exit"] == 0, f"{cid}: Green sem sucesso")
                 if kinds[cid] == "new":
                     require(cid in changed and cid in reds, f"{cid}: novo sem Red/implementação")
@@ -87,6 +87,13 @@ def check(record, final=True, coverage=None):
                 armed.discard(cid)
             else:
                 require(kinds[cid] == "manual", f"{cid}: evidência manual incompatível")
+                greens[cid] = n
+        if k == "environment-check":
+            ids = e["ids"]
+            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(kinds.get(cid) != "environment" for cid in ids):
+                raise ValueError("environment-check exige CA de ambiente")
+            require(type(e.get("exit")) is int and e["exit"] == 0, "verificação de ambiente sem sucesso")
+            for cid in ids:
                 greens[cid] = n
         if k == "regression":
             ids = e["ids"]
@@ -128,7 +135,7 @@ def check(record, final=True, coverage=None):
                         changed.add(cid)
         if k == "test-write":
             ids = e["ids"]
-            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds or kinds[cid] == "manual" for cid in ids):
+            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(kinds.get(cid) not in ("new", "regression") for cid in ids):
                 raise ValueError("test-write exige critérios automatizáveis")
             require(tdd >= 0, "escrita de teste antes de TDD")
             last_change = last_material = n
@@ -146,6 +153,9 @@ def check(record, final=True, coverage=None):
             last_change = n
             if e["environment"]:
                 last_env = n
+                for cid, criterion_kind in kinds.items():
+                    if criterion_kind == "environment":
+                        greens.pop(cid, None)
             if k == "scaffold":
                 require(not implemented, "scaffold inicial deve preceder comportamento; use change para correções")
                 last_material = n
@@ -156,7 +166,7 @@ def check(record, final=True, coverage=None):
                 if e["material"] or e["environment"]:
                     last_material = n
                 for cid in ids:
-                    if kinds[cid] != "manual":
+                    if kinds[cid] in ("new", "regression"):
                         require(tdd >= 0, f"{cid}: alteração antes de TDD")
                     if kinds[cid] == "new" and cid not in changed:
                         require(cid in reds, f"{cid}: alteração antes de Red")
@@ -168,6 +178,9 @@ def check(record, final=True, coverage=None):
                     armed.difference_update(ids)
                     fresh.difference_update(ids)
                 elif e["material"] or e["environment"]:
+                    for cid, criterion_kind in kinds.items():
+                        if criterion_kind == "environment":
+                            greens.pop(cid, None)
                     require(not cycle, "change material sem ids com ciclo reaberto; identifique os CA")
                     armed.clear()
                     fresh.clear()
@@ -219,11 +232,11 @@ def legacy_main():
 
 # Journal mode: single writer, private directory outside worktree, no agent-specific hooks.
 # The legacy stdin mode remains a diagnostic, never a G4 handoff.
-COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "bootstrap", "verify"}
+COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "environment-check", "bootstrap", "verify"}
 TARGET_EVENTS = {"review-start", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
 REFERENCES = {"scaffolds", "revisao", "verificacao"}
 # Enabled for new journals that request both observed writes and reviewer verdicts.
-CHAIN_COMMANDS = {"red", "green", "regression"}
+CHAIN_COMMANDS = {"red", "green", "regression", "environment-check"}
 CHAIN_TARGETS = CHAIN_COMMANDS | {"manual", "test-write", "change"}
 
 
@@ -629,6 +642,8 @@ def validate_red_intent(record, intent):
     need(isinstance(marker, str) and 8 <= len(marker.strip()) <= 512
          and marker == marker.strip() and not any(c in marker for c in "\r\n\x00"),
          "Red exige --expect-failure literal específico, de 8 a 512 caracteres em uma linha")
+    if record.get("criterion_evidence"):
+        need(len(ids) == 1, "Red focalizado exige um único CA; filtre o teste correspondente")
     bootstrap = record["red_bootstrap_ids"]
     need(all((cid in bootstrap) == (kind == "bootstrap") for cid in ids),
          "falha de bootstrap não comprova CA funcional; separe os critérios e o Red")
@@ -682,6 +697,12 @@ def replay(path, extra=None, review_contents=None):
         record["red_bootstrap_ids"] = red_bootstrap_ids(record["criteria"], header.get("red_bootstrap_ids"))
     else:
         need("red_bootstrap_ids" not in header, "bootstrap-ca exige modo Red focalizado")
+    if "criterion_evidence" in header:
+        need(header["criterion_evidence"] is True and record.get("red_evidence"),
+             "evidência por CA exige modo Red focalizado")
+        record["criterion_evidence"] = True
+    need(record.get("criterion_evidence") or all(c["kind"] != "environment" for c in record["criteria"]),
+         "CA de ambiente exige --criterion-evidence")
     last_review_target = None
     review_cursor = 0
     born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
@@ -828,6 +849,10 @@ def replay(path, extra=None, review_contents=None):
                  "evento inválido; exit/receipts são coletados pelo journal")
             if k in COMMAND_EVENTS:
                 need(bool(pending), "evento sem comandos capturados")
+                if k == "environment-check":
+                    need(record.get("criterion_evidence") and len(pending) == 1
+                         and pending[0].get("intent") is not None,
+                         "environment-check exige modo por CA e comando tipado")
                 intents = [r["intent"] for r in pending if r.get("intent")]
                 if intents:
                     need(len(pending) == 1 and intents[0] == {key: value for key, value in e.items() if key != "target"},
@@ -889,21 +914,15 @@ def replay(path, extra=None, review_contents=None):
                                     continue
                                 if item["kind"] in ("green", "manual"):
                                     proven.add(item["id"])
-                                elif item["kind"] == "regression":
+                                elif item["kind"] in ("regression", "environment-check"):
                                     proven.update(item["ids"])
                             need(affected <= proven,
                                  "novo alvo de revisão exige regressão/evidência dos CA afetados no alvo atual: "
                                  + ", ".join(sorted(affected - proven)))
                     last_review_target = target
                     review_cursor = len(events)
-                covered = set()
-                for item in events:
-                    if item["kind"] in ("change", "test-write"):
-                        covered.difference_update(item["ids"])
-                    elif item["kind"] == "green":
-                        covered.add(item["id"])
-                    elif item["kind"] == "regression":
-                        covered.update(item["ids"])
+                covered = {}
+                check(record, final=False, coverage=covered)
                 need(not any(key[0] not in ("bootstrap", "verify") for key in record["failed_steps"]),
                      "tentativa anterior à revisão ainda não repetida com sucesso")
                 need(all(c["id"] in covered for c in record["criteria"] if c["kind"] != "manual"),
@@ -1123,6 +1142,8 @@ def report(state, root, historical=False, resume=False):
         result["review"]["causal_chain"] = "observed-delta-and-target"
         for item in criteria:
             item["target"] = coverage.get(item["id"], {}).get("target")
+    if record.get("criterion_evidence"):
+        result["criterion_evidence"] = "single-ca-red-and-environment-check"
     if record.get("red_evidence"):
         result["tdd"] = {
             "mode": "predeclared-log-marker",
@@ -1150,8 +1171,8 @@ def typed_init(args):
     criteria = []
     for item in args.criterion:
         cid, separator, kind = item.partition(":")
-        need(separator and nonempty(cid) and kind in ("new", "regression", "manual"),
-             "critério inválido; use ID:new, ID:regression ou ID:manual")
+        need(separator and nonempty(cid) and kind in ("new", "regression", "manual", "environment"),
+             "critério inválido; use ID:new, ID:regression, ID:manual ou ID:environment")
         criteria.append({"id": cid, "kind": kind})
     return {"criteria": criteria, "ref": args.ref}
 
@@ -1194,6 +1215,7 @@ def journal_main():
             "review-interrupted": "Preserve retornos disponíveis de uma rodada interrompida; nunca aprova revisão.",
             "verify": "Verificação final do alvo revisado. Sem --ca; registre CA manual antes. Use --ref e -- comando.",
             "bootstrap": "Passo do bootstrap limpo após revisão. Sem --ca; use --ref e -- comando.",
+            "environment-check": "Prova executável de CA de ambiente antes da revisão; sem Red artificial.",
         }
         p = sub.add_parser(action, description=descriptions.get(action))
         p.add_argument("journal", type=Path)
@@ -1206,7 +1228,9 @@ def journal_main():
                            help="Exija classificação e marcador de falha antes de executar Red.")
             p.add_argument("--bootstrap-ca", action="append", default=[],
                            help="CA novo cujo comportamento é bootstrap; repita por ID, conforme plano.")
-            p.add_argument("--criterion", action="append", help="ID:new, ID:regression ou ID:manual; repita por CA")
+            p.add_argument("--criterion-evidence", action="store_true",
+                           help="Red com um CA por comando e CA de ambiente com evidência executável.")
+            p.add_argument("--criterion", action="append", help="ID:new, ID:regression, ID:manual ou ID:environment; repita por CA")
             p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
         if action in MARK_EVENTS:
             p.add_argument("--ref", required=True, help="referência real à ação ou prova; não executa a ação")
@@ -1243,7 +1267,7 @@ def journal_main():
             p.add_argument("argv", nargs=argparse.REMAINDER)
         if action in COMMAND_EVENTS:
             p.add_argument("--ref", required=True)
-            if action in ("red", "green", "regression"):
+            if action in ("red", "green", "regression", "environment-check"):
                 p.add_argument("--ca", required=True, help="IDs separados por vírgula")
             if action == "red":
                 p.add_argument("--failure-kind", choices=("functional", "bootstrap"))
@@ -1284,6 +1308,11 @@ def journal_main():
                 red_bootstrap_ids(data["criteria"], args.bootstrap_ca)
                 header["red_evidence"] = True
                 header["red_bootstrap_ids"] = args.bootstrap_ca
+            if args.criterion_evidence:
+                need(header.get("red_evidence"), "--criterion-evidence exige --red-evidence")
+                header["criterion_evidence"] = True
+            need(args.criterion_evidence or all(c["kind"] != "environment" for c in data["criteria"]),
+                 "CA de ambiente exige --criterion-evidence")
             append(path, header, create=True)
             print(f"JOURNAL INICIADO: {path}")
             return 0
@@ -1335,8 +1364,10 @@ def journal_main():
             if args.action in COMMAND_EVENTS:
                 need(not pending and nonempty(args.ref), "resolva comando pendente; informe referência real")
                 intent = {"kind": args.action, "ref": args.ref}
-                if args.action in ("red", "green", "regression"):
+                if args.action in ("red", "green", "regression", "environment-check"):
                     intent["ids"] = args.ca.split(",")
+                if args.action == "environment-check":
+                    need(record.get("criterion_evidence"), "environment-check exige --criterion-evidence")
                 if args.action == "red":
                     if record.get("red_evidence"):
                         intent.update(failure_kind=args.failure_kind, expected_failure=args.expect_failure)
