@@ -660,7 +660,7 @@ def replay(path, extra=None, review_contents=None):
          "journal de schema anterior; preserve-o, não reconstrua evidências")
     review_start = reviewed = verified = None
     record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}], "failed_steps": set(),
-              "command_exits": [], "last_decision": None}
+              "command_exits": [], "command_durations": [], "last_decision": None}
     if "write_baseline" in header:
         need(valid_write_snapshot(header["write_baseline"]), "baseline de escrita inválida")
         record["write_files"] = dict(header["write_baseline"])
@@ -768,6 +768,9 @@ def replay(path, extra=None, review_contents=None):
                 need(valid_target(active.get("target")) and valid_target(row.get("target")),
                      "comando sem fingerprint")
             record["command_exits"].append(row["exit"])
+            duration = row.get("duration_ms")
+            if type(duration) is int and duration >= 0:
+                record["command_durations"].append(duration)
             pending.append(dict(row, before=active.get("target"), intent=active.get("intent")))
             active = None
         elif typ == "discard":
@@ -965,10 +968,11 @@ def replay(path, extra=None, review_contents=None):
                 record["failed_steps"].discard(discharged)
         else:
             raise ValueError("entrada desconhecida")
+    record["active_review_target"] = review_start
     return record, pending, active, closed, count, refs, reviewed, verified
 
 
-def journal_errors(state, root, historical=False, coverage=None):
+def journal_errors(state, root, historical=False, coverage=None, current_target=None):
     record, pending, active, closed, _, _, reviewed, verified = state
     errors = check(record, coverage=coverage)
     if pending or active is not None:
@@ -982,17 +986,87 @@ def journal_errors(state, root, historical=False, coverage=None):
             errors.append("histórico exige close ATENDIDO")
     elif record["events"][-1]["kind"] == "handoff":
         expected = record.get("delivery_target", verified) if closed else verified
-        if not (reviewed == verified and fingerprint(root) == expected):
+        actual = fingerprint(root) if current_target is None else current_target
+        if not (reviewed == verified and actual == expected):
             errors.append("worktree mudou após revisão/verificação; " +
                           ("G4 histórico não valida o alvo atual; confira entrega ou revalide" if closed else "reabra e revalide"))
     return errors
 
 
-def report(state, root, historical=False):
+def resume_summary(state, coverage, errors, status, current_target, anchor):
+    """Locate pending checks without carrying forward claims of approval."""
+    record, pending, active, closed, count, refs, reviewed, verified = state
+    events = record["events"]
+    last_review = next((e["kind"] for e in reversed(events)
+                        if e["kind"] in ("review", "review-blocked", "review-manual")), None)
+    missing = sorted(c["id"] for c in record["criteria"] if c["id"] not in coverage)
+    failures = [{"kind": k, "criteria": list(ids)}
+                for k, ids, _ in sorted(record["failed_steps"])]
+    drift = current_target != anchor if anchor is not None else None
+    checks = []
+    if active is not None:
+        checks.append("INTERRUPTED_COMMAND")
+    if pending:
+        checks.append("UNASSOCIATED_RECEIPTS")
+    if record.get("manual_close"):
+        checks.append("MANUAL_DECISION")
+    elif drift:
+        checks.append("TARGET_CHANGED")
+    if not closed:
+        if failures:
+            checks.append("FAILED_COMMANDS")
+        if missing:
+            checks.append("MISSING_CRITERIA_EVIDENCE")
+        if record.get("active_review_target") is not None:
+            checks.append("OPEN_REVIEW")
+        elif reviewed is None:
+            checks.append("REVIEW_PENDING")
+        if "bootstrap limpo final pendente" in errors:
+            checks.append("CLEAN_BOOTSTRAP_PENDING")
+        if "verificação completa final pendente" in errors:
+            checks.append("FINAL_VERIFICATION_PENDING")
+        if events[-1]["kind"] != "handoff":
+            checks.append("HANDOFF_PENDING")
+        elif not errors:
+            checks.append("WORKFLOW_CLOSE_PENDING")
+    if closed and not errors and not record.get("manual_close"):
+        checks.append("CONFIRM_DELIVERY_SCOPE")
+    durations = record["command_durations"]
+    return {
+        "schema": 3, "scope": "resume", "g4": status, "closed": closed,
+        "last_decision": record["last_decision"], "last_event": events[-1]["kind"],
+        "read_references": sorted(refs),
+        "criteria_without_recorded_evidence": missing, "failed_steps": failures,
+        "commands": {
+            "started": count, "completed": len(record["command_exits"]),
+            "active_seq": active["seq"] if active is not None else None,
+            "unassociated_seqs": [receipt["seq"] for receipt in pending],
+            "duration_samples": len(durations),
+            "captured_duration_ms": sum(durations) if durations else None,
+        },
+        "review": {
+            "last_kind": last_review, "open_target": record.get("active_review_target"),
+            "reviewed_target": reviewed, "verified_target": verified,
+            "completed_rounds": len(record.get("review_rounds", [])),
+            "interruptions": len(record.get("review_interruptions", [])),
+        },
+        "target": {"anchor": anchor, "current": current_target, "changed": drift},
+        "pending_checks": checks, "errors": errors,
+        "limit": "Triagem derivada do journal, não autorização de retomada ou prova de G0-G3, semântica ou independência. Confira fontes canônicas, aprovações e delta; duração soma comandos capturados, não tempo total nem tokens.",
+    }
+
+
+def report(state, root, historical=False, resume=False):
     """Read-only snapshot of replayed evidence; neither an approval nor a test runner."""
     record, pending, active, closed, count, _, reviewed, verified = state
     coverage = {}
-    errors = journal_errors(state, root, historical=historical, coverage=coverage)
+    anchor = current_target = None
+    if resume:
+        anchor = (record.get("delivery_target") if closed else None) or record.get("active_review_target") or reviewed
+        if anchor is not None:
+            current_target = fingerprint(root)
+    errors = journal_errors(state, root, historical=historical, coverage=coverage,
+                            current_target=current_target)
     if record.get("manual_close"):
         status = "MANUAL_REGISTRADO"
     elif errors:
@@ -1003,6 +1077,10 @@ def report(state, root, historical=False):
         status = "ATENDIDO_REGISTRADO"
     else:
         status = "CONSISTENTE_SEM_CLOSE"
+    if resume:
+        print(json.dumps(resume_summary(state, coverage, errors, status, current_target, anchor),
+                         ensure_ascii=False, separators=(",", ":")))
+        return 1 if errors or record.get("manual_close") else 0
     events = record["events"]
     criteria = []
     for criterion in record["criteria"]:
@@ -1145,7 +1223,11 @@ def journal_main():
             p.add_argument("--ref", required=True, help="referência real à falha/limitação, sem segredos")
             p.add_argument("--standards-file", type=Path, help="retorno original disponível, mesmo incompleto")
             p.add_argument("--spec-file", type=Path, help="retorno original disponível, mesmo incompleto")
-        if action in ("check", "report"):
+        if action == "report":
+            mode = p.add_mutually_exclusive_group()
+            mode.add_argument("--historical", action="store_true", help="valida fechamento e logs, não o worktree atual")
+            mode.add_argument("--resume", action="store_true", help="triagem compacta da retomada e pendências, sem aprovar gates")
+        elif action == "check":
             p.add_argument("--historical", action="store_true", help="valida fechamento e logs, não o worktree atual")
         if action == "record-delivery":
             p.add_argument("--ref", required=True, help="conferência real do delta de status/evidências pelo workflow")
@@ -1203,7 +1285,7 @@ def journal_main():
         if args.action == "report":
             if not args.historical:
                 need(root.is_dir(), "worktree original indisponível")
-            return report(state, root, historical=args.historical)
+            return report(state, root, historical=args.historical, resume=args.resume)
         if args.action == "check" and args.historical:
             errors = journal_errors(state, root, historical=True)
             if errors:
