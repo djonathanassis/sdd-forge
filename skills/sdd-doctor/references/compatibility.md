@@ -35,3 +35,17 @@
 
 - OpenCode: inventário inclui raízes ancestrais potenciais; caminhos e SHA-256 do SKILL.md são evidências de arquivos, não de precedência nem de invocação. Cópias com auxiliares diferentes também divergem. Confirme a origem na sessão antes de utilizar um contrato ambíguo; não remova cópias automaticamente.
 - No diagnóstico normal OpenCode, um núcleo não vazio com metadado de nome válido em root candidato evita falso ERROR de ausência no destino preferencial. A origem efetivamente carregada continua UNKNOWN. Auxiliares do doctor devem coexistir no mesmo candidato. O modo `--install-check` continua exigindo o destino selecionado pelo instalador; não confunda compatibilidade com instalação bem-sucedida. O diagnóstico Claude permanece restrito aos seus caminhos.
+
+
+## Origem Matt focalizada (TEST-0721-06 / F-01)
+
+Antes de usar a capacidade necessária, identifique na interface a skill/caminho e namespace realmente selecionados, ou declare UNKNOWN. Para cópia local com dúvida de revisão, use o diagnóstico somente leitura do doctor instalado, com o caminho real (sem inventar caminho ou ref):
+
+```bash
+python3 /caminho/sdd-doctor/scripts/check-matt-origin.py \
+  --skill tdd --path /caminho/tdd/SKILL.md \
+  --lock /caminho/skills-lock.json
+```
+Omita --lock se não houver lock do mesmo escopo; para plugin, confira metadados/contrato da versão real pela interface, sem presumir um commit. O auxiliar compara apenas a ref padrão de DEPENDENCIES com o recibo modular-sdd-matt-ref da raiz física correspondente e, opcionalmente, o campo commit explícito (40 hex) da entrada GitHub mattpocock/skills no skills-lock.json v1/v2. Não usa computedHash como commit nem trata ref solicitada como commit instalado. Lock e recibo são metadados, não prova da integridade dos bytes ou da origem carregada; confira o hash do SKILL.md, a origem/namespace expostos na sessão e o contrato pertinente (seams, tracker, baseline, fonte de critérios e modo de revisão). A semântica dos campos do lock é documentada em https://github.com/vercel-labs/skills/blob/main/src/local-lock.ts e pode mudar; formatos desconhecidos permanecem UNKNOWN.
+
+Exit 0: MATCH_METADATA sem avisos; 2: MISMATCH, CONFLICT, UNKNOWN ou avisos; 1: entrada inválida. Não equivale a compatibilidade aprovada. Quando revisão for diferente ou desconhecida, confira somente o contrato consumido e registre caminho/namespace, revisão ou UNKNOWN, resultado da conferência, diferenças e limitações no plano/tarefa/chat existente; se o contrato necessário não puder ser confirmado, mantenha a etapa dependente pendente ou use alternativa autorizada. Não exija nova aprovação quando o contrato compatível já estiver confirmado e não houver decisão material. Reutilize a conferência enquanto origem, versão e contrato permanecerem válidos; invalide-a na troca de agente, cópia ou configuração material. Não crie arquivo obrigatório, não instale nada, não exponha caminhos privados em relatório público e não declare G2/G4 aprovados pelo diagnóstico.

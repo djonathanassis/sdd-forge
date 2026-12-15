@@ -12,6 +12,8 @@
 - Distribuição: snapshot integral da tag v0.7.20, marcadores 0.7.21, preservação de bit executável no pacote extraído e bloqueio de backup symlink no dry-run. Ensaios offline com update/install reais e transporte/CLIs simulados.
 - Estabilização: regressão de tamanho da skill implement identificada em CI; texto reduzido sem alterar o limite histórico. Validação integrada em andamento. Matriz de cenários reais e critérios de publicação em VALIDATION.md.
 
+- Correções pós TEST-0721-06: diagnóstico focalizado da origem/revisão Matt por skill, sem confundir metadado de lock/recibo com origem real ou compatibilidade; conferência contextual inclusive Light. C9 continua reprovado no cenário reportado.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.
