@@ -17,7 +17,7 @@ class IntegratedCandidate(unittest.TestCase):
         private.mkdir(mode=0o700)
         self.journal = private / 'journal.jsonl'
         self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence',
-                  '--criterion-evidence', '--reference-evidence', '--target-evidence',
+                  '--criterion-evidence', '--reference-evidence', '--target-evidence', '--attempt-evidence',
                   '--criterion', 'CA1:new', '--criterion', 'CA2:environment',
                   '--ref', 'fixture plan')
 

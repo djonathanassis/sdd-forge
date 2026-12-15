@@ -26,6 +26,8 @@
 
 - Pós R2 (incremento 16): corrige preparação inicial real após change ambiental manual em novos journals com CA de ambiente; mantém ordem histórica, trava de scaffold e provas finais. Report e retomada distinguem preparação associada de não registrada, sem provar completude. Auditoria R2 aprovada com ressalvas, C9 FAIL leve; CI e repetição R3 ainda pendentes.
 
+- Pós R2 (incremento 17): diagnóstico de rejeições em report/retomada e aviso no check; --attempt-evidence vincula retentativas e exige motivo para mudar argv/marcador, reconhecimento do diagnóstico no handoff e conferência antes de close. Sem reclassificar journals anteriores ou provar equivalência/completude.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.
