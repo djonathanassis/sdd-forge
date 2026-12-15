@@ -253,6 +253,9 @@ def digest(path):
 
 
 MAX_REPORT_BYTES = 2 * 1024 * 1024
+REVIEW_AXES = {"Standards", "Spec"}
+REVIEW_INTERRUPTION_REASONS = ("provider-limit", "provider-error", "cancelled",
+                               "unsupported-mode", "invalid-return", "other")
 
 
 def read_report(path):
@@ -271,9 +274,10 @@ def report_path(journal, sha):
     return journal.parent / f"review-{sha}.txt"
 
 
-def verify_report_files(journal, files):
-    need(isinstance(files, dict) and set(files) == {"Standards", "Spec"},
-         "arquivos dos dois eixos exigidos")
+def verify_report_files(journal, files, partial=False):
+    need(isinstance(files, dict) and
+         (set(files) <= REVIEW_AXES if partial else set(files) == REVIEW_AXES),
+         "eixos de parecer inválidos" if partial else "arquivos dos dois eixos exigidos")
     for sha in files.values():
         path = report_path(journal, sha)
         need(path.is_file() and not path.is_symlink() and not (path.stat().st_mode & 0o077)
@@ -625,6 +629,8 @@ def replay(path, extra=None, review_contents=None):
         need(header["review_verdicts"] is True, "modo de veredito inválido")
         record["review_verdicts"] = True
         record["review_rounds"] = []
+        record["review_interruptions"] = []
+        record["open_review_target"] = None
     if "review_chain" in header:
         need(header["review_chain"] is True and "write_files" in record
              and record.get("review_verdicts"), "modo causal exige observação e vereditos")
@@ -671,6 +677,32 @@ def replay(path, extra=None, review_contents=None):
             closed = True
             continue
         need(record["events"][-1]["kind"] != "handoff", "handoff já emitido; reabra com motivo")
+        if typ == "review-interrupted":
+            need(record.get("review_verdicts") and review_start is not None
+                 and active is None and not pending,
+                 "interrupção exige rodada aberta no modo de vereditos, sem comando pendente")
+            need(row.get("reason") in REVIEW_INTERRUPTION_REASONS and nonempty(row.get("ref"))
+                 and row.get("target") == review_start and valid_target(row.get("observed_target")),
+                 "interrupção sem motivo ou alvo válido")
+            files = row.get("report_files")
+            if row is extra and review_contents is not None:
+                need(isinstance(files, dict) and set(files) <= REVIEW_AXES
+                     and files == {axis: hashlib.sha256(data).hexdigest()
+                                   for axis, data in review_contents.items()},
+                     "hash de retorno parcial divergente")
+            else:
+                verify_report_files(path, files, partial=True)
+            # No verdict from this row contributes to completion, even if bytes contain PASS.
+            record["review_interruptions"].append({
+                "reason": row["reason"], "target": review_start,
+                "observed_target": row["observed_target"],
+                "archived_axes": sorted(files), "missing_axes": sorted(REVIEW_AXES - set(files)),
+                "after_completed_rounds": len(record["review_rounds"]),
+            })
+            record["open_review_target"] = None
+            review_start = reviewed = verified = None
+            refs.discard("verificacao")
+            continue
         if typ == "start":
             need(active is None and row["seq"] == count + 1, "comando interrompido ou fora de ordem")
             need(isinstance(row["argv"], list) and row["argv"] and nonempty(row["argv"][0]) and all(isinstance(x, str) for x in row["argv"])
@@ -811,6 +843,8 @@ def replay(path, extra=None, review_contents=None):
                 need(all(c["id"] in covered for c in record["criteria"] if c["kind"] != "manual"),
                      "revisão exige evidência automatizada dos critérios afetados")
                 review_start = target
+                if record.get("review_verdicts"):
+                    record["open_review_target"] = target
                 reviewed = verified = None
                 refs.discard("verificacao")
                 continue
@@ -834,6 +868,8 @@ def replay(path, extra=None, review_contents=None):
                 reviewed = None if k == "review-blocked" else target
                 verified = None
                 review_start = None
+                if record.get("review_verdicts"):
+                    record["open_review_target"] = None
                 if k in ("review", "review-blocked"):
                     reports = e.get("reports", {})
                     need(isinstance(reports, dict) and set(reports) == {"Standards", "Spec"}
@@ -879,6 +915,10 @@ def journal_errors(state, root, historical=False, coverage=None):
     errors = check(record, coverage=coverage)
     if pending or active is not None:
         errors.append("comando sem associação ou interrompido")
+    if record.get("open_review_target") is not None:
+        errors.append("rodada de revisão aberta; faltam pareceres finais")
+    elif record.get("review_interruptions") and reviewed is None:
+        errors.append("revisão interrompida; nova rodada completa pendente")
     if historical:
         if not closed or record.get("manual_close"):
             errors.append("histórico exige close ATENDIDO")
@@ -933,6 +973,8 @@ def report(state, root, historical=False):
     if record.get("review_verdicts"):
         result["review"]["mode"] = "reviewer-verdicts"
         result["review"]["rounds"] = record["review_rounds"]
+        result["review"]["interruptions"] = record["review_interruptions"]
+        result["review"]["open_target"] = record["open_review_target"]
     if record.get("review_chain"):
         result["review"]["causal_chain"] = "observed-delta-and-target"
         for item in criteria:
@@ -990,11 +1032,12 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "review-result", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "review-result", "review-interrupted", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
         descriptions = {
             "report": "Resumo JSON somente leitura de evidências e pendências; não aprova G4.",
             "review-pass": "Modo legado: registre dois pareceres reais sem bloqueio.",
             "review-result": "Registre ambos os pareceres originais; derive PASS/BLOCKED dos vereditos.",
+            "review-interrupted": "Preserve retornos disponíveis de uma rodada interrompida; nunca aprova revisão.",
             "verify": "Verificação final do alvo revisado. Sem --ca; registre CA manual antes. Use --ref e -- comando.",
             "bootstrap": "Passo do bootstrap limpo após revisão. Sem --ca; use --ref e -- comando.",
         }
@@ -1025,6 +1068,11 @@ def journal_main():
             p.add_argument("--standards-file", type=Path, required=action == "review-result", help="texto integral Standards (UTF-8, sem segredos)")
             p.add_argument("--spec-file", type=Path, required=action == "review-result", help="texto integral Spec (UTF-8, sem segredos); use ambos")
             p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres reais")
+        if action == "review-interrupted":
+            p.add_argument("--reason", choices=REVIEW_INTERRUPTION_REASONS, required=True)
+            p.add_argument("--ref", required=True, help="referência real à falha/limitação, sem segredos")
+            p.add_argument("--standards-file", type=Path, help="retorno original disponível, mesmo incompleto")
+            p.add_argument("--spec-file", type=Path, help="retorno original disponível, mesmo incompleto")
         if action in ("check", "report"):
             p.add_argument("--historical", action="store_true", help="valida fechamento e logs, não o worktree atual")
         if action == "record-delivery":
@@ -1172,6 +1220,20 @@ def journal_main():
                 append(path, entry)
                 print(f"EVIDÊNCIA REGISTRADA: {intent['kind']}; comando {seq}")
             return code
+        if args.action == "review-interrupted":
+            need(record.get("open_review_target") is not None,
+                 "interrupção exige rodada aberta no modo de vereditos")
+            sources = {"Standards": args.standards_file, "Spec": args.spec_file}
+            contents = {axis: read_report(source) for axis, source in sources.items() if source is not None}
+            entry = {"type": "review-interrupted", "reason": args.reason, "ref": args.ref,
+                     "target": record["open_review_target"], "observed_target": fingerprint(root),
+                     "report_files": {axis: hashlib.sha256(data).hexdigest()
+                                      for axis, data in contents.items()}}
+            replay(path, entry, review_contents=contents)
+            archive_report_contents(path, contents)
+            append(path, entry)
+            print("REVISÃO INTERROMPIDA REGISTRADA — G4 pendente; nova rodada completa necessária.")
+            return 1
         if args.action in ("event", "review-pass", "review-result", *MARK_EVENTS):
             if args.action in ("review-pass", "review-result"):
                 event = {"kind": "review", "axes": ["Standards", "Spec"],
