@@ -113,6 +113,9 @@ def extract(archive, target):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 with tf.extractfile(member) as src, dest.open('xb') as dst:
                     shutil.copyfileobj(src, dst)
+                # Git archives preserve the executable bit. Do not restore special bits,
+                # ownership or group/world write permissions from the archive.
+                dest.chmod(0o755 if member.mode & 0o111 else 0o644)
     if not seen:
         raise UpdateError('Pacote vazio')
 
@@ -150,6 +153,8 @@ def preflight(package, dest, tag):
     if not current:
         raise UpdateError('Nenhum núcleo instalado neste escopo; use install.sh.')
     conflicts = []
+    if (dest.parent/'modular-sdd-backups').is_symlink():
+        conflicts.append('modular-sdd-backups: symlink; revisão manual necessária')
     for n in OWN:
         p = dest/n
         if n not in current:

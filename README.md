@@ -1,4 +1,4 @@
-# SDD Forge v0.7.20
+# SDD Forge v0.7.21
 
 **From specification to software.**
 
@@ -6,7 +6,9 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Status:** v0.7.20 é a versão estável da distribuição para uso supervisionado no Claude Code, no escopo validado. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
+**Status desta branch:** v0.7.21 é uma candidata em desenvolvimento, não publicada nem validada integralmente. Os marcadores identificam a distribuição candidata para ensaiar migração; não use update.sh apontando a uma tag ainda não publicada. OpenCode continua experimental.
+
+**Histórico estável:** v0.7.20 é a versão estável da distribuição para uso supervisionado no Claude Code, no escopo validado. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -23,7 +25,7 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 
 ## v0.7.20 — escopo estável e limites
 
-A distribuição contém o snapshot de migração da v0.7.19, a interface tipada de journal e o relatório `report`, observação de conteúdo e vereditos dos revisores (`--observe-writes --review-verdicts` em novos journals), preservação das rodadas PASS/BLOCKED e um preflight experimental de autorização/entrega. Journals anteriores preservam o modo legado. CI 3/3 confirmado; migração macOS, regressão local e revisão focalizada reportadas em VALIDATION.md. O mecanismo não autentica autoria ou garante acionamento das skills. Valide em cópia isolada antes de atualizar projetos importantes. Confira a apresentação de critérios/plano antes da primeira escrita e as evidências e pareceres antes do encerramento; se faltar uma etapa, interrompa e retome corretamente. A autorização declarada não autentica o operador; o preflight não intercepta edições ou Git. Consulte `ROADMAP.md`, `VALIDATION.md` e `skills/sdd-workflow/references/preflight-experimental.md`. A versão da distribuição e os marcadores das skills são 0.7.20; confirme a publicação da tag em Releases antes de usar update.sh.
+A distribuição contém o snapshot de migração da v0.7.19, a interface tipada de journal e o relatório `report`, observação de conteúdo e vereditos dos revisores (`--observe-writes --review-verdicts` em novos journals), preservação das rodadas PASS/BLOCKED e um preflight experimental de autorização/entrega. Journals anteriores preservam o modo legado. CI 3/3 confirmado; migração macOS, regressão local e revisão focalizada reportadas em VALIDATION.md. O mecanismo não autentica autoria ou garante acionamento das skills. Valide em cópia isolada antes de atualizar projetos importantes. Confira a apresentação de critérios/plano antes da primeira escrita e as evidências e pareceres antes do encerramento; se faltar uma etapa, interrompa e retome corretamente. A autorização declarada não autentica o operador; o preflight não intercepta edições ou Git. Consulte `ROADMAP.md`, `VALIDATION.md` e `skills/sdd-workflow/references/preflight-experimental.md`. Na tag v0.7.20, a versão da distribuição e os marcadores das skills são 0.7.20; confirme a publicação da tag em Releases antes de usar update.sh.
 
 ### Entrada confiável no Claude Code
 

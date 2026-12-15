@@ -9,9 +9,9 @@ description: >-
   consultas somente leitura nem ao setup solicitado.
 ---
 
-<!-- Modular SDD release: 0.7.20 -->
+<!-- Modular SDD release: 0.7.21 -->
 
-# Modular SDD — v0.7.20
+# Modular SDD — v0.7.21
 
 ## Objetivo
 

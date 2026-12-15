@@ -6,7 +6,7 @@ description: >-
   na retomada de setup, na migração ou quando a configuração precisar de revisão.
 ---
 
-<!-- Modular SDD release: 0.7.20 -->
+<!-- Modular SDD release: 0.7.21 -->
 
 # Setup do Modular SDD
 
