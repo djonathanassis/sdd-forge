@@ -20,6 +20,36 @@ A v0.7.20 foi utilizada no StockFlow/OpenCode e a candidata no TEST-0721-06 Ligh
 
 Preservar 11 skills, perfis Light/Standard/Strict, G0–G4, Docker, integrações EGM/Matt/Untangle e compatibilidade de journals. Não alterar tag/release v0.7.20. OpenCode continua experimental; estabilização multiplataforma, novos agentes, hooks de enforcement, autenticação de aprovadores e paralelismo ficam fora do escopo proposto (avaliar v0.8.0 ou posterior). Critério de encerramento: regressões aprovadas, evidências dos deltas selecionados, limitações transparentes e autorização específica de publicação. Sem prazo ou meta de custo inventados.
 
+### Situação confirmada — 2026-12-15
+
+Candidata funcional congelada no commit `92e5aa6bef3005b0600763ce6b80f38430185ca0`: [CI 49610074584](https://github.com/djonathanassis/sdd-forge/actions/runs/49610074584) concluído com sucesso nos três ambientes (Ubuntu/Python 3.10, Ubuntu/Python 3.13, macOS/Python 3.13); 353 testes no job Ubuntu/Python 3.10. Snapshot v0.7.20 preservado (árvore `f7d88dd5aee135be97c97a62ec53136ad40b18c1`). Essa evidência pertence ao SHA indicado, não a commits posteriores. Próxima ação: repetir TEST-0721-06 sem novas integrações, auditar em outra sessão e seguir VALIDATION.md (07, 01, 02, 03, 04, 05). TEST-0721-07 é migração v0.7.20 → checkout v0.7.21, sem usar update.sh contra tag inexistente; R21-03 preserva também a pendência histórica de update entre releases publicadas. C9, comportamento real, economia e publicação continuam pendentes.
+
+## Evolução pós v0.7.21 — propostas de capacidades opcionais
+
+As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 permanece congelada para validação e correções comprovadas.
+
+| Marco proposto | Capacidade | Backlog | Critério de avanço |
+| --- | --- | --- | --- |
+| v0.7.22 | Setup inteligente | MEL-102 | Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
+| v0.7.23 | Eficiência de contexto | MEL-103, MEL-104 | Baseline sem novas integrações; Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
+| v0.7.24 | Inteligência estrutural | MEL-105 | Graphify opcional, AST local e consultas focalizadas em Brownfield; validar cobertura/frescor em PHP/Laravel e Java/TypeScript; fallback nativo. |
+| v0.7.25 | Security by Design | MEL-106 | Cloudflare Security Audit opcional, threat model proporcional, diff review por risco; não substituir Standards/Spec, EGM ou TDD. |
+| v0.7.26 | Melhoria contínua | MEL-107 | Adaptar Task Observer em sdd-observer experimental sob demanda; reaproveitar evidências, sem autoalteração de skills ou aprovação de gates. |
+| v0.7.27 | Memória persistente | MEL-108 | Claude-Mem opcional, contexto seletivo por projeto e retomada pelo journal; memória não é evidência ou autorização. |
+| v0.8.0 | Consolidação multiplataforma | MEL-102–108, R21-01/06 | Validar combinações úteis, compatibilidade, manutenção, segurança e custo agregado. Reavaliar escopo e numeração conforme evidência. |
+
+### Arquitetura e fronteiras
+
+- Núcleo: 11 skills atuais, G0–G4, Light/Standard/Strict, Docker, journal e fontes canônicas. Eventual sdd-observer é extensão opcional, não dependência do core. Preservar --core-only, Python 3.10 e compatibilidade de journals.
+- Setup: sdd-setup recomenda conforme agente, stack, risco e necessidade; sdd-doctor distingue instalado, disponível, invocado, compatível e não verificado. Reusar Matt/EGM/Untangle sem duplicar responsabilidades.
+- Inteligência: Graphify localiza relações; Claude-Mem recupera contexto histórico; Headroom comprime tráfego autorizado; sdd-observer propõe melhorias; Cloudflare Security Audit complementa revisão. Nenhum substitui código, spec, aprovação, parecer original ou prova verificável. Evitar competição entre memória, tarefas e mecanismos de aprendizado.
+- Segurança e privacidade: fixar origem/versão e verificar contrato; aprovação explícita para instalação, hooks, rede, provedor, telemetria, configuração e Git. Isolar estado derivado privado do worktree sem reduzir artificialmente o fingerprint. Não publicar dados de clientes, logs, vulnerabilidades não corrigidas ou credenciais. Ausência de integração opcional não bloqueia o núcleo; falta de evidência obrigatória mantém etapa dependente pendente.
+- Progressive Disclosure: evitar informação desnecessária antes de comprimir, consultar grafo/memória apenas quando útil e preservar conteúdo crítico. Sem novos gates por rotina, hooks obrigatórios ou serviços persistentes automáticos.
+
+### Benchmark de economia e qualidade
+
+Baseline: R21-06 e TEST-0721-06 sem ferramentas novas. Em Brownfield e retomada de sessão, comparar A (core e mesmas integrações de engenharia exigidas), B (+ Headroom), C (+ Graphify), D (+ ambos), E (+ Claude-Mem, depois de ensaio isolado de memória). Avaliar sdd-observer e auditoria de segurança separadamente, sem economia presumida. Comparar tarefas, SHA, perfil, modelo, provedor, configuração, orçamento e disponibilidade equivalentes; distinguir cache frio/quente e computar geração do grafo, observador, proxy, recuperação e releituras. Medir tokens reais de entrada/saída/cache, custo efetivo, tempo, chamadas, intervenções e qualidade (CA, TDD, revisão, G4 e C9). Estimativas externas não são métricas SDD; dados ausentes = NÃO VERIFICADO. Sem percentual de ganho prometido. Não aceitar redução de tokens com perda de evidência, qualidade ou segurança. Preferir ensaios offline em dados sintéticos antes de proxy/captura reais.
+
 ## Ciclo v0.7.20 — estabilização encerrada
 
 Baseline: main `255ad843052d94294407715ee3fc87150dcd3075`; pre-release v0.7.19 encerrada. Objetivo: reduzir operação manual sem enfraquecer critérios, aprovações, TDD, revisão e evidências. Preservar 11 skills, Concepts Brief/EGM, Matt Pocock, três perfis, gates e schema 3 até evidência que justifique alteração.
@@ -48,8 +78,9 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
-| v0.7.21 (candidata não publicada) | Confiabilidade, eficiência e experiência de uso | Funcionalidades congeladas após incremento 15; CI final, C9 e cenários reais pendentes |
-| v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
+| v0.7.21 (candidata não publicada) | Confiabilidade, eficiência e experiência de uso | Congelada após incremento 15; CI 353 testes, 3/3 no SHA 92e5aa6; C9 e cenários reais pendentes |
+| v0.7.22–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
+| v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |
 
