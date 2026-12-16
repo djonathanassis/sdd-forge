@@ -20,7 +20,7 @@ Use os campos abaixo na invocação real de code-review, adaptando ao contrato d
 
 - Baseline Git resolvível, alvo e escopo aprovado (arquivos/diff incluindo untracked), caminho de trabalho e comandos de inspeção que preservem o worktree.
 - Pedido original/contratos e plano atuais pertinentes, instruções/padrões reais e tracker existente ou ausência/alternativa autorizada.
-- Modo somente leitura; examine diff focalizado e status global, não modifique código, dependências, serviços Docker ou journal. Não execute build/teste nem amplie escopo sem necessidade e autorização; quando prova adicional for indispensável, peça-a ao implementador. Evite vendor, caches, internals de framework e skills não pertinentes. Consulte só a parte necessária de fonte adicional, motivada por dúvida concreta.
+- Modo somente leitura; examine diff focalizado e status global, não modifique código, dependências, serviços Docker ou journal. Não execute build/teste nem amplie escopo sem necessidade e autorização; quando prova adicional for indispensável, peça-a ao implementador. Evite vendor, caches, internals de framework e skills não pertinentes. Use inventário global compacto, sem expansão recursiva de ignorados por rotina; mantenha inspeção dos caminhos exatos do delta e efeitos ativos. Consulte só a parte necessária de fonte adicional, motivada por dúvida concreta.
 - Atribua achados ao próprio eixo, cite arquivo/símbolo ou fonte real; diferencie bloqueio, sugestão e não verificado. Retorne no idioma exigido pelo projeto, conforme formato da skill, com última linha SDD-REVIEW: PASS ou SDD-REVIEW: BLOCKED.
 
 ### Standards — entrada focalizada

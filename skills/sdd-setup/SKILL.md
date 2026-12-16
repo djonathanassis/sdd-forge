@@ -98,7 +98,7 @@ seções, integração Matt efetivamente configurada, caminhos reais, versões e
 pendências EGM. Invoque `sdd-doctor` quando disponível para verificar o estado
 final; se não houver mudança desde diagnóstico suficiente, reutilize-o.
 Confirme que o arquivo de instruções canônico é carregado pelo agente ou indique
-necessidade de reiniciar sessão. Não declare invocação ou isolamento não testado.
+necessidade de reiniciar sessão. Após setup substancial, recomende começar a demanda em sessão nova no mesmo projeto, com instruções duráveis e baseline conferidos; não reimporte transcript nem repita setup válido. Se a validação comparativa exigir sessão nova, encerre setup antes da demanda e registre se houve reinício real. Não interrompa tarefa em curso por rotina. Não declare invocação ou isolamento não testado.
 Mostre checklist final, arquivos alterados, verificações, pendências e impacto
 por etapa. Classifique núcleo PREPARADO, PREPARADO COM PENDÊNCIAS FUTURAS ou
 BLOQUEADO (apenas impedimento atual). Não confunda G2/G3/G4 futuros com falha
