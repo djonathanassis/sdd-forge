@@ -214,3 +214,22 @@ Incremento 23 (M-04/N-05/N-06): economia instrucional por fase: status compacto/
 Incremento 24 (TEST-0721-07, defeitos comprovados): bloquear resíduos Python na fonte das skills próprias antes de dry-run/instalação, doctor alerta resíduos instalados, testes de importação não geram bytecode; dry-run exibe ações por módulo e snapshot reconhecido. Não apagar extras nem relaxar diff. 07 aprovado com ressalvas, duas falhas observadas, repetir em cópia limpa; CI 23 aprovado 3/3, 389 testes Ubuntu 3.10, novo CI pendente. Sem alteração da metodologia ou publicação.
 
 Encerramento do incremento 24 (TEST-0721-07-R2, 11/11 critérios PASS): CI 24 (49716580462) aprovado 3/3, 392 testes em cada ambiente no SHA 081f19347fc3183a3953594064042f3b32156f61. Resolvidos no escopo exercitado (macOS, OpenCode por projeto, core-only): aceitação de resíduos Python na fonte, doctor sem sinalização de resíduos instalados e dry-run genérico. Destino já contaminado continua conflito preservado (exit 2), com reconciliação manual, por desenho. Permanecem pendentes: update.sh contra release e escopo global (MEL-023, R21-03), Claude Code, integrações reais, invocação das skills em sessão com modelo, Linux, concorrência e interrupção. Próximo: Greenfield Strict (TEST-0721-01, depois 02), não iniciado. C9, R4, matriz restante e publicação continuam abertos; nenhum MEL/R21 encerrado por este resultado.
+
+Incremento 25 (EGM 0.2.0, MEL-032): instalação e atualização no Claude Code delegadas ao usuário, com commit fixado; doctor compara com a referência, G2 trata `not run` e `accepted trade-offs` como pendência. Regressões offline em tests/test_egm_0721.py. Revisão do autor: M-1, M-2, M-3, L-1, L-3, L-4 e L-5 corrigidos. L-2 (baixa) aberto: o doctor deve sinalizar plugin EGM registrado sem pasta de skills e candidato OpenCode sem installation.json, hoje omitidos. Pendentes: CI, `feature_spec` completo em Claude Code com o 0.2.0 (só então atualizar EGM_VALIDATED_VERSION) e despacho real no OpenCode 1.18.29. V2 aguarda a upstream.
+
+Auditoria independente do incremento 25 (OpenCode, NO-GO): B1–B6, S-06, S-08, A-02 e A-03 tratados; ver VALIDATION.md. Não bloqueantes, abertos e sem implementação neste incremento:
+- S-03 / P-06 / P-07: Doctor mistura inventários Claude Code e OpenCode.
+- S-04: Doctor apresenta commit UNKNOWN como divergente; separar "não registrado" de "diferente".
+- S-05 (inclui L-2): diagnóstico incompleto de instalações parciais (plugin sem pasta de skills, candidato OpenCode sem installation.json) e de recibos inválidos.
+- S-07: comparação de versões do Doctor com limites numéricos e zeros iniciais.
+- A-04: códigos de saída inconsistentes no adaptador experimental OpenCode e SHA incorreto no dry-run, que mostra a referência em vez do `--egm-ref` informado.
+- Doctor compara só o commit registrado, sem conferir conteúdo, aceita chaves JSON duplicadas e não consulta `claude plugin list --json`.
+- Doctor não inspeciona configurações gerenciadas por organização.
+
+Segunda auditoria (OpenCode, NO-GO) e autorrevisão posterior: a instalação automática foi removida em vez de ampliada; A2-01 a A2-07, A2-09 e A3-02 deixam de se aplicar ao instalador, e A2-08/A3-01 foram corrigidos. Melhorias não bloqueantes, para versão posterior:
+- Instalador retorna 2 no Claude Code mesmo com o EGM já instalado, salvo `--no-egm`; avaliar ler o estado pelo CLI oficial, sem alterar nada.
+- Doctor poderia usar `claude plugin list --json` como fonte do estado efetivo, no lugar dos arquivos internos.
+
+Auditoria final do incremento 25 (GO). Não bloqueantes, para versão posterior:
+- README cita dois mínimos do Claude Code (2.1.324 para o commit fixado, 2.1.271 para isolamento) sem distingui-los; manter 2.1.324 como requisito de instalação.
+- Doctor só avisa abaixo de 2.1.271; versões 2.1.271 a 2.1.323 não recebem aviso de que os comandos fixados não funcionam.

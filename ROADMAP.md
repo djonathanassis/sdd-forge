@@ -36,6 +36,8 @@ TEST-0721-07-R2 aprovado (11/11 critérios) na candidata `081f19347fc3183a395359
 
 Próxima validação: Greenfield Strict, TEST-0721-01 (Claude Code) e depois TEST-0721-02 (OpenCode), ainda não iniciados. Seguem abertos 03, 04, 05, R4, C9, medição de eficiência e a decisão de publicação. R21-03 continua pendente: o R2 não exercitou update.sh contra release nem escopo global. Demais cenários não testados em VALIDATION.md. Escopo funcional congelado, salvo defeitos comprovados.
 
+Incremento 25 (EGM 0.2.0): referência, doctor e contrato de G2 atualizados; instalação e atualização do plugin no Claude Code delegadas ao usuário. Sem novas skills, perfis ou gates. Ver VALIDATION.md. Escopo funcional da v0.7.21 congelado: só defeitos que comprometam o uso profissional; o restante segue no BACKLOG.md para versões posteriores. CI do incremento pendente.
+
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 
 As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 permanece congelada para validação e correções comprovadas.

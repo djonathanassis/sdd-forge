@@ -70,12 +70,34 @@ UPD-03: 86/86 testes offline aprovados em duas execuções reportadas pelo autor
 
 ## EGM
 
-Claude Code global usa os comandos nativos de marketplace, instalação e ativação; estes alteram a configuração de plugins do Claude. No modo local, instale o EGM pelo `/plugin` no projeto escolhendo o escopo desejado. Use Claude Code 2.1.271 ou posterior e verifique permissões/isolamento. Skills EGM podem exigir invocação explícita pelo usuário. Não simule revisores.
+Integração opcional. Referência: **EGM 0.2.0**, commit `95a088f4348798a1e0053d026d27d9b4b81ec613` (registrada em `DEPENDENCIES`). Contrato e carregamento foram conferidos; a última revisão completa exercitada em sessão foi com o 0.1.1. Veja o incremento 25 em [VALIDATION.md](VALIDATION.md).
+
+**Claude Code: você instala e atualiza o plugin.** O `install.sh` não altera plugins, marketplaces nem ativação; apenas mostra os comandos e retorna 2, porque a integração fica pendente. Use `--no-egm` se já instalou ou não quer o EGM. O commit fixado requer Claude Code 2.1.324 ou posterior e evita a branch principal upstream, que também declara 0.2.0 com conteúdo diferente.
+
+Antes, confira o que já existe:
+
+```bash
+claude plugin list --json
+claude plugin marketplace list --json
+```
+
+Instalação, sem EGM anterior:
+
+```bash
+claude plugin marketplace add google/elephant-goldfish-model@95a088f4348798a1e0053d026d27d9b4b81ec613
+claude plugin install egm@egm
+```
+
+Atualização ou troca de origem, com marketplace `egm` já registrado: execute antes `claude plugin marketplace remove egm`. Isso desinstala o plugin e apaga as opções salvas dele; `install` sempre o reativa. Se o plugin já está na referência e só desabilitado, basta `claude plugin enable egm@egm`. `marketplace add` substitui sem aviso um diretório `plugins/marketplaces/egm` não registrado: guarde antes o que for seu.
+
+Conferência: em `claude plugin list --json`, `egm@egm` deve aparecer com `"enabled": true` e sem `errors`. O `sdd-doctor` compara o commit registrado com a referência. Se o plugin continuar desabilitado após instalar, o `settings.json` pode estar inválido; confira com `claude doctor`.
+
+Sem EGM, o núcleo SDD funciona normalmente; no Strict, G2 usa a revisão humana registrada. No modo local, acrescente `--scope project` ou `--scope local` aos comandos, no diretório do projeto. Use Claude Code 2.1.271 ou posterior e verifique permissões/isolamento. Skills EGM podem exigir invocação explícita pelo usuário. Não simule revisores.
 
 OpenCode: a documentação do EGM descreve um adaptador experimental para **1.18.29**, não para V2. Não há downgrade automático. Se desejar testar esse candidato, revise e selecione o commit completo no repositório oficial e execute:
 
 ```bash
-./install.sh --agent opencode --global --experimental-egm --egm-ref SHA_COMPLETO_DE_40_CARACTERES
+./install.sh --agent opencode --global --experimental-egm --egm-ref 95a088f4348798a1e0053d026d27d9b4b81ec613
 ```
 
 Requer Python 3.10+. O pacote é criado em um diretório separado e o script imprime o comando de inicialização específico. Inspecione os manifests antes de iniciar. Não integra configurações automaticamente; a existência dos arquivos não demonstra isolamento nem compatibilidade do bootstrap. Use a alternativa manual ou revisão humana registrada se a integração não estiver disponível. Não trate uma revisão manual como EGM.

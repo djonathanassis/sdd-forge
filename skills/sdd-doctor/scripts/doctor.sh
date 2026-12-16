@@ -172,7 +172,7 @@ else
  else report ERROR 'Arquivos auxiliares do doctor ausentes'; fi
 fi
 printf '\n--- Matt Pocock ---\n'
-if [[ -f "$HERE/DEPENDENCIES" ]]; then sed -n 's/^MATT_DEFAULT_REF=/[INFO] Matt ref padrão (não comprova a instalada): /p' "$HERE/DEPENDENCIES"; sed -n 's/^EGM_VALIDATED_VERSION=/[INFO] EGM versão exercitada anteriormente: /p' "$HERE/DEPENDENCIES"; fi
+if [[ -f "$HERE/DEPENDENCIES" ]]; then sed -n 's/^MATT_DEFAULT_REF=/[INFO] Matt ref padrão (não comprova a instalada): /p' "$HERE/DEPENDENCIES"; fi
 RECEIPT="$(dirname -- "$DEST")/modular-sdd-matt-ref"
 if [[ -f "$RECEIPT" ]]; then
  ref="$(cat "$RECEIPT")"; if [[ "$ref" =~ ^[0-9a-fA-F]{40}$ ]]; then report INFO "Matt ref registrada na última instalação: $ref (não comprova integridade atual)"; fi
@@ -190,9 +190,31 @@ kind=external; ((NO_UNTANGLE)) && kind=optional
 inspect untangle-codebase "$kind"
 report UNKNOWN 'Untangle: disponibilidade e modo seguro exigem confirmação na sessão; análise Brownfield nativa permanece disponível.'
 printf '\n--- EGM ---\n'
+EGM_VERSION=''; EGM_REF=''
+if [[ -f "$HERE/DEPENDENCIES" ]]; then
+ EGM_VERSION="$(sed -n 's/^EGM_DEFAULT_VERSION=//p' "$HERE/DEPENDENCIES")"; EGM_REF="$(sed -n 's/^EGM_DEFAULT_REF=//p' "$HERE/DEPENDENCIES")"
+ report INFO "EGM referência de instalação: v$EGM_VERSION ($EGM_REF); não comprova a instalada"
+ sed -n 's/^EGM_VALIDATED_VERSION=/[INFO] EGM versão exercitada anteriormente em sessão: /p' "$HERE/DEPENDENCIES"
+fi
 for n in "${EGM[@]}"; do inspect "$n" optional; done
+egm_notice(){ if ((NO_EGM)); then report INFO "$*"; else report WARN "$*"; fi; }
+while IFS=$'\t' read -r tag key ver scope state sha; do
+ [[ "$tag" == PLUGIN && "$key" == egm@* ]] || continue
+ if [[ -n "$EGM_REF" && "$ver" == "$EGM_VERSION" && "$sha" == "$EGM_REF" ]]; then report INFO "$key v$ver ($scope, $state): commit registrado igual à referência; não comprova integridade atual nem carregamento"
+ elif [[ "$state" == disabled-config ]]; then report INFO "$key v$ver ($scope, $state, commit $sha) difere da referência"
+ else egm_notice "$key v$ver ($scope, $state, commit $sha) difere da referência ou tem commit não registrado; a versão declarada não identifica o commit. Confira o contrato instalado antes de usar."; fi
+done <<< "$PLUGIN_RECORDS"
+# Minimum declared by EGM docs/claude.md for reviewer isolation (omitClaudeMd).
+if [[ "$AGENT" == claude-code && "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]] && ((BASH_REMATCH[1]*1000000+BASH_REMATCH[2]*1000+BASH_REMATCH[3] < 2001271)); then
+ egm_notice "Claude Code $VERSION é anterior a 2.1.271, mínimo declarado pelo EGM para isolamento (omitClaudeMd); não trate os revisores como isolados."
+fi
 STATE="${XDG_DATA_HOME:-$HOME/.local/share}/modular-sdd"
-if [[ -d "$STATE/egm-opencode" ]]; then report INFO "Candidatos EGM encontrados em $STATE/egm-opencode; ativação não comprovada"; fi
+if [[ -d "$STATE/egm-opencode" ]]; then report INFO "Candidatos EGM encontrados em $STATE/egm-opencode; ativação não comprovada"
+ for d in "$STATE/egm-opencode"/*; do
+  [[ -f "$d/installation.json" ]] || continue
+  if [[ "${d##*/}" == "$EGM_REF" ]]; then report INFO "Candidato EGM ${d##*/}: diretório igual à referência"; else report INFO "Candidato EGM ${d##*/}: difere da referência"; fi
+ done
+fi
 if [[ "$AGENT" == claude-code && -d "$CLAUDE_HOME/plugins/cache" ]]; then report INFO 'Cache de plugins presente; somente manifesto/configuração foram usados para inventário, não cache como prova de ativação'; fi
 if [[ "$AGENT" == opencode && "$VERSION" != 1.18.29 ]]; then
  report INFO 'Adaptador experimental do instalador exige 1.18.29; não há verificação de suporte de outras versões.'

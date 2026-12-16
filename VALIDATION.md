@@ -191,6 +191,108 @@ Uma verificação do script de ensaio (consulta ao CI) falhou por executar `gh` 
 
 Consolidação: os dois defeitos do TEST-0721-07 (resíduo Python na fonte e dry-run genérico) não se repetiram no SHA e no ambiente acima; o incremento 24 fica encerrado nesse escopo. Próxima validação: Greenfield Strict, TEST-0721-01 (Claude Code), seguido de TEST-0721-02 (OpenCode); nenhum dos dois foi iniciado.
 
+### Incremento 25 — integração com EGM 0.2.0 (2026-12-16)
+
+Baseline 490ed652f6afff0106a08514cfff5c07dcf387ab. EGM v0.2.0, commit 95a088f4348798a1e0053d026d27d9b4b81ec613, comparado com v0.1.1 (dea7761de06ce5b51c177ebb9bba0469f24af5a4) no repositório oficial.
+
+| Contrato consumido | 0.1.1 → 0.2.0 | Efeito no SDD |
+| --- | --- | --- |
+| Parâmetros de egm-review (`TargetFile`, `GoldfishContext`, `Step`) e estágios 5–9 | Sem mudança; texto condensado | Comando `feature_spec` mantido |
+| `EGM artifact directory`, `docs/claude.md`, mínimo 2.1.271 | Arquivo idêntico | Doctor passa a conferir o mínimo |
+| Personas, padrões de documento e adaptadores Claude | Idênticos | Nenhum |
+| Invocação | Todas as skills seguem manual-only | Nenhum |
+| Skills | 7 → 8 (`egm-lite`, que também implementa) | Não substitui egm-review no G2 nem sdd-implement |
+| Revisor que falha | Regra `not run` também no despacho direto de egm-review | Pendência de cobertura em G2 |
+| Índice de RFC/design | Passa a usar `docs/designs/README.md` sem SITEMAP | Workflow já orienta a não escolher Publish as RFC |
+| Adaptador OpenCode | Mesma versão 1.18.29; remove destino incompleto após falha | Nenhum; V2 é só proposta upstream |
+
+Defeitos encontrados no instalador com o CLI real 2.1.348: (1) marketplace sem ref instalava a branch principal, 56 commits à frente da tag e também declarada 0.2.0; (2) `plugin enable` retorna 1 quando `install` já habilitou o plugin, gerando aviso falso de instalação não confirmada.
+
+| Verificação executada | Resultado |
+| --- | --- |
+| Claude Code 2.1.348, configurações isoladas: instalação nova e repetida | Versão e commit da referência confirmados |
+| Claude Code: marketplace preexistente sem ref (9e9b717) e plugin 0.1.1 habilitado | Sinalizados; exit 2. Incompleto: ver M-1 e M-2 abaixo |
+| Claude Code: sessão real com `--plugin-dir` (Sonnet 5.5) | 8 skills e 10 agentes registrados. Um `egm:egm-zoom-out` leu persona, alvo e padrão; relatou só Read/Grep/Glob e nenhum dos marcadores do pai e do CLAUDE.md |
+| OpenCode 1.18.29 (macOS x64), perfil isolado, sem chamada de modelo | Instalação experimental; 116 hashes conferidos; `debug config`, `debug agent` e `debug skill` aceitaram 8 revisores, o agente `egm`, 8 skills EGM e as 11 do núcleo |
+| OpenCode 2.4.4 | Recusado pelo instalador experimental, como previsto |
+| Suíte offline local (macOS, Python 3.15.2) | Baseline em clone limpo: 392 OK. Primeira versão do incremento: 401 OK (9 novos; os 9 falham contra o código anterior, com o `DEPENDENCIES` novo copiado para o módulo de teste importar) |
+| Configuração Claude global do operador | Hashes de settings e manifestos iguais antes e depois das verificações Claude |
+
+Limites: a sondagem de isolamento é uma amostra com autorrelato do revisor e sem controle positivo do CLAUDE.md no pai; não é revisão G2. Não exercitados: `feature_spec` completo, brainstorm, resolve, bootstrap e drift no 0.2.0; despacho de revisores no OpenCode 1.18.29; OpenCode V2; Linux; CI deste incremento. `EGM_VALIDATED_VERSION` permanece 0.1.1 até uma revisão completa em sessão. TEST-0721-01 não iniciado.
+
+#### Revisão técnica e correções
+
+Revisão feita pelo próprio autor do incremento; não é independente. Nenhum achado Critical ou High. Superada pela auditoria independente abaixo, que deu NO-GO; M-2 e M-3 estavam incompletos.
+
+| Achado | Correção | Evidência |
+| --- | --- | --- |
+| M-1: `plugin install` reativava EGM desabilitado e a mensagem dizia "preservada" | Estado lido antes de qualquer comando; com plugin existente, ou `false` nas configurações, nenhum comando é executado | CLI real 2.1.348: 0.1.1 habilitado e desabilitado, 0.2.0 desabilitado e `false` sem plugin ficam inalterados |
+| M-2: marketplace sem ref levava a instalar e habilitar a branch principal | Origem, ref, HEAD e árvore limpa do clone conferidos antes do `install`; o CLI instala desse clone local | CLI real: marketplace sem ref e clone em outro commit inalterados, plugin não instalado |
+| M-3: 7 de 14 mutações sobreviviam | Conjunto exato de frases normativas por termo e regressões de M-1/M-2 | 29 de 29 mutações detectadas, incluindo as 7 |
+| L-1: sem python3, aviso dizia "não conferem" | Informa que não foi verificado e não instala | Regressão offline |
+| L-3: erro do `enable` em instalação correta | Comando removido; `install` já habilita | CLI real sem a mensagem |
+| L-4: encerramento de `not run` indefinido | Repetir o revisor em contexto novo ou revisão humana do mesmo escopo | Teste documental |
+| L-5: condição do controle negativo omitida | Descrita na tabela acima | — |
+| L-2: Doctor omite plugin sem pasta de skills e candidato OpenCode incompleto | Não corrigido; BACKLOG | — |
+
+Em todos os cenários do CLI real, inclusive sem rede, as 11 skills do núcleo ficaram instaladas. OpenCode 2.4.4 sem EGM, em projeto limpo: core-only exit 0 e o servidor listou as 11 skills e nenhuma EGM. Regressão completa local após as correções: 414 testes OK (macOS, Python 3.15.2).
+
+Os testes de frases normativas provam o que as skills dizem, não o que um agente faz; não são evidência comportamental de G2. Limites adicionais: alteração concorrente: ver a seção seguinte; configurações gerenciadas por organização não são inspecionadas; projeto que já recebeu uma cópia anterior desta candidata exige reconciliação manual (conflito, exit 2).
+
+#### Auditoria independente (OpenCode, NO-GO) e correções B1–B6
+
+Commit e árvore da referência conferidos por três caminhos: API do GitHub, SHA-1 recalculado do objeto bruto do commit em clone novo e hash da árvore recalculado do tarball. Os três dão 95a088f4348798a1e0053d026d27d9b4b81ec613 → 42533314fafc5cac6bb611c1c6db1a2e4706fdd9.
+
+Causas comuns: integridade inferida do Git do clone, estado reduzido a uma linha TSV e atualização do marketplace feita pelo próprio CLI durante o `install` (comportamento documentado). `scripts/egm-claude.py` concentra o fluxo e substitui `egm-state.py`, o protocolo TSV e a função Bash.
+
+| Bloqueador | Correção | Evidência |
+| --- | --- | --- |
+| B1 | Árvore Git recalculada do disco; origem, raiz e HEAD com sucesso explícito do Git, sem `GIT_*` nem configuração herdada | Git real: 15 alterações de conteúdo e 10 de repositório recusadas |
+| B2 | Sem protocolo entre Python e Bash; caminho registrado deve ser o diretório gerenciado pelo CLI | Espaço, acento, tabulação e quebra de linha, no stub e no CLI real |
+| B3 | Leitor único e estrito: chave duplicada, tipo, link quebrado, arquivo especial e permissão | 36 combinações de arquivo e conteúdo, 18 de tipos; nenhum comando mutador |
+| B4 | Preservar é separado de confirmar; confirmação exige todas as condições | 16 divergências isoladas mantidas e não confirmadas |
+| B5 | Marketplace fixado pelo commit; estado relido antes do `install`; registro e conteúdo conferidos depois | 19 alterações durante ou após o `install` relatadas como não confirmadas |
+| B6 | SHA e árvore validados pelo objeto oficial do commit, sem ler DEPENDENCIES; pacote sem helper tem mensagem própria | Mutações e distribuição abaixo |
+
+Exceções da conferência de conteúdo, cada uma só na raiz correspondente e só como diretório real: `.git` no clone (metadados, não copiados para o plugin instalado) e `.in_use` no plugin instalado (criado pelo CLI; aceita apenas arquivos regulares menores que 4 KiB nomeados por PID). Um nome numérico com conteúdo arbitrário nesse limite não é detectado.
+
+| Verificação executada | Resultado |
+| --- | --- |
+| Testes focalizados, macOS, Python 3.15.2, Bash 3.2.57 | 42 OK, código 0 do `unittest` |
+| Testes focalizados, Linux (contêiner), Python 3.10.22 | 42 OK, código 0 do `unittest` |
+| Regressão completa, macOS | 434 OK, código 0 do `unittest` |
+| Mutações em cópias descartáveis | 73 de 73: 29 anteriores no ponto equivalente do novo código, 4 da A-02 (a segunda em dois arquivos) e 40 novas. Na primeira rodada, 5 novas sobreviveram: 4 lacunas de teste fechadas e 1 linha desnecessária removida |
+| Claude Code 2.1.348 real, configurações isoladas | Instalação nova, repetida, após uninstall e em caminho especial confirmadas. Plugin desabilitado, 0.1.1, marketplace sem ref, clone adulterado com `git status` limpo, sem rede, chave duplicada, `core.autocrlf=true` e Python 3.9.6: exit 2 e núcleo com 11 skills; nos estados preexistentes, nada alterado. Reconciliação do README confirmada |
+| OpenCode 2.4.4, core-only em projeto limpo | Exit 0; servidor listou as 11 skills e nenhuma EGM |
+| Distribuição simulada com os arquivos rastreáveis | Inclui o helper; instalação real e core-only com exit 0 |
+| Configuração Claude global do operador | Settings, manifesto e clone EGM iguais antes e depois dos cenários |
+
+Limites: não há proteção transacional. Uma alteração externa entre a última conferência e o CLI só é detectada se persistir até a conferência final, e nada posterior a ela é detectado. Se essa conferência falhar, o plugin pode ficar habilitado até o operador agir. `core.autocrlf=true` impede a instalação depois de o marketplace ter sido adicionado. Claude Code anterior a 2.1.324 e origem SSH não foram exercitados com o CLI real. Os controles normativos pegam frases que citam G2, egm-lite, `not run` ou trade-offs; uma contradição sem esses termos passa. CI, nova auditoria independente e os itens comportamentais acima continuam pendentes.
+
+#### Segunda auditoria independente (OpenCode, NO-GO) e decisão de delegar
+
+Achados A2-01 a A2-09: leitura local incompleta do estado do Claude Code, marketplaces parciais, conferência após instalar, redirecionamento Git, exposição de credenciais e distribuição. Foram corrigidos em uma versão intermediária (447 testes em macOS e em Linux, 43 mutações detectadas, 38 cenários com o CLI 2.1.349 real), seguida de autorrevisão do mesmo autor, não independente. Ela mostrou que qualquer mudança no formato interno do Claude Code voltaria a exigir manutenção (A3-02) e que os dois comandos oficiais, com o commit fixado, produzem a mesma árvore Git aprovada, `42533314fafc5cac6bb611c1c6db1a2e4706fdd9`.
+
+O mantenedor decidiu delegar: `scripts/egm-claude.py` e `EGM_DEFAULT_TREE` foram removidos, e o instalador não chama mais o CLI para alterar plugins. As seções acima sobre o instalador são históricas.
+
+| Achado | Situação final |
+| --- | --- |
+| B1–B5, A2-01 a A2-06, A2-09, A3-02 | Não se aplicam ao instalador: o código foi removido e nada do usuário é lido ou alterado. No Doctor, NaN/Infinity e versão estrutural desconhecida não são confirmados |
+| A2-07 | Instalador sem leitura de valores do usuário; Doctor não exibe valores livres do manifesto, com teste |
+| A2-08, A3-01 | A distribuição não depende de script novo. Um teste em arquivo já rastreado exige os arquivos necessários presentes e com conteúdo no índice; `git add -N` é reprovado |
+
+| Verificação após a simplificação | Resultado |
+| --- | --- |
+| Suíte completa a partir de um commit descartável com o diff integral, macOS, Python 3.15.2 | 407 OK, código 0 (447 antes; saem os testes do helper removido) |
+| Claude Code 2.1.349 real, pela distribuição de `git archive` | Instalador global: núcleo com 11 skills, comandos exibidos, exit 2, nenhum arquivo de plugin criado; com EGM 0.1.1 instalado, configuração inalterada. Comandos do README: atualização 0.1.1 → 0.2.0 e instalação por projeto com `enabled: true` e sem `errors`; Doctor confirmou o commit da referência |
+| Distribuição | Arquivos rastreáveis idênticos à árvore de trabalho; nenhum script novo |
+
+Limites aceitos: a conferência do conteúdo instalado passa a depender do commit fixado e do registro do CLI, sem recálculo da árvore; `marketplace add` substitui sem aviso um diretório `egm` não registrado (documentado no README); com EGM solicitado, o instalador retorna 2 no Claude Code mesmo que o plugin já exista. `feature_spec` completo com o 0.2.0 e CI do incremento pendentes; `EGM_VALIDATED_VERSION` permanece 0.1.1. TEST-0721-01 não iniciado.
+
+#### Auditoria final do incremento 25 (Claude Code, somente leitura): GO
+
+Escopo: remoção da instalação automática do EGM no Claude Code, referências órfãs, A2-08/A3-01, preservação metodológica e regressões bloqueantes. Evidências: o instalador só exibe os comandos (nenhuma chamada executável a `claude plugin`); `egm-claude` e `EGM_DEFAULT_TREE` restam apenas como histórico; `update.sh` não depende do instalador nem do EGM; os dois `DEPENDENCIES` são idênticos; `bash -n` sem erros; o teste de distribuição cobre A2-08/A3-01; G2 ficou mais estrito (`not run` e `accepted trade-offs` pendentes), sem remoção de skill, perfil ou gate. Testes focalizados: `test_egm_0721` 14 OK e `test_distribution` 6 OK. Não bloqueantes registrados no BACKLOG.md. Não verificados nesta auditoria: suíte completa (aceita do registro acima), CLI real e correspondência upstream do commit com a tag v0.2.0.
+
 ### Matriz de validação comportamental — pendente
 
 Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.
