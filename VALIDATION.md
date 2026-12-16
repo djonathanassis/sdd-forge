@@ -165,6 +165,32 @@ Achado médio: checkout candidato continha check-structure.cpython-315.pyc não 
 
 Preflight do install.sh recusa __pycache__, .pyc e .pyo na fonte das 11 skills próprias, inclusive em dry-run, antes de qualquer backup/escrita, sem depender de Git nem apagar resíduos. Não pretende certificar todos os arquivos ou proteger contra corrida após preflight. Cópias instaladas com extras continuam conflitos preservados; doctor sinaliza resíduos mesmo quando comparado a fonte igual. Testes que importam diretamente scripts distribuídos desabilitam escrita de bytecode; execução local recomendada com -B. Dry-run usa a classificação do preflight por igualdade com conteúdo atual/snapshot para informar instalar, manter, arquivar e instalar, e legado v0.6, com destino dos backups, sem prometer nomes únicos antes da execução. Mantém algoritmo de migração e política de conflitos. Três regressões novas: fonte contaminada/dry-run/real/clean retry, plano por estado, doctor e preservação de destino contaminado. CI novo pendente. Repetir 07 em projeto novo com fonte limpa fixada ao novo SHA aprovado, mantendo original como evidência; conferir 11 backups e versões, planos, controles negativos e carregamento após nova sessão. Não tentar reparar automaticamente a instalação contaminada, não alterar snapshot publicado. Sem novas features, gates, dependências ou publicação.
 
+### TEST-0721-07-R2 — migração repetida em fonte limpa (PASS)
+
+Executado em 2026-12-16 com a candidata 081f19347fc3183a3953594064042f3b32156f61 ([CI 49716580462](https://github.com/djonathanassis/sdd-forge/actions/runs/49716580462) aprovado 3/3) e a baseline publicada 0df5dd71af4bc8567e2616228240aaa29ade332b, em clones novos e HOME isolado. macOS 26.7.3, Bash 3.2.57, OpenCode 2.4.4, escopo projeto, `--core-only`. Registro separado; o resultado de TEST-0721-07 (aprovado com ressalvas) permanece inalterado.
+
+| Critério | Veredito | Evidência e controle |
+| --- | --- | --- |
+| Integridade da distribuição | PASS | 69 arquivos instalados iguais aos blobs e modos do commit, sem extras; 1 byte alterado e 1 `.pyc` extra são detectados. |
+| Bloqueio de resíduos na fonte | PASS | `__pycache__` (com conteúdo e vazio), `.pyc` e `.pyo`, em destino v0.7.20 e vazio: 16 execuções, todas exit 2, destino intacto e resíduo não apagado. Sem o resíduo, a mesma fonte migra (exit 0). |
+| Detecção pelo doctor | PASS | Três formas de resíduo instalado: exit 2, inclusive com fonte e destino igualmente contaminados. Instalação limpa: exit 0, nenhum erro ou aviso, quatro UNKNOWN. |
+| Detalhamento do dry-run | PASS | 11 arquivar e instalar (v0.7.20), 11 instalar (vazio), 11 manter (v0.7.21) e 10 + 1 (misto). |
+| Dry-run sem alterações | PASS | Inode, mtime, ctime, tamanho, modo e conteúdo iguais; alteração só de mtime é detectada pelo comparador. |
+| Migração das 11 skills | PASS | Exit 0; 11 módulos iguais à candidata. |
+| Integridade dos backups | PASS | 11 backups, 65 arquivos iguais à v0.7.20; adulteração e ausência são detectadas. |
+| Preservação das configurações | PASS | Configurações, recibos e skill de terceiro sintéticos intactos; alteração é detectada. |
+| Idempotência | PASS | Duas repetições com exit 0, sem mudança de inode, mtime ou conteúdo e sem novo backup. |
+| Conflitos | PASS | Conteúdo, arquivo extra, symlink e resíduo: dry-run e real exit 2, nada migrado. Conflito desfeito: migra. |
+| Ausência de versões misturadas | PASS | 11 marcadores e VERSION em 0.7.21; conjunto misto é acusado pelo doctor e converge após a migração. |
+
+Contagem conferida nos registros originais: 11 critérios solicitados para o R2, 11 no registro do ensaio e 11 nesta tabela, todos PASS. A descoberta pelo OpenCode, relatada abaixo, é evidência complementar, não um 12º critério. Os 11 critérios consolidam 52 verificações individuais aprovadas, incluindo ambiente e controles; a única falha registrada é a da consulta ao CI, descrita abaixo.
+
+Controle com o código anterior à correção (5d6eb7b): dry-run sem plano por módulo, fonte contaminada aceita com exit 0 e `.pyc` instalado, doctor sem aviso. A candidata recusa esse destino contaminado com exit 2, como conflito preservado, e o doctor o sinaliza; a reconciliação é manual. Servidor OpenCode novo e privado listou as 11 skills do projeto em 0.7.20 antes e 0.7.21 depois, o que comprova descoberta, não invocação por um agente.
+
+Uma verificação do script de ensaio (consulta ao CI) falhou por executar `gh` fora de um repositório; repetida com `-R`, confirmou 3/3. Não testados: update.sh contra release, escopo global, Claude Code, integrações reais, invocação das skills em sessão com modelo, Linux, concorrência e interrupção. Scripts e logs ficam fora do repositório. Nenhuma correção funcional, commit ou publicação durante o ensaio. O R2 encerra apenas a repetição do 07; a matriz restante, C9 e a decisão de publicação continuam pendentes.
+
+Consolidação: os dois defeitos do TEST-0721-07 (resíduo Python na fonte e dry-run genérico) não se repetiram no SHA e no ambiente acima; o incremento 24 fica encerrado nesse escopo. Próxima validação: Greenfield Strict, TEST-0721-01 (Claude Code), seguido de TEST-0721-02 (OpenCode); nenhum dos dois foi iniciado.
+
 ### Matriz de validação comportamental — pendente
 
 Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.

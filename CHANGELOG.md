@@ -42,6 +42,8 @@
 
 - Pós TEST-0721-07 (incremento 24): instalação/dry-run bloqueiam resíduos Python na fonte do núcleo sem escrita, doctor sinaliza resíduos instalados, dry-run informa ações por módulo e versão reconhecida por conteúdo. Preserva backups e conflitos; repetição real em fonte limpa pendente.
 
+- Validação do incremento 24: TEST-0721-07-R2 aprovado (11/11 critérios) no SHA 081f193, CI 49716580462 3/3. Confirma, em macOS com OpenCode por projeto e core-only, bloqueio e diagnóstico de resíduos, dry-run por módulo, migração v0.7.20 → v0.7.21, backups, idempotência e conflitos. Não cobre update.sh contra release, escopo global, Claude Code, Linux, integrações reais ou invocação das skills por um agente. Sem alteração de código; matriz restante e C9 pendentes.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.

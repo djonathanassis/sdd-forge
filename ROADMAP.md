@@ -30,6 +30,12 @@ TEST-0721-06-R2: 15 PASS / 4 FAIL / 1 NÃO VERIFICADO; aprovado com ressalvas pe
 
 R3 autoauditado: 16 PASS/4 FAIL, C9 FAIL leve, sem nova sessão após setup. Correções mecânicas observadas; M-03/M-06/M-07 parciais e eficiência pendente. Incremento 22 focaliza cobertura, exit/recibos e fidelidade; 23 trata redundâncias de contexto por fase, sem reduzir gates ou integrar ferramentas externas. Congelar escopo após 23, corrigir apenas defeitos comprovados; medir em sessão nova e registrar limites. Validar migração e projetos Strict/Brownfield representativos, R4 com sessões separadas e auditoria independente, CI final e decisão explícita de publicação supervisionada. Restante da matriz permanece aberto. Não reclassificar R2/R3.
 
+### Situação confirmada — 2026-12-16
+
+TEST-0721-07-R2 aprovado (11/11 critérios) na candidata `081f19347fc3183a3953594064042f3b32156f61`, [CI 49716580462](https://github.com/djonathanassis/sdd-forge/actions/runs/49716580462) 3/3, 392 testes em cada ambiente. Incremento 24 encerrado no escopo exercitado: migração v0.7.20 → v0.7.21 com install.sh, macOS, OpenCode, por projeto e `--core-only`. O TEST-0721-07 original permanece aprovado com ressalvas.
+
+Próxima validação: Greenfield Strict, TEST-0721-01 (Claude Code) e depois TEST-0721-02 (OpenCode), ainda não iniciados. Seguem abertos 03, 04, 05, R4, C9, medição de eficiência e a decisão de publicação. R21-03 continua pendente: o R2 não exercitou update.sh contra release nem escopo global. Demais cenários não testados em VALIDATION.md. Escopo funcional congelado, salvo defeitos comprovados.
+
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 
 As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 permanece congelada para validação e correções comprovadas.
@@ -135,4 +141,4 @@ Primeira entrega: separar referências do workflow, política de capacidades, an
 
 Terceira entrega: templates proporcionais PRD/spec/plan/task, molde único de revisão, modelagem visual nos documentos donos e verificador somente leitura para IDs, cobertura e dependências do formato canônico. Formatos legados preservados; verificação semântica e validação em agentes continuam pendentes. Próxima etapa: regressão completa, distribuição/migração e cenários reais de integração.
 
-TEST-0721-07 reportado aprovado com ressalvas: migração, backups, idempotência e conflitos funcionaram, mas fonte contaminada por bytecode e dry-run genérico produziram dois FAIL. Incremento 24 corrige defeitos comprovados sem ampliar escopo; repetir 07 com SHA limpo e CI aprovado antes de prosseguir. C9 e cenários reais restantes continuam abertos.
+TEST-0721-07 reportado aprovado com ressalvas: migração, backups, idempotência e conflitos funcionaram, mas fonte contaminada por bytecode e dry-run genérico produziram dois FAIL. Incremento 24 corrige defeitos comprovados sem ampliar escopo; repetir 07 com SHA limpo e CI aprovado antes de prosseguir. C9 e cenários reais restantes continuam abertos. Repetição concluída em TEST-0721-07-R2; ver Situação confirmada — 2026-12-16.
