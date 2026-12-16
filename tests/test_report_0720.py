@@ -89,8 +89,15 @@ class Report(unittest.TestCase):
         self.assertEqual(r['criteria'][0]['evidence'], 'green')
         self.assertEqual(r['criteria'][0]['receipts'], [4])
         self.assertEqual(r['criteria'][1]['evidence'], 'manual')
-        self.assertEqual(r['commands'], {'started': 5, 'completed': 5, 'interrupted': False,
-                                        'unassociated': 0, 'nonzero_exits': 2})
+        self.assertEqual({key: r['commands'][key] for key in
+                          ('started', 'completed', 'interrupted', 'unassociated', 'nonzero_exits')},
+                         {'started': 5, 'completed': 5, 'interrupted': False,
+                          'unassociated': 0, 'nonzero_exits': 2})
+        self.assertEqual(r['commands']['nonzero_breakdown']['recorded_red'],
+                         {'count': 2, 'receipts': [1, 3]})
+        self.assertEqual(r['commands']['receipts'][0],
+                         {'receipt': 1, 'exit': 1, 'kind': 'red',
+                          'criteria': ['CA1'], 'disposition': 'associated'})
         self.assertFalse(r['review']['full_reports'])
         self.assertFalse(r['review']['report_files_present'])
         self.report('--historical', expected=1)
@@ -98,11 +105,29 @@ class Report(unittest.TestCase):
         self.assertEqual(self.report()['g4'], 'ATENDIDO_REGISTRADO')
         (self.root / 'app.txt').write_text('changed')
         self.assertEqual(self.report(expected=1)['g4'], 'PENDENTE')
-        self.assertEqual(self.report('--historical')['g4'], 'ATENDIDO_HISTORICO')
+        historical = self.report('--historical')
+        self.assertEqual(historical['g4'], 'ATENDIDO_HISTORICO')
+        self.assertEqual(historical['commands'], r['commands'])
         os.chdir(self.state)
         shutil.rmtree(self.root)
         self.assertEqual(self.report('--historical')['scope'], 'historical')
         self.assertEqual(self.report(expected=2)['g4'], 'INVALIDO')
+
+    def test_nonzero_unassociated_and_legacy_discard(self):
+        self.call('run', '--', sys.executable, '-c', 'raise SystemExit(5)', expected=5)
+        r = self.report(expected=1)
+        self.assertEqual(r['commands']['nonzero_breakdown']['other'], {'count': 1, 'receipts': [1]})
+        self.assertEqual(r['commands']['receipts'][0]['disposition'], 'unassociated')
+        self.call('discard', 'private-reason')
+        r = self.report(expected=1)
+        self.assertEqual(r['commands']['nonzero_breakdown']['discarded'], {'count': 1, 'receipts': [1]})
+        self.assertEqual(r['commands']['nonzero_breakdown']['other']['count'], 0)
+        self.call('run', '--', sys.executable, '-c', 'pass')
+        self.call('discard', 'private-zero-discard')
+        r = self.report(expected=1)
+        self.assertEqual(r['commands']['nonzero_exits'], 1)
+        self.assertEqual(r['commands']['receipts'][1]['exit'], 0)
+        self.assertEqual(r['commands']['receipts'][1]['disposition'], 'discarded')
 
     def test_manual_close_not_automatic(self):
         self.call('close-manual', '--authorization', 'private-auth', '--ref', 'private-proof')

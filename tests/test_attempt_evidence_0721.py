@@ -62,6 +62,38 @@ class AttemptEvidence(unittest.TestCase):
         self.assertNotIn('fixture marker format corrected', json.dumps(r))
         self.assertEqual(r['failed_steps'], [])
 
+    def test_nonzero_breakdown_distinguishes_rejected_red_and_raw_exit(self):
+        self.journal.unlink()
+        self.init('CA1:new')
+        self.mark('tdd')
+        options = ('--ca', 'CA1', '--failure-kind', 'functional')
+        script = "print('observed fixture failure'); raise SystemExit(1)"
+        self.cmd('red', 'fixture red', script, *options, '--expect-failure',
+                 'absent fixture marker', expected=2)
+        self.cmd('red', 'fixture red', script, *options, '--expect-failure',
+                 'observed fixture failure', '--changed-reason', 'observed log corrected marker', expected=1)
+        r = self.report()['commands']
+        self.assertEqual(r['nonzero_exits'], 2)
+        self.assertEqual(r['nonzero_breakdown'], {
+            'recorded_red': {'count': 1, 'receipts': [2]},
+            'discarded': {'count': 1, 'receipts': [1]},
+            'other': {'count': 0, 'receipts': []}})
+        self.assertEqual([row['exit'] for row in r['receipts']], [1, 1])
+        self.assertEqual([row['disposition'] for row in r['receipts']], ['discarded', 'associated'])
+        self.assertEqual(self.report('--resume')['commands']['nonzero_breakdown'], r['nonzero_breakdown'])
+        self.assertNotIn('observed fixture failure', json.dumps(r))
+
+    def test_environment_receipt_history_and_latest_evidence(self):
+        self.cmd('environment-check', 'runtime', 'pass', '--ca', 'CA4')
+        self.final_ready()
+        self.mark('handoff')
+        self.call('close', 'ATENDIDO', 'fixture')
+        r = self.report(expected=0)
+        self.assertEqual(r['criteria'][0]['receipts'], [2])
+        self.assertEqual([row['receipt'] for row in r['commands']['receipts']
+                          if row['kind'] == 'environment-check' and row['criteria'] == ['CA4']], [1, 2])
+        self.assertEqual(self.report('--historical', expected=0)['commands'], r['commands'])
+
     def test_argv_change_and_identical_retry(self):
         self.cmd('preflight', 'validation', 'raise SystemExit(1)', expected=1)
         self.cmd('preflight', 'validation', 'raise SystemExit(1)', expected=1)

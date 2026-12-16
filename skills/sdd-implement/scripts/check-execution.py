@@ -886,7 +886,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
     review_start = reviewed = verified = None
     record = {"criteria": header["criteria"], "events": [{"kind": "plan", "ref": header["ref"]}], "failed_steps": set(),
               "command_exits": [], "command_durations": [], "last_decision": None,
-              "discarded_attempts": []}
+              "discarded_attempts": [], "command_receipts": {}}
     if "write_baseline" in header:
         need(valid_write_snapshot(header["write_baseline"]), "baseline de escrita inválida")
         record["write_files"] = dict(header["write_baseline"])
@@ -1073,6 +1073,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 need(valid_target(active.get("target")) and valid_target(row.get("target")),
                      "comando sem fingerprint")
             record["command_exits"].append(row["exit"])
+            intent = active.get("intent") or {}
+            record["command_receipts"][row["seq"]] = {
+                "receipt": row["seq"], "exit": row["exit"], "kind": intent.get("kind"),
+                "criteria": sorted(intent.get("ids", [])), "disposition": "unassociated"}
             duration = row.get("duration_ms")
             if type(duration) is int and duration >= 0:
                 record["command_durations"].append(duration)
@@ -1088,6 +1092,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         elif typ == "discard":
             need(active is None and pending and nonempty(row.get("ref")), "descarte exige tentativa capturada e motivo")
             for receipt in pending:
+                record["command_receipts"][receipt["seq"]]["disposition"] = "discarded"
                 if receipt.get("intent"):
                     key = step_key(receipt["intent"])
                     record["failed_steps"].add(key)
@@ -1197,6 +1202,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 need((e["exit"] != 0) if k == "red" else (e["exit"] == 0),
                      "resultado incompatível; registre tentativa falha e corrija")
                 e["receipts"] = [r["seq"] for r in pending]
+                for receipt in pending:
+                    record["command_receipts"][receipt["seq"]].update(
+                        kind=k, criteria=sorted(e.get("ids", [e["id"]] if "id" in e else [])),
+                        disposition="associated")
                 for intent in intents:
                     record["failed_steps"].discard(step_key(intent))
                     if record.get("attempt_evidence"):
@@ -1386,6 +1395,22 @@ def preparation_summary(record):
             "limit": "Somente preparação associada; ausência de recibo não prova omissão nem dispensa, e presença não prova completude."}
 
 
+def nonzero_breakdown(record):
+    """Partition raw nonzero exits by recorded disposition, not test semantics."""
+    groups = {"recorded_red": [], "discarded": [], "other": []}
+    for seq, receipt in sorted(record["command_receipts"].items()):
+        if receipt["exit"] == 0:
+            continue
+        if receipt["disposition"] == "discarded":
+            group = "discarded"
+        elif receipt["disposition"] == "associated" and receipt["kind"] == "red":
+            group = "recorded_red"
+        else:
+            group = "other"
+        groups[group].append(seq)
+    return {key: {"count": len(seqs), "receipts": seqs} for key, seqs in groups.items()}
+
+
 def resume_summary(state, coverage, errors, status, current_target, anchor, diagnostics, tools):
     """Locate pending checks without carrying forward claims of approval."""
     record, pending, active, closed, count, refs, reviewed, verified = state
@@ -1445,6 +1470,8 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
             "started": count, "completed": len(record["command_exits"]),
             "active_seq": active["seq"] if active is not None else None,
             "unassociated_seqs": [receipt["seq"] for receipt in pending],
+            "nonzero_exits": sum(code != 0 for code in record["command_exits"]),
+            "nonzero_breakdown": nonzero_breakdown(record),
             "duration_samples": len(durations),
             "captured_duration_ms": sum(durations) if durations else None,
         },
@@ -1503,7 +1530,10 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
               "criteria": criteria, "errors": errors,
               "commands": {"started": count, "completed": len(record["command_exits"]),
                            "interrupted": active is not None, "unassociated": len(pending),
-                           "nonzero_exits": sum(code != 0 for code in record["command_exits"])},
+                           "nonzero_exits": sum(code != 0 for code in record["command_exits"]),
+                            "nonzero_breakdown": nonzero_breakdown(record),
+                            "receipts": list(record["command_receipts"].values()),
+                            "limit": "Exit bruto do comando, não exit do verificador. Red associado histórico pode ter sido rejeitado depois; não é prova semântica ou contagem de testes. Descartes com exit 0 não entram no total não zero."},
               "writes": {"mode": "observed-content" if "write_files" in record else "declared",
                          "observed_events": record.get("observed_write_events", 0)},
               "review": {"last_kind": review.get("kind"),

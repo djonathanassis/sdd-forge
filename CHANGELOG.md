@@ -36,6 +36,8 @@
 
 - Incremento 21: consolidação documental do CI funcional (381 testes por ambiente no SHA 7e755f3; run 49658622413) e protocolo TEST-0721-06-R3. Sem alteração de código, sem publicar e sem antecipar conclusão comportamental.
 
+- Pós R3 (incremento 22): cobertura representativa de classes explícitas e exclusões justificadas; report separa exits não zero por disposição e expõe recibos com exit bruto, inclusive históricos; revisão e handoff distinguem fontes, motivos e métricas não consultadas. Sem novos gates/schema/dependências; autoauditoria R3 com ressalvas, C9 FAIL leve e validação real pendente.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.

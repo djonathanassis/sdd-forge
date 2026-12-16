@@ -43,6 +43,18 @@ class ReviewQualityPolicy(unittest.TestCase):
         self.assertIn('Não declare cobertura de exemplo documentado sem teste/evidência correspondente', verify)
         self.assertIn('mantenha G4 pendente', verify)
 
+    def test_explicit_crossed_classes_and_receipt_fidelity(self):
+        review = (SKILLS / 'sdd-implement/references/revisao.md').read_text()
+        verify = (SKILLS / 'sdd-implement/references/verificacao.md').read_text()
+        evidence = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        for source in (review, verify):
+            self.assertIn('decimal negativo não nulo', source)
+            self.assertIn('custo de re-revisão', source)
+        self.assertIn('exit bruto do comando em report.commands.receipts', review)
+        self.assertIn('não conte tentativa descartada como Red aceito', evidence)
+        self.assertIn('NÃO MEDIDO ou NÃO CONSULTADO', evidence)
+        self.assertIn('Motivo individual ou motivo comum explícito', evidence)
+
     def test_handoff_requires_real_sources_and_explicit_limits(self):
         text = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
         section = text.split('Conferência de afirmações materiais (M-07)', 1)[1].split('## Relatório derivado', 1)[0]
