@@ -1,5 +1,6 @@
 """Installer preflight: a known conflict cannot partially migrate the core."""
 from pathlib import Path
+import shutil
 import unittest
 import test_distribution as baseline
 
@@ -128,6 +129,75 @@ class InstallPreflight(unittest.TestCase):
         self.assertIn('Conflito preservado', out)
         self.assertEqual(self.snapshot(self.installed()), before)
         self.assertFalse((self.installed().parent / 'modular-sdd-backups').exists())
+
+    def test_source_python_residue_blocks_dry_run_and_real_before_writes(self):
+        source = self.root / 'dirty-source'
+        source.mkdir()
+        for name in ('VERSION', 'DEPENDENCIES', 'install.sh'):
+            shutil.copy2(baseline.ROOT / name, source / name)
+        for name in ('skills', 'scripts'):
+            shutil.copytree(baseline.ROOT / name, source / name)
+        (source / 'migration').mkdir()
+        shutil.copytree(baseline.ROOT / 'migration/v0.7.20',
+                        source / 'migration/v0.7.20')
+        self.copy_old('v0.7.20', 'opencode')
+        dest = self.installed('opencode')
+        before = self.snapshot(dest.parent)
+        for relative in ('sdd-workflow/scripts/__pycache__/check-structure.cpython-315.pyc',
+                         'sdd-implement/scripts/stray.pyc', 'sdd-doctor/stray.pyo'):
+            with self.subTest(relative=relative):
+                residue = source / 'skills' / relative
+                residue.parent.mkdir(parents=True, exist_ok=True)
+                residue.write_bytes(b'fixture cache')
+                for extra in (('--dry-run',), ()):
+                    out = self.install('opencode', *extra, base=source, expected=2)
+                    self.assertIn('Resíduo Python na distribuição', out)
+                    self.assertEqual(self.snapshot(dest.parent), before)
+                    self.assertEqual(residue.read_bytes(), b'fixture cache')
+                    self.assertFalse((dest.parent / 'modular-sdd-backups').exists())
+                residue.unlink()
+                if residue.parent.name == '__pycache__':
+                    residue.parent.rmdir()
+        # The original source stays untouched. Clean retry really migrates.
+        self.install('opencode', base=source)
+        self.assertEqual(self.snapshot(dest), self.snapshot(source / 'skills'))
+        self.assertEqual(len(list((dest.parent / 'modular-sdd-backups').glob('v0.7.20.*/*/SKILL.md'))), 11)
+
+    def test_dry_run_distinguishes_fresh_migration_and_current(self):
+        out = self.install('opencode', '--dry-run')
+        self.assertEqual(out.count('Instalar: sdd-'), 11)
+        self.assertNotIn('Arquivar e instalar:', out)
+        self.assertFalse(self.installed('opencode').exists())
+        self.copy_old('v0.7.20', 'opencode')
+        dest = self.installed('opencode')
+        before = self.snapshot(dest.parent)
+        out = self.install('opencode', '--dry-run')
+        self.assertEqual(out.count('Arquivar e instalar: sdd-'), 11)
+        self.assertEqual(out.count('(v0.7.20 -> v' + baseline.VERSION + ')'), 11)
+        self.assertEqual(self.snapshot(dest.parent), before)
+        self.assertFalse((dest.parent / 'modular-sdd-backups').exists())
+        self.install('opencode')
+        after = self.snapshot(dest.parent)
+        out = self.install('opencode', '--dry-run')
+        self.assertEqual(out.count('Manter: sdd-'), 11)
+        self.assertNotIn('Arquivar e instalar:', out)
+        self.assertEqual(self.snapshot(dest.parent), after)
+
+    def test_installed_python_residue_preserved_and_reported_by_doctor(self):
+        self.install('opencode')
+        dest = self.installed('opencode')
+        residue = dest / 'sdd-workflow/scripts/__pycache__/fixture.pyc'
+        residue.parent.mkdir()
+        residue.write_bytes(b'preserve')
+        before = self.snapshot(dest.parent)
+        out = self.run_cmd('bash', str(dest / 'sdd-doctor/scripts/doctor.sh'),
+                           '--agent', 'opencode', '--project', str(self.project),
+                           '--core-only', expected=2)
+        self.assertIn('resíduo Python no módulo', out)
+        self.assertEqual(self.snapshot(dest.parent), before)
+        self.install('opencode', '--dry-run', expected=2)
+        self.install('opencode', expected=2)
+        self.assertEqual(self.snapshot(dest.parent), before)
 
     def test_unknown_legacy_design_blocks_before_install(self):
         legacy = self.installed() / 'sdd-design'

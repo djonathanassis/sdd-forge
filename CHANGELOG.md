@@ -40,6 +40,8 @@
 
 - Pós R3 (incremento 23): inventário compacto, leitura integral sem duplicação, ajuda sob demanda, report por fase e sessão nova recomendada após setup substancial. Preserva todos os controles e evidências; testes estáticos, economia real ainda não comprovada.
 
+- Pós TEST-0721-07 (incremento 24): instalação/dry-run bloqueiam resíduos Python na fonte do núcleo sem escrita, doctor sinaliza resíduos instalados, dry-run informa ações por módulo e versão reconhecida por conteúdo. Preserva backups e conflitos; repetição real em fonte limpa pendente.
+
 ### Limites
 
 C9 e execução autônoma continuam sem comprovação integral; OpenCode experimental. R21-02 requer prova Light real; atualização contra releases publicadas e recarga em agentes, compatibilidade de delegação, métricas comparáveis e R21-07 (manutenção das Actions) ainda precisam de validação/decisão. Não publicar antes do CI final e da autorização explícita do mantenedor. O registro desta seção não declara testes comportamentais aprovados.

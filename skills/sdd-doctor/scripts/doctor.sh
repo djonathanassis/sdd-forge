@@ -114,6 +114,10 @@ inspect(){
   fi
   if [[ -z "$first" ]]; then first="$canon"; elif ! diff -qr "$(dirname -- "$first")" "$(dirname -- "$canon")" >/dev/null 2>&1; then differs=1; fi
   if [[ "$kind" == core ]]; then
+   local residue
+   if residue="$(find "$(dirname -- "$canon")" \( -name __pycache__ -o -name '*.pyc' -o -name '*.pyo' \) -print -quit)"; then
+    if [[ -n "$residue" ]]; then report WARN "$name: resíduo Python no módulo ($residue); preserve e reconcilie antes de atualizar"; fi
+   else report WARN "$name: inventário de resíduos Python não verificado ($path)"; fi
    installed_release="$(skill_version "$path")"
    if [[ "$installed_release" != "$RELEASE" ]]; then report WARN "$name: versão ${installed_release:-UNKNOWN} diverge do pacote $RELEASE ($path)"; fi
   fi

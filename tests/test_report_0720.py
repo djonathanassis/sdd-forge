@@ -8,6 +8,9 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+
+# Direct imports of distributed scripts must not pollute the install source.
+sys.dont_write_bytecode = True
 import tempfile
 import unittest
 from unittest.mock import patch

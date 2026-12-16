@@ -30,7 +30,8 @@ Padrão: OpenCode global. EGM OpenCode experimental exige versão 1.18.29
 Untangle Codebase é instalado por padrão a partir de SHA fixado; não é executado.
 Matt usa SHA fixado por padrão; --matt-ref permite selecionar outro ref.
 Diagnóstico automático após instalação (inclusive parcial); conflito no preflight não instala nem executa doctor. --no-doctor desativa.
---dry-run não executa o diagnóstico.
+--dry-run informa ações por módulo próprio sem executar o diagnóstico.
+Resíduos Python (__pycache__, *.pyc, *.pyo) na fonte do núcleo bloqueiam a instalação (2); use checkout limpo.
 HELP
 }
 fail(){ printf 'ERRO: %s\n' "$*" >&2; exit 1; }
@@ -83,31 +84,64 @@ if [[ -L "$BASE" || -L "$DEST" || -L "$BASE/modular-sdd-backups" ]]; then
   warn 'Destino é symlink; revisão manual necessária (código 2).'
   exit 2
 fi
+# Do not distribute Python build artifacts; do not silently delete or ignore
+# them in comparisons. Works also for unpacked releases without .git.
+for name in "${OWN[@]}"; do
+  src="$ROOT/skills/$name"
+  [[ -d "$src" && ! -L "$src" && -f "$src/SKILL.md" ]] || fail "Fonte de módulo inválida: $src"
+  residue="$(find "$src" \( -name __pycache__ -o -name '*.pyc' -o -name '*.pyo' \) -print -quit)" || fail "Não foi possível inspecionar $src"
+  if [[ -n "$residue" ]]; then
+    warn "Resíduo Python na distribuição: $residue; use checkout limpo ou pacote íntegro. Nenhum arquivo será removido."
+    exit 2
+  fi
+done
 # Preflight the complete owned set before migrating/installing any module.
 # This prevents known conflicts from producing a mixed core; it is not transactional
 # against concurrent edits, I/O failures or interruption after preflight.
 core_compatible(){
   local name="$1" target="$DEST/$1" ver snapshot
-  [[ -e "$target" || -L "$target" ]] || return 0
+  CORE_FROM=""
+  CORE_ACTION=install
+  if [[ ! -e "$target" && ! -L "$target" ]]; then
+    if [[ "$name" == sdd-design ]]; then CORE_ACTION=absent; fi
+    return 0
+  fi
   [[ ! -L "$target" && -d "$target" ]] || return 1
   [[ -z "$(find "$target" -type l -print -quit)" ]] || return 1
-  if [[ -d "$ROOT/skills/$name" ]] && diff -qr "$ROOT/skills/$name" "$target" >/dev/null 2>&1; then return 0; fi
+  if [[ -d "$ROOT/skills/$name" ]] && diff -qr "$ROOT/skills/$name" "$target" >/dev/null 2>&1; then
+    CORE_ACTION=keep; CORE_FROM="v$RELEASE"; return 0
+  fi
   while IFS= read -r ver; do
     [[ -n "$ver" ]] || continue
     snapshot="$ROOT/migration/$ver/$name"
-    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then return 0; fi
+    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then
+      CORE_ACTION=migrate; CORE_FROM="$ver"; return 0
+    fi
   done < <(migration_candidates)
   if [[ "$name" == sdd-workflow || "$name" == sdd-design ]]; then
     snapshot="$ROOT/migration/v0.6/$name"
-    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then return 0; fi
+    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then
+      CORE_ACTION=migrate; CORE_FROM=v0.6
+      if [[ "$name" == sdd-design ]]; then CORE_ACTION=archive; fi
+      return 0
+    fi
   fi
   return 1
 }
 CONFLICT=0
+PLAN=()
 for name in "${OWN[@]}" sdd-design; do
   if ! core_compatible "$name"; then
     warn "Conflito preservado: $DEST/$name (revise versão e compatibilidade)"
     CONFLICT=1
+  elif ((DRY)); then
+    case "$CORE_ACTION" in
+      install) PLAN+=("Instalar: $name (v$RELEASE)");;
+      keep) PLAN+=("Manter: $name ($CORE_FROM; conteúdo idêntico)");;
+      migrate) PLAN+=("Arquivar e instalar: $name ($CORE_FROM -> v$RELEASE)");;
+      archive) PLAN+=("Arquivar legado: $name ($CORE_FROM)");;
+      absent) ;;
+    esac
   fi
 done
 if ((CONFLICT)); then
@@ -117,6 +151,9 @@ fi
 if ((DRY)); then
   printf 'Módulos próprios: %s\n' "${OWN[*]}"
   printf 'Migração: snapshots anteriores reconhecidos automaticamente; alterações locais preservadas.\n'
+  printf 'Plano do núcleo (estado atual; origem por igualdade com snapshot, não versão carregada):\n'
+  printf '  %s\n' "${PLAN[@]}"
+  printf 'Backups previstos: %s/modular-sdd-backups (nomes únicos definidos na execução). Nenhuma escrita neste dry-run.\n' "$BASE"
   if ((!NO_MATT)); then printf 'Matt Pocock: %s (ref %s)\n' "${MATT[*]}" "$MATT_REF"; else printf 'Matt Pocock: ignorado por opção.\n'; fi
   if ((!NO_EGM)); then printf 'EGM: instalação nativa ou candidato experimental (conforme agente)\n'; else printf 'EGM: ignorado por opção.\n'; fi
   if ((!NO_UNTANGLE)); then printf 'Untangle Codebase: untangle-codebase (ref %s)\n' "$UNTANGLE_REF"; else printf 'Untangle Codebase: ignorado por opção.\n'; fi
