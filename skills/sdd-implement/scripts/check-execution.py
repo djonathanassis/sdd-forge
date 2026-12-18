@@ -522,23 +522,54 @@ def target_paths(root, scoped=False):
     return paths
 
 
-def fingerprint(root, restore=None, scoped=False):
-    """Hash tracked and nonignored untracked files, retaining instruction files."""
+def target_fingerprint(root, record, restore=None):
+    """Single resolution of the target: scope and inventory mode both come from the journal."""
+    return fingerprint(root, restore=restore, scoped=bool(record.get("target_evidence")),
+                       present=record.get("inventory") == "present")
+
+
+def index_modes(root, name):
+    """Modes of the index entries for exactly this path (several during a merge conflict)."""
+    p = subprocess.run(["git", "--literal-pathspecs", "-C", str(root), "ls-files", "-s", "-z", "--", name],
+                       capture_output=True)
+    need(p.returncode == 0, "inventário rastreado indisponível")
+    return {entry.split(b" ", 1)[0] for entry in p.stdout.split(b"\0")
+            if b"\t" in entry and entry.split(b"\t", 1)[1] == name.encode()}
+
+
+def replaced_by_directory(root, name):
+    """Index entry of a regular file whose path is now a directory; never a submodule."""
+    modes = index_modes(root, name)
+    return bool(modes) and b"160000" not in modes
+
+
+def fingerprint(root, restore=None, scoped=False, present=False):
+    """Hash tracked and nonignored untracked files, retaining instruction files.
+
+    present=True (journals with "inventory": "present") hashes only files on disk:
+    a deleted path adds nothing, so staging or committing a removal or rename keeps
+    the target. Without it, index-only paths count as "missing" (original value).
+    """
     h = hashlib.sha256()
     remaining = set(restore["files"]) if restore else set()
     for raw in sorted(target_paths(root, scoped)):
         path = root / os.fsdecode(raw)
         need(path.is_relative_to(root) and path.resolve().is_relative_to(root),
              "caminho fora do worktree; use alternativa autorizada")
-        h.update(len(raw).to_bytes(8, "big") + raw)
         try:
             info = path.lstat()
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError) as error:
+            if not present and isinstance(error, NotADirectoryError):
+                raise
             need(os.fsdecode(raw) not in remaining, "registro de entrega removido")
-            h.update(b"missing\0")
+            if not present:
+                h.update(len(raw).to_bytes(8, "big") + raw + b"missing\0")
             continue
+        if present and stat.S_ISDIR(info.st_mode) and replaced_by_directory(root, os.fsdecode(raw)):
+            continue  # file -> directory: the new files are inventoried on their own
         need(stat.S_ISREG(info.st_mode) and not any(parent.is_symlink() for parent in path.parents if parent != root and parent.is_relative_to(root)),
              "fingerprint não suporta symlink, submódulo ou arquivo especial; use alternativa autorizada")
+        h.update(len(raw).to_bytes(8, "big") + raw)
         name = os.fsdecode(raw)
         executable = bool(info.st_mode & 0o111)
         if name in remaining:
@@ -587,7 +618,11 @@ def write_hash(root, name, inventory, scoped=False):
          "caminho de escrita redirecionado")
     try:
         before = path.lstat()
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
+        return None  # removed, or a parent became a file (directory -> file)
+    if stat.S_ISDIR(before.st_mode) and b"160000" not in index_modes(root, name):
+        # file -> directory, staged or not, tracked or not: the file is gone and the new
+        # files are written on their own. Only a submodule (gitlink) is still refused.
         return None
     need(name in inventory and stat.S_ISREG(before.st_mode),
          "escrita exige arquivo regular rastreado ou não ignorado")
@@ -917,6 +952,9 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         need(valid_write_snapshot(header["write_baseline"]), "baseline de escrita inválida")
         record["write_files"] = dict(header["write_baseline"])
         record["observed_write_events"] = 0
+    if "inventory" in header:
+        need(header["inventory"] == "present", "modo de inventário inválido")
+        record["inventory"] = "present"
     if "review_verdicts" in header:
         need(header["review_verdicts"] is True, "modo de veredito inválido")
         record["review_verdicts"] = True
@@ -1504,7 +1542,7 @@ def journal_errors(state, root, historical=False, coverage=None, current_target=
             errors.append("histórico exige close ATENDIDO")
     elif record["events"][-1]["kind"] == "handoff":
         expected = record.get("delivery_target", verified) if closed else verified
-        actual = fingerprint(root, scoped=bool(record.get("target_evidence"))) if current_target is None else current_target
+        actual = target_fingerprint(root, record) if current_target is None else current_target
         if not (reviewed == verified and actual == expected):
             errors.append("worktree mudou após revisão/verificação; " +
                           ("G4 histórico não valida o alvo atual; confira entrega ou revalide" if closed else "reabra e revalide"))
@@ -1621,7 +1659,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
                   or record.get("active_review_target") or reviewed
                   or record.get("last_started_review_target"))
         if anchor is not None:
-            current_target = fingerprint(root, scoped=bool(record.get("target_evidence")))
+            current_target = target_fingerprint(root, record)
     tools = tool_summary(record, historical=historical)
     errors = journal_errors(state, root, historical=historical, coverage=coverage,
                             current_target=current_target, diagnostics=diagnostics, tools=tools)
@@ -1876,7 +1914,9 @@ def journal_main():
             need(Path.cwd().resolve() == root, "inicie journal na raiz Git do projeto")
             need(not path.parent.resolve().is_relative_to(root), "journal deve ficar fora do worktree")
             header = {"type": "init", "schema": 3, "root": str(root),
-                      "criteria": data["criteria"], "ref": data["ref"]}
+                      "criteria": data["criteria"], "ref": data["ref"],
+                      # Index-independent target; journals without it keep the original fingerprint.
+                      "inventory": "present"}
             if args.observe_writes:
                 header["write_baseline"] = write_snapshot(root, scoped=args.target_evidence)
             if args.target_evidence:
@@ -1961,8 +2001,8 @@ def journal_main():
         if args.action == "record-delivery":
             need(closed and not record.get("manual_close") and record.get("delivery")
                  and nonempty(args.ref), "entrega exige close ATENDIDO com snapshot prévio e conferência real")
-            current = fingerprint(root, scoped=scoped)
-            need(fingerprint(root, restore=record["delivery"], scoped=scoped) == verified and fingerprint(root, scoped=scoped) == current,
+            current = target_fingerprint(root, record)
+            need(target_fingerprint(root, record, restore=record["delivery"]) == verified and target_fingerprint(root, record) == current,
                  "delta fora dos registros de entrega ou alvo instável; revalide")
             before = record.get("delivery_target", verified)
             if current != before:
@@ -1994,7 +2034,7 @@ def journal_main():
                 expected = dict(intent, exit=1 if args.action == "red" else 0)
                 validate_prefix(record, criterion_events(expected, record["criteria"]), append=True)
                 if args.action in ("bootstrap", "verify"):
-                    need("verificacao" in refs and reviewed == fingerprint(root, scoped=scoped),
+                    need("verificacao" in refs and reviewed == target_fingerprint(root, record),
                          "comando final exige revisão do alvo atual e leitura de verificacao")
                 if args.action == "verify" and record.get("copy_sequence_evidence"):
                     need(len(record["copy_sequence"]) >= len(record["copy_retry_prefix"]),
@@ -2032,7 +2072,7 @@ def journal_main():
                 if args.changed_reason is not None:
                     start["changed_reason"] = args.changed_reason
             if "verificacao" in refs or record.get("review_chain"):
-                start["target"] = fingerprint(root, scoped=scoped)
+                start["target"] = target_fingerprint(root, record)
             replay(path, start)
             append(path, start)
             log = path.parent / f"command-{seq:04}.log"
@@ -2048,7 +2088,7 @@ def journal_main():
             result = {"type": "result", "seq": seq, "exit": code, "sha256": digest(log),
                       "duration_ms": round((time.monotonic() - started) * 1000)}
             if "target" in start:
-                result["target"] = fingerprint(root, scoped=scoped)
+                result["target"] = target_fingerprint(root, record)
             if copy_evidence is not None:
                 try:
                     result["copy_target"] = copy_manifest(clean_copy, copy_evidence["paths"])
@@ -2062,7 +2102,7 @@ def journal_main():
             if intent:
                 event = dict(intent)
                 if needs_target(intent["kind"], record):
-                    event["target"] = fingerprint(root, scoped=scoped)
+                    event["target"] = target_fingerprint(root, record)
                 entry = {"type": "event", "event": event}
                 try:
                     require_tool_match(record)
@@ -2086,7 +2126,7 @@ def journal_main():
             sources = {"Standards": args.standards_file, "Spec": args.spec_file}
             contents = {axis: read_report(source) for axis, source in sources.items() if source is not None}
             entry = {"type": "review-interrupted", "reason": args.reason, "ref": args.ref,
-                     "target": record["open_review_target"], "observed_target": fingerprint(root, scoped=scoped),
+                     "target": record["open_review_target"], "observed_target": target_fingerprint(root, record),
                      "report_files": {axis: hashlib.sha256(data).hexdigest()
                                       for axis, data in contents.items()}}
             replay(path, entry, review_contents=contents)
@@ -2131,10 +2171,10 @@ def journal_main():
             elif args.action == "handoff":
                 need(args.ack_rejections is None, "--ack-rejections exige --attempt-evidence")
             if needs_target(event["kind"], record):
-                event["target"] = fingerprint(root, scoped=scoped)
+                event["target"] = target_fingerprint(root, record)
             if record.get("review_chain") and event["kind"] == "review-start":
                 event["review_snapshot"] = write_snapshot(root, scoped)
-                need(fingerprint(root, scoped=scoped) == event["target"], "alvo mudou durante snapshot de revisão")
+                need(target_fingerprint(root, record) == event["target"], "alvo mudou durante snapshot de revisão")
             entry = {"type": "event", "event": event}
             if event["kind"] == "read" and record.get("reference_evidence"):
                 need(args.action == "read", "use read tipado para recuperar a referência instalada")
@@ -2183,13 +2223,13 @@ def journal_main():
                 reject(path, "close", "; ".join(errors), "PendingEvidence")
                 print("G4 PENDENTE: " + "; ".join(errors))
                 return 1
-            entry = {"type": "close", "ref": args.ref, "target": fingerprint(root, scoped=scoped)}
+            entry = {"type": "close", "ref": args.ref, "target": target_fingerprint(root, record)}
             if "tool_manifest" in record:
                 require_tool_match(record)
                 entry["tool_close"] = manifest_hash(record["tool_manifest"])
             if args.delivery_file:
                 snapshot = delivery_snapshot(root, args.task, args.delivery_file)
-                need(fingerprint(root, restore=snapshot, scoped=scoped) == verified and fingerprint(root, scoped=scoped) == verified,
+                need(target_fingerprint(root, record, restore=snapshot) == verified and target_fingerprint(root, record) == verified,
                      "snapshot não corresponde ao alvo revisado")
                 entry["delivery"] = snapshot
         replay(path, entry)

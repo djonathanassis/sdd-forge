@@ -236,3 +236,12 @@ Auditoria final do incremento 25 (GO). Não bloqueantes, para versão posterior:
 
 Auditoria R2 da correção pós TEST-0721-01 (NO-GO; A1–A4/M1–M3 corrigidos). Não bloqueante, para versão posterior:
 - Após tool-update, `report --resume` omite FINAL_VERIFICATION_PENDING, embora o gate continue bloqueado.
+
+## v0.7.22 — itens registrados (não implementados)
+
+| ID | Prioridade | Origem | Melhoria e critério de validação | Estado |
+| --- | --- | --- | --- | --- |
+| MEL-109 | Alta | TEST-0721-01, F001-T004 (P2) | Prevenir fechamento de tarefas com documentos canônicos sem snapshot de entrega: `close ATENDIDO` deve exigir `--task` e `--delivery-file` quando os critérios mapeiam a uma tarefa `F\d+-T\d+` com task.md canônico, ou exigir justificativa explícita; preservar fechamentos legítimos sem documentação. Critério: sem snapshot, `record-delivery` e `reopen` não podem ficar bloqueados sem caminho de recuperação. | Proposta; não implementada na v0.7.21. Classificada como não bloqueante para a release estável. |
+| MEL-110 | Média | TEST-0721-01, F001-T004 | Limitação conhecida da entrega T004 (projeto de teste, não corrigida): commit local 73938c4 com task.md em "Em andamento" e critérios não marcados; G4 ATENDIDO sem snapshot de entrega, por isso o status administrativo não pôde ser registrado no journal original; `check` no HEAD acusava TARGET_CHANGED pela remoção de web/src/useAccountList.ts, antes da correção de fingerprint desta versão. Revalidar com o verificador corrigido antes de tratar a entrega como completa. | Registrada; decisão do usuário: opção (a), sem reabrir o journal. |
+
+Colisão de ID pendente: o planejamento v0.7.22 aprovado em 2026-12-16 (Ponytail/Untangle, ainda não registrado no ROADMAP) usa MEL-109 para a integração Ponytail. O MEL-109 acima é outro item. Renumerar um dos dois ao registrar aquele planejamento; nada foi alterado nele agora.
