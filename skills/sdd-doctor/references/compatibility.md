@@ -36,6 +36,14 @@
 - OpenCode: inventário inclui raízes ancestrais potenciais; caminhos e SHA-256 do SKILL.md são evidências de arquivos, não de precedência nem de invocação. Cópias com auxiliares diferentes também divergem. Confirme a origem na sessão antes de utilizar um contrato ambíguo; não remova cópias automaticamente.
 - No diagnóstico normal OpenCode, um núcleo não vazio com metadado de nome válido em root candidato evita falso ERROR de ausência no destino preferencial. A origem efetivamente carregada continua UNKNOWN. Auxiliares do doctor devem coexistir no mesmo candidato. O modo `--install-check` continua exigindo o destino selecionado pelo instalador; não confunda compatibilidade com instalação bem-sucedida. O diagnóstico Claude permanece restrito aos seus caminhos.
 
+## Precedência e seleção da skill de revisão (P3)
+
+- Política de uso: revisao.md, seção Execução independente e sincronização. Aqui só a resolução de cópias.
+- OpenCode (documentação oficial, branch dev, consultada em 2026-12-18): fontes registradas da menor para a maior precedência: built-in; `.claude/skills` global e depois do ancestral mais distante ao diretório atual; `.agents/skills` na mesma ordem; `~/.config/opencode/skills`; `.opencode/skills` do projeto e ancestrais; entradas explícitas `skills` da configuração, por prioridade de configuração e ordem do array. O mesmo ID numa fonte posterior substitui o anterior. Assim, uma cópia ancestral divergente pode ser selecionada sem aviso.
+- Para fixar uma fonte local confiável, acrescente, mediante autorização, o diretório dela ao array `skills` do `opencode.json` do projeto, antes do congelamento do alvo (init/review-start). Não altere configuração global, não remova cópias nem mude dependências; depois confirme a origem efetivamente carregada pela invocação real, com hash do SKILL.md e check-matt-origin.py.
+- Ensaio isolado (OpenCode 2.4.4, HOME/XDG temporários, `opencode api --standalone skill.list`): a lista voltou vazia mesmo para `.opencode/skills` do projeto, então a precedência não foi observada por esse meio. Resultado: UNKNOWN até confirmação numa sessão real.
+- Claude Code: confirme a origem pelo que a invocação exibe (nesta correção, a sessão mostrou o diretório base da code-review carregada). Precedência entre cópias homônimas não documentada aqui: UNKNOWN até confirmação.
+
 ## EGM 0.2.0 (incremento 25)
 
 - Referência: tag v0.2.0, commit `95a088f4348798a1e0053d026d27d9b4b81ec613`. A versão declarada não identifica o commit: a branch principal upstream também declara 0.2.0 com conteúdo diferente. Para Claude, compare o `gitCommitSha` registrado no manifesto, como faz o script; commit ausente é UNKNOWN.

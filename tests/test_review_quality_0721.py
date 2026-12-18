@@ -65,6 +65,54 @@ class ReviewQualityPolicy(unittest.TestCase):
             self.assertIn(required, section)
 
 
+class PortableReviewTransport(unittest.TestCase):
+    """P1–P3: static contract only; does not prove agent behavior."""
+
+    def section(self):
+        text = (SKILLS / 'sdd-implement/references/revisao.md').read_text()
+        return text, text.split('## Execução independente e sincronização (adaptação Forge)', 1)[1].split('\n## ', 1)[0]
+
+    def test_mode_adaptation_keeps_every_independence_guarantee(self):
+        text, section = self.section()
+        for required in ('política própria da Forge', 'Não modifica a skill upstream',
+                         'nem declara cumprimento literal', 'invocação real de code-review',
+                         'dois subagentes distintos, novos', 'despacho conjunto', 'entradas neutras',
+                         'mesmo baseline, fingerprint e escopo', 'somente leitura',
+                         'nenhum parecer', 'retornos originais integrais', 'pelo próprio revisor',
+                         'NÃO VERIFICADO'):
+            self.assertIn(required, section)
+        self.assertNotIn('lance em primeiro plano', text)
+        self.assertEqual(text.count('## Execução independente e sincronização'), 1)
+
+    def test_barrier_blocks_progress_while_any_axis_pending(self):
+        _, section = self.section()
+        self.assertIn('review-start → invocação real de code-review → despacho dos dois eixos → '
+                      'aguardar ambos → conferir alvo e retornos → review-result', section)
+        for required in ('nenhuma edição do alvo', 'correção antecipada', 'agregação final',
+                         'verify, handoff ou G4', 'notificações e retomadas nativas',
+                         'não equivale a conclusão', 'review-interrupted',
+                         'sem reciclar pareceres da rodada interrompida'):
+            self.assertIn(required, section)
+
+    def test_loaded_origin_confirmed_before_dispatch(self):
+        _, section = self.section()
+        for required in ('origem efetivamente carregada', 'check-matt-origin.py', 'hash do SKILL.md',
+                         'contrato consumido', 'não despache', 'não é invocação',
+                         'Não remova cópias nem altere configurações globais'):
+            self.assertIn(required, section)
+        compat = (SKILLS / 'sdd-doctor/references/compatibility.md').read_text()
+        prec = compat.split('## Precedência e seleção da skill de revisão', 1)[1]
+        for required in ('entradas explícitas `skills`', 'mediante autorização', 'antes do congelamento do alvo',
+                         'origem efetivamente carregada', 'UNKNOWN', 'não remova cópias'):
+            self.assertIn(required, prec)
+
+    def test_evidence_records_mode_and_delegates_policy(self):
+        evidence = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        self.assertIn('modalidade real (foreground ou background)', evidence)
+        self.assertIn('perda de independência', evidence)
+        self.assertIn('Execução independente e sincronização', evidence)
+
+
 class AdditiveCoverage(unittest.TestCase):
     call = fixture.ObservedWrites.call
     mark = fixture.ObservedWrites.mark

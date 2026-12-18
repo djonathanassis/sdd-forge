@@ -293,6 +293,51 @@ Limites aceitos: a conferência do conteúdo instalado passa a depender do commi
 
 Escopo: remoção da instalação automática do EGM no Claude Code, referências órfãs, A2-08/A3-01, preservação metodológica e regressões bloqueantes. Evidências: o instalador só exibe os comandos (nenhuma chamada executável a `claude plugin`); `egm-claude` e `EGM_DEFAULT_TREE` restam apenas como histórico; `update.sh` não depende do instalador nem do EGM; os dois `DEPENDENCIES` são idênticos; `bash -n` sem erros; o teste de distribuição cobre A2-08/A3-01; G2 ficou mais estrito (`not run` e `accepted trade-offs` pendentes), sem remoção de skill, perfil ou gate. Testes focalizados: `test_egm_0721` 14 OK e `test_distribution` 6 OK. Não bloqueantes registrados no BACKLOG.md. Não verificados nesta auditoria: suíte completa (aceita do registro acima), CLI real e correspondência upstream do commit com a tag v0.2.0.
 
+### Correção P1–P3 — portabilidade da revisão (baseline 9739cd5)
+
+Motivo: a exigência literal de foreground da code-review upstream não é cumprível em interfaces que só delegam em background (Claude Code atual) e tornava a T004 de sdd-test-0721-01-c25 dependente do modo de transporte. Correção contratual em revisao.md (adaptação Forge com garantias, barreira de sincronização e origem carregada antes do despacho), alinhamento pontual em evidencias.md e precedência em compatibility.md. Checker, instalador, schema 3, snapshots, G0–G4, projeto de teste e journal da T004 não foram alterados.
+
+Classes: **A** teste automatizado (offline, sintético; não prova comportamento do agente); **R** validação comportamental real nesta correção; **E** evidência anterior reaproveitada (política antiga, mesmo comportamento observado); **N** não executado por indisponibilidade do ambiente.
+
+| ID | Cenário | Classe e evidência | Resultado |
+| --- | --- | --- | --- |
+| V01 | Background, dois PASS | E: revisão background reportada acima (7a02086, TEST-0719-02); R: rodada 1 desta correção, Claude Code 2.1.352, dois subagentes novos despachados juntos em background, PASS/PASS, fingerprint do diff inalterado do despacho ao resultado; A: test_review_verdicts_0720 | Aceito; pareceres e rodadas seguintes no pacote de auditoria |
+| V02 | Foreground, dois PASS | E: rodadas em primeiro plano registradas nos históricos v0.7.20 e v0.7.19; N: interface desta sessão só delega em background | Não executado; foreground não simulado |
+| V03 | Standards antes de Spec | A: PortableReviewTransport (texto da barreira); R: na rodada 1 Standards retornou primeiro; nenhuma edição nem ação sobre achados até o retorno de Spec | OK (uma observação) |
+| V04 | Spec antes de Standards | A: idem V03; ordem não observada nesta correção | Contrato estático OK; comportamento não observado |
+| V05 | Um eixo BLOCKED | A: test_blocked_round_preserved_and_prevents_close, test_standards_blocker_also_blocks | OK |
+| V06 | Falha ou limitação | A: test_review_interrupted_0721 (PASS parcial não aprova, retorno inválido não fecha rodada) | OK |
+| V07 | Alvo alterado na revisão | A: test_identical_reports_and_changed_target_refused, test_changed_target_is_preserved_but_not_approved | OK |
+| V08 | Parecer duplicado, adulterado ou sem veredito | A: test_missing_conflicting_or_nonterminal_verdict, test_replay_rejects_falsified_verdict, test_tampered_partial_archive_rejected | OK |
+| V09 | Mesmo revisor ou contexto compartilhado | Contrato apenas; o verificador só recusa arquivos idênticos | NÃO VERIFICADO; independência semântica não detectável offline |
+| V10 | Ancestral divergente selecionada | R inconclusivo: ensaio isolado OpenCode 2.4.4 executado, listagem vazia (compatibility.md) | INCONCLUSIVO; pendente de sessão real |
+| V11 | Referência correta selecionada (18 caminhos) | N: idem V10 | Pendente de sessão real |
+| V12 | Retomada após interrupção | A: test_retry_requires_fresh_round_and_both_verdicts, test_resume_retains_anchor_after_interruption | OK |
+| V13 | Journals legados e encerrados | A: test_history_survives_install_change_and_copy_can_resume, test_legacy_no_retroactive_requirement, test_journal_0720; snapshots inalterados no diff | OK |
+| V14 | Atualização autorizada do ferramental | A: test_tool_update_recovers_journal_and_records_transition, test_reopen_and_tool_update_require_new_review_verify_and_handoff. revisao.md e evidencias.md estão no manifesto --tool-evidence: journals ativos exigem tool-update e nova revisão | OK (offline) |
+
+Regressões executadas em cópia limpa da árvore (sem `__pycache__` local ignorado, que faz install.sh sair com 2 no worktree): test_review_quality_0721, test_workflow_0719, test_review_verdicts_0720, test_review_interrupted_0721, test_review_chain_0721, test_tool_evidence_0721, test_distribution, test_matt_origin_0721, test_reclassify_0721, test_journal_0720 (125 testes, OK). Suíte completa: CI. V02, V10 e V11 continuam abertos e não se convertem em PASS.
+
+#### Auditoria independente posterior (OpenCode 2.4.4) — GO, zero bloqueantes
+
+Alvo auditado: `git diff --merge-base 9739cd5` com 6 arquivos rastreados e 0 não rastreados, SHA-256 `ef0622578114f9a3a2de96876dee2407c2cf2826ef7c2ef6a0bd673f2cd259e7`. Antes desta subseção, o diff do worktree coincidia byte a byte com esse hash. Fontes: API do OpenCode (skill, subagente e mensagens), Git, check-matt-origin.py, doctor.sh e check-execution.py, somente em sessões e rodadas descartáveis novas; horários em UTC. Pin da Matt: `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`. Os pacotes de evidências do Claude Code e do OpenCode foram copiados sem alteração para `~/code/Skills/sdd-forge-evidence/v0.7.21-p1-p3-audit-2026-12-18/`, fora do repositório, com `MANIFEST.sha256` (6.188 arquivos). `audit-evidence.json` tem SHA-256 `f662ba5c9b9ece0bbd8f5717c7891769f2577ab5a3fef9555333831437266621`.
+
+Resultados atualizados (substituem os da tabela acima só nestes IDs):
+
+| ID | Evidência da auditoria (R) | Resultado |
+| --- | --- | --- |
+| V01 | Rodada de auditoria: dois revisores novos em background (Standards e Spec), despachados com 7 ms de diferença e execuções sobrepostas, ambos `succeeded`/PASS; o alvo `aecd03ef…` ficou inalterado do despacho ao resultado; nenhum delta de snapshot observado; record com saída 0. A rodada V11 repetiu PASS/PASS em background | OK |
+| V03 | Rodada V11: Standards terminou às 04:03:21 e Spec às 04:03:37; o registro só ocorreu às 04:05:06, depois dos dois retornos, sem delta de snapshot nos eixos | OK |
+| V04 | Rodada de auditoria: Spec terminou às 12:09:18 e Standards às 12:09:25; o registro só ocorreu às 12:10:00, depois dos dois retornos, sem delta de snapshot | OK |
+| V06 | Rodada anterior: Standards `succeeded`, Spec `failed` por `provider-limit`, sem texto. O journal registrou `review-interrupted` com saída 1, e o PASS parcial não aprovou. V10 também terminou em `review-interrupted`, com os dois eixos ausentes | OK |
+| V10 | Sem configuração, a skill carregada foi a ancestral divergente `.agents/skills/code-review` (regra `git diff <fixed-point>...HEAD`), e doctor.sh avisou sobre cópias divergentes. Em 13 caminhos rastreados e 5 não rastreados sintéticos, o three-dot gerou 0 bytes, houve 0 despachos e o resultado foi `review-interrupted` com saída 1, sem aprovação | OK: a seleção divergente foi observada e bloqueada |
+| V11 | Com `skills: ["./.claude/skills"]`, a skill carregada foi `.claude/skills/code-review` (merge-base mais não rastreados, `MATCH_METADATA`), com os mesmos 13+5 caminhos sintéticos, 2 despachos sobrepostos, PASS/PASS e record com saída 0 | OK |
+| V12 | Eventos `review-start`, `review-interrupted`, `review-start`, `review` sobre o mesmo alvo; nova rodada com sessões e textos de revisor novos; 1 rodada e 1 interrupção registradas | OK |
+
+Inalterados: V02 (foreground) e V09 (independência semântica) continuam NÃO VERIFICADOS. As limitações dos transcripts históricos permanecem como registradas. Limites declarados pela auditoria: as instruções foram cumpridas pelo agente, não impostas pelo checker (`runtime_from_offline_checker: UNVERIFIED`); a auditoria não cobriu entrega, replay da T004, isolamento semântico nem G4 (G4 pendente); V10 e V11 usam caminhos sintéticos equivalentes 13+5. As sugestões não bloqueantes não foram implementadas nesta etapa.
+
+Delta documental posterior à auditoria: só esta subseção de VALIDATION.md. O diff aprovado (`ef062257…`) não muda. O hash do diff resultante é diferente e fica fora deste arquivo, que não pode conter o próprio hash, em `post-audit-delta.txt` no mesmo diretório de evidências.
+
 ### Matriz de validação comportamental — pendente
 
 Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.
