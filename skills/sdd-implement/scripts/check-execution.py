@@ -38,12 +38,14 @@ def check(record, final=True, coverage=None):
     # cycle = reopened and not yet Green. reds = accepted Red refs per criterion, newest last.
     # implemented never reopens: it guards preparation/scaffold. used = refs of completed cycles.
     armed, cycle, implemented, used, red_refs, fresh = set(), set(), False, set(), {}, set()
+    born_rejected = set()  # new criteria whose typed Red passed and was rejected: reclassification candidates
+    ever_red, reclassified = set(), set()
     # New environment journals distinguish initial preparation from product writes.
     # Keep the original scaffold guard and historical preparation ordering.
     environment_prepare = record.get("environment_prepare", False)
     preparation_closed = False
     allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
-               "green", "regression", "prepare", "test-write", "red-reject", "preflight", "environment-check", "manual", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
+               "green", "regression", "prepare", "test-write", "red-reject", "red-reject-receipt", "preflight", "environment-check", "manual", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff", "reclassify"}
     for n, e in enumerate(events):
         k = e["kind"]
         if k not in allowed or not nonempty(e.get("ref")):
@@ -73,9 +75,11 @@ def check(record, final=True, coverage=None):
                     require((cid, k, e["ref"]) not in used, f"{cid}: novo ciclo exige referência distinta")
                 reds.setdefault(cid, []).append(e["ref"])
                 red_refs.setdefault(cid, set()).add(e["ref"])
+                ever_red.add(cid)
             elif k == "green":
                 require(kinds[cid] in ("new", "regression") and tdd >= 0, f"{cid}: Green sem TDD ou CA funcional")
                 require(type(e.get("exit")) is int and e["exit"] == 0, f"{cid}: Green sem sucesso")
+                require(cid not in reclassified, f"{cid}: reclassificado exige regressão tipada, não Green")
                 if kinds[cid] == "new":
                     require(cid in changed and cid in reds, f"{cid}: novo sem Red/implementação")
                 require(cid not in ever_green or cid in cycle, f"{cid}: use regressão após o primeiro Green")
@@ -124,12 +128,15 @@ def check(record, final=True, coverage=None):
         if k in ("red", "green", "regression", "environment-check", "manual",
                  "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"):
             preparation_closed = True
-        if k == "red-reject":
+        if k in ("red-reject", "red-reject-receipt"):
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
                 raise ValueError("red-reject exige critérios conhecidos")
-            if e.get("born_green"):
+            if e.get("unproven"):
+                pass  # superseded failed attempt: only its retry obligation goes, cycle state unchanged
+            elif e.get("born_green"):
                 armed.difference_update(ids)  # only the pending attempt goes; accepted Reds stay
+                born_rejected.update(e["born_green"])
             else:
                 for cid in ids:
                     require(cid not in changed and (cid in cycle or cid in reds),
@@ -146,12 +153,26 @@ def check(record, final=True, coverage=None):
                     if cid in cycle:
                         cycle.discard(cid)
                         changed.add(cid)
+        if k == "reclassify":
+            # Only escape from a first cycle whose behavior already exists: new -> regression,
+            # authorized, before any accepted Red, change or Green. Gates stay those of regression.
+            cid = e.get("id")
+            if cid not in kinds:
+                raise ValueError("critério desconhecido")
+            ok = (kinds[cid] == "new" and cid in born_rejected and nonempty(e.get("authorization"))
+                  and not cycle and not ({cid} & (changed | ever_green | ever_red)))
+            require(ok, f"{cid}: reclassificação exige CA new nascido verde e rejeitado, sem Red aceito,"
+                        " alteração, Green ou ciclo aberto, com autorização")
+            if ok:
+                kinds[cid] = "regression"
+                reclassified.add(cid)
         if k == "test-write":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(kinds.get(cid) not in ("new", "regression") for cid in ids):
                 raise ValueError("test-write exige critérios automatizáveis")
             require(tdd >= 0, "escrita de teste antes de TDD")
             last_change = last_material = n
+            born_rejected.difference_update(ids)  # a rewritten test needs a new attempt
             for cid in ids:
                 greens.pop(cid, None)
                 if cid not in changed:
@@ -196,6 +217,7 @@ def check(record, final=True, coverage=None):
                     armed.difference_update(ids)
                     fresh.difference_update(ids)
                 elif e["material"] or e["environment"]:
+                    born_rejected.clear()  # may implement any criterion
                     for cid, criterion_kind in kinds.items():
                         if criterion_kind == "environment":
                             greens.pop(cid, None)
@@ -611,7 +633,8 @@ def tool_summary(record, historical=False):
                "limit": "Igualdade de bytes da skill sdd-implement em checkpoints; não prova origem, todas as skills, código carregado, autorização ou alterações transitórias."}
     if baseline is None:
         return summary
-    summary.update(status="historical-not-checked", manifest_sha256=manifest_hash(baseline), files=len(baseline))
+    summary.update(status="historical-not-checked", manifest_sha256=manifest_hash(baseline), files=len(baseline),
+                   updates=record.get("tool_updates", []))
     if historical:
         return summary
     try:
@@ -771,7 +794,7 @@ def rejection_summary(path, record):
             status = "recorded"
         allowed = COMMAND_EVENTS | set(MARK_EVENTS) | {
             "event", "run", "discard", "close", "close-manual", "reopen",
-            "review-pass", "review-result", "review-interrupted", "record-delivery"}
+            "review-pass", "review-result", "review-interrupted", "record-delivery", "tool-update"}
         for index, line in enumerate(data.splitlines(), 1):
             row = json.loads(line)
             need(isinstance(row, dict) and row.get("type") == "rejection", "diagnóstico inválido")
@@ -816,7 +839,7 @@ def criterion_events(e, criteria):
     return [dict({k: v for k, v in e.items() if k != "ids"}, id=cid) for cid in ids]
 
 
-def validate_prefix(record, events):
+def validate_prefix(record, events, append=False):
     prefix = {"criteria": record["criteria"], "events": record["events"] + events,
               "environment_prepare": record.get("environment_prepare", False)}
     errors = check(prefix, final=False)
@@ -826,6 +849,9 @@ def validate_prefix(record, events):
         # attempts remain a separate handoff condition so a retry can proceed.
         errors = check(dict(prefix, events=prefix["events"] + [{"kind": "handoff", "ref": "ordem de verificação"}]))
         need(not errors, "verificação fora de ordem: " + "; ".join(errors))
+        # Append-time only: replayed history keeps its result; verify retries stay allowed.
+        need(not append or not any(key[0] not in ("bootstrap", "verify") for key in record["failed_steps"]),
+             "tentativa anterior à verificação ainda não repetida com sucesso")
 
 
 def step_key(intent):
@@ -947,12 +973,17 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         record["tool_manifest"] = header["tool_manifest"]
     last_review_target = None
     review_cursor = 0
-    born_green = []  # typed Red attempts that passed, oldest first; one red-reject discharges one
+    # Typed Red receipt -> key, exit, stable target, events before it, pending/rejected.
+    # Pending lives per receipt: acting on one attempt never clears another with the same key.
+    attempts = {}
+    record["reclassified"] = set()
     # Validate criterion schema immediately, even for an unfinished execution.
     check(record)
     refs, pending, active, closed, count = set(), [], None, False, 0
     for row in rows[1:]:
         typ = row["type"]
+        if row is extra:  # appends see every pending attempt, also those a legacy red-reject left behind
+            record["failed_steps"].update(a["key"] for a in attempts.values() if a["pending"])
         need("tool_close" not in row or (typ == "close" and "tool_manifest" in record),
              "snapshot de ferramental reservado ao close")
         if typ == "delivery":
@@ -966,6 +997,25 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         if typ == "decision":
             need(row.get("state") in ("PENDENTE", "BLOQUEADO") and nonempty(row.get("ref")), "decisão inválida")
             record["last_decision"] = row["state"]
+            continue
+        if typ == "tool-update":
+            # Authorized transition to the installed tool; the init manifest and earlier rows stay.
+            baseline = record.get("tool_manifest")
+            need(baseline is not None and active is None and not pending and review_start is None
+                 and valid_tool_manifest(row.get("tool_manifest")) and row["tool_manifest"] != baseline
+                 and row.get("before") == manifest_hash(baseline)
+                 and nonempty(row.get("authorization")) and nonempty(row.get("ref")),
+                 "tool-update exige manifesto do init, ferramental diferente, before correspondente, "
+                 "autorização e nenhum comando ou revisão aberta")
+            need(record["events"][-1]["kind"] != "handoff", "tool-update após handoff exige reopen")
+            changed = sorted(name for name in baseline if row["tool_manifest"][name] != baseline[name])
+            refs.difference_update(name for name in REFERENCES if "references/" + name + ".md" in changed)
+            record.setdefault("tool_updates", []).append(
+                {"before": row["before"], "after": manifest_hash(row["tool_manifest"]), "changed": changed})
+            record["tool_manifest"] = row["tool_manifest"]
+            # Earlier review/verification ran under the previous tool: require them again before handoff.
+            reviewed = verified = None
+            refs.discard("verificacao")
             continue
         if typ == "close-manual":
             need(active is None and not pending and nonempty(row.get("authorization"))
@@ -1074,6 +1124,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                      "comando sem fingerprint")
             record["command_exits"].append(row["exit"])
             intent = active.get("intent") or {}
+            if intent.get("kind") == "red":
+                attempts[row["seq"]] = {"key": step_key(intent), "exit": row["exit"], "events_at": len(record["events"]),
+                                        "stable": valid_target(row.get("target")) and active.get("target") == row.get("target"),
+                                        "pending": False, "rejected": False}
             record["command_receipts"][row["seq"]] = {
                 "receipt": row["seq"], "exit": row["exit"], "kind": intent.get("kind"),
                 "criteria": sorted(intent.get("ids", [])), "disposition": "unassociated"}
@@ -1107,9 +1161,16 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                             if len(attempted) > len(record["copy_retry_prefix"]):
                                 record["copy_retry_prefix"] = attempted
                             record["copy_sequence"] = []
-                    if receipt["intent"]["kind"] == "red" and receipt["exit"] == 0:
-                        key = step_key(receipt["intent"])
-                        born_green = [k for k in born_green if k != key] + [key]
+                    if receipt["intent"]["kind"] == "red":
+                        new = attempts[receipt["seq"]]
+                        # A repeat of the same key supersedes earlier functional failures of it, and a born-green
+                        # repeat supersedes earlier born-green ones; a later failure never hides a born green.
+                        # An infrastructure failure (exit 126+) stays pending until a valid Red of its key.
+                        for old in attempts.values():
+                            if (old["key"] == new["key"] and old["pending"] and old["exit"] < 126
+                                    and (old["exit"] or not new["exit"])):
+                                old["pending"] = False
+                        new["pending"] = True
             pending.clear()
         elif typ == "event":
             need(active is None, "comando interrompido; não reconstrua resultado")
@@ -1121,6 +1182,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             if row is extra and record.get("review_chain") and review_start is not None:
                 need(k not in WRITE_EVENTS | {"scaffold", "review-start"},
                      "rodada de revisão aberta; registre review-interrupted antes de corrigir ou reiniciar")
+            need("born_green" not in e, "born_green é coletado pelo journal, não declarado")
+            if row is extra:  # replay ignores these fields, as earlier checkers did
+                need("unproven" not in e, "unproven é coletado pelo journal, não declarado")
+                need("receipt" not in e or k == "red-reject-receipt", "--receipt reservado ao red-reject --receipt")
             need("review_snapshot" not in e or (record.get("review_chain") and k == "review-start"),
                  "snapshot reservado ao início de revisão causal")
             if record.get("review_chain") and last_review_target is not None:
@@ -1165,6 +1230,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 if intents:
                     need(len(pending) == 1 and intents[0] == {key: value for key, value in e.items() if key != "target"},
                          "comando tipado só pode comprovar sua intenção original")
+                if k == "regression" and set(e.get("ids") or ()) & record["reclassified"]:
+                    need(len(pending) == 1 and len(intents) == 1 and valid_target(target)
+                         and pending[0].get("before") == target == pending[0].get("target"),
+                         "CA reclassificado exige regressão tipada com alvo estável")
                 if k in ("red", "green"):
                     need(len(pending) == 1, "Red/Green exige um comando focalizado")
                     if k == "red":
@@ -1210,7 +1279,9 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     record["failed_steps"].discard(step_key(intent))
                     if record.get("attempt_evidence"):
                         record["failed_signatures"].pop(step_key(intent), None)
-                    born_green = [k for k in born_green if k != step_key(intent)]
+                    for attempt in attempts.values():
+                        if attempt["key"] == step_key(intent):
+                            attempt["pending"] = False
                 pending.clear()
             else:
                 need(not pending, "associe comandos ao evento antes de prosseguir")
@@ -1329,15 +1400,59 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 need(target == reviewed == verified, "alvo atual não corresponde à revisão/verificação")
                 errors = check(dict(record, events=record["events"] + [e]))
                 need(not errors, "handoff inconsistente: " + "; ".join(errors))
-            discharged = None
-            need("born_green" not in e, "born_green é coletado pelo journal, não declarado")
-            if k == "red-reject" and isinstance(e.get("ids"), list):
-                discharged = next((key for key in reversed(born_green) if set(key[1]) == set(e["ids"])), None)
-                if discharged:
-                    e["born_green"] = list(discharged[1])
-                elif row is extra:
-                    need(not any(set(key[1]) & set(e["ids"]) for key in born_green),
+            rejected = None  # receipt rejected by this red-reject
+            e.pop("unproven", None)
+            if k != "red-reject-receipt":
+                e.pop("receipt", None)  # legacy red-reject: earlier checkers ignored this field
+            if k == "red-reject-receipt":  # append and replay alike: a valid receipt, no fallback
+                seq = e.get("receipt")
+                attempt = attempts.get(seq) if type(seq) is int and isinstance(e.get("ids"), list) else None
+                need(attempt is not None and set(attempt["key"][1]) == set(e["ids"]) and attempt["pending"],
+                     "--receipt exige tentativa Red tipada descartada desses CA, ainda não rejeitada")
+                if attempt["exit"]:
+                    need(attempt["exit"] < 126,
+                         "falha de infraestrutura: repita com mesmos --ref/--ca, não rejeite")
+                    need(any(later > seq and set(a["key"][1]) == set(e["ids"]) for later, a in attempts.items()),
+                         "Red não comprovado só pode ser rejeitado se superado por tentativa posterior dos mesmos CA")
+                    e["unproven"] = True
+                rejected = seq
+            elif k == "red-reject" and isinstance(e.get("ids"), list):
+                rejected = max((s for s, a in attempts.items() if a["pending"] and not a["exit"]
+                                and set(a["key"][1]) == set(e["ids"])), default=None)
+                if rejected is None and row is extra:
+                    need(not any(a["pending"] and not a["exit"] and set(a["key"][1]) & set(e["ids"])
+                                 for a in attempts.values()),
                          "há Red que nasceu verde: informe exatamente os CA do comando")
+                # Append-time guard: a later failed retry with the same ref stays pending.
+                need(rejected is None or row is not extra or not any(
+                    s > rejected and a["pending"] and a["key"] == attempts[rejected]["key"]
+                    for s, a in attempts.items()),
+                     "tentativa posterior com a mesma referência ainda pendente; repita-a")
+            if rejected is not None or k == "red-reject" and row is extra and isinstance(e.get("ids"), list):
+                # Append-time guard: only a valid Red of the same key resolves an infrastructure failure.
+                # Without a rejected attempt, the key of a default rejection is its CA.
+                need(row is not extra or not any(a["pending"] and a["exit"] >= 126 and (
+                    a["key"] == attempts[rejected]["key"] if rejected is not None
+                    else set(a["key"][1]) == set(e["ids"])) for a in attempts.values()),
+                     "falha de infraestrutura pendente com a mesma referência: repita até um Red válido, não rejeite")
+            if rejected is not None:
+                if not attempts[rejected]["exit"]:
+                    e["born_green"] = list(attempts[rejected]["key"][1])
+            if k == "reclassify":
+                cid = e.get("id")
+                need(any(c["id"] == cid for c in record["criteria"]), "critério desconhecido")
+                need(record.get("target_evidence"), f"{cid}: reclassificação exige journal com --target-evidence")
+                own = {s: a for s, a in attempts.items() if cid in a["key"][1]}
+                need(not any(a["pending"] for a in own.values()),
+                     f"{cid}: reclassificação exige cada tentativa Red resolvida ou rejeitada, sem Red pendente")
+                last = own[max(own)] if own else None
+                need(last is not None and not last["exit"] and last["stable"] and last["rejected"],
+                     f"{cid}: reclassificação exige que a última tentativa Red seja nascida verde, rejeitada"
+                     " e com alvo estável")
+                need(not any(x["kind"] in ("test-write", "change") and cid in (x.get("ids") or ())
+                             or x["kind"] == "change" and not x.get("ids") and (x.get("material") or x.get("environment"))
+                             for x in record["events"][last["events_at"]:]),
+                     f"{cid}: reclassificação exige nova tentativa: teste ou alteração do CA após a última tentativa Red")
             # Append-time guard only, so preserved journals replay unchanged.
             # A Red still unproven could never be repeated after the change.
             unproven = {key for key in record["failed_steps"] if key[0] == "red"}
@@ -1347,15 +1462,24 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                      "Red tipado sem comprovação: repita com mesmos --ref/--ca antes de implementar "
                      "(se nasceu verde, red-reject com motivo)")
             events = criterion_events(e, record["criteria"])
-            validate_prefix(record, events)
+            validate_prefix(record, events, append=row is extra)
             record["events"].extend(events)
-            if discharged:
-                born_green.remove(discharged)
-                record["failed_steps"].discard(discharged)
-                if record.get("attempt_evidence"):
-                    record["failed_signatures"].pop(discharged, None)
+            if rejected is not None:
+                attempt = attempts[rejected]
+                attempt.update(pending=False, rejected=True)
+                record["command_receipts"][rejected]["rejected"] = True
+                key = attempt["key"]
+                # Default rejection clears its key as earlier checkers did; --receipt only when none is left.
+                if k == "red-reject" or not any(a["pending"] and a["key"] == key for a in attempts.values()):
+                    record["failed_steps"].discard(key)
+                    if record.get("attempt_evidence"):
+                        record["failed_signatures"].pop(key, None)
+            if k == "reclassify":
+                record["reclassified"].add(e["id"])
         else:
             raise ValueError("entrada desconhecida")
+    if not closed:  # an active journal reports what its next append will enforce
+        record["failed_steps"].update(a["key"] for a in attempts.values() if a["pending"])
     record["active_review_target"] = review_start
     return record, pending, active, closed, count, refs, reviewed, verified
 
@@ -1520,9 +1644,13 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
     for criterion in record["criteria"]:
         cid = criterion["id"]
         evidence = coverage.get(cid, {})
-        criteria.append({"id": cid, "kind": criterion["kind"],
-                         "evidence": evidence.get("kind"), "receipts": evidence.get("receipts", []),
-                         "green_events": sum(e["kind"] == "green" and e.get("id") == cid for e in events)})
+        moved = next((e for e in events if e["kind"] == "reclassify" and e.get("id") == cid), None)
+        item = {"id": cid, "kind": "regression" if moved else criterion["kind"],
+                "evidence": evidence.get("kind"), "receipts": evidence.get("receipts", []),
+                "green_events": sum(e["kind"] == "green" and e.get("id") == cid for e in events)}
+        if moved:
+            item["reclassified_from"] = {"kind": criterion["kind"]}  # authorization/ref stay in the private journal
+        criteria.append(item)
     review = next((e for e in reversed(events) if e["kind"] in ("review", "review-blocked", "review-manual")), {})
     result = {"schema": 3, "scope": "historical" if historical else "current",
               "g4": status, "closed": closed, "last_decision": record["last_decision"],
@@ -1581,7 +1709,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
             "recorded_reds": [{"id": e["id"], "failure_kind": e["failure_kind"],
                                "receipts": e["receipts"], "target": e["target"]}
                               for e in events if e["kind"] == "red"],
-            "red_reject_events": sum(e["kind"] == "red-reject" for e in events),
+            "red_reject_events": sum(e["kind"] in ("red-reject", "red-reject-receipt") for e in events),
             "limit": "Histórico de marcadores encontrados, não prova semântica nem lista de Reds vigentes."
         }
     print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -1591,7 +1719,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
 # Typed declarations are only an input adapter. The existing replay engine
 # remains responsible for transitions, receipts and fingerprints.
 MARK_EVENTS = ("read", "scaffold", "tdd", "test-write", "change", "red-reject",
-               "manual", "review-start", "handoff")
+               "manual", "reclassify", "review-start", "handoff")
 
 
 def typed_init(args):
@@ -1616,15 +1744,19 @@ def typed_event(args):
         event["environment"] = args.environment == "yes"
     if kind == "change":
         event["material"] = args.material == "yes"
-    if kind in ("test-write", "change", "red-reject", "manual"):
+    if kind in ("test-write", "change", "red-reject", "manual", "reclassify"):
         ids = args.ca.split(",") if args.ca is not None else []
         need(all(nonempty(cid) for cid in ids) and len(set(ids)) == len(ids),
              "IDs de CA vazios ou duplicados")
-        if kind == "manual":
-            need(len(ids) == 1, "manual exige um único CA")
+        if kind in ("manual", "reclassify"):
+            need(len(ids) == 1, f"{kind} exige um único CA")
             event["id"] = ids[0]
+            if kind == "reclassify":
+                event["authorization"] = args.authorization
         else:
             event["ids"] = ids
+            if kind == "red-reject" and args.receipt is not None:
+                event.update(kind="red-reject-receipt", receipt=args.receipt)
     return event
 
 
@@ -1637,7 +1769,7 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "review-pass", "review-result", "review-interrupted", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "tool-update", "review-pass", "review-result", "review-interrupted", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
         descriptions = {
             "report": "Resumo JSON somente leitura de evidências e pendências; não aprova G4.",
             "review-pass": "Modo legado: registre dois pareceres reais sem bloqueio.",
@@ -1680,8 +1812,13 @@ def journal_main():
                 p.add_argument("--path", action="append", help="arquivo alterado relativo à raiz; repita por arquivo")
             if action == "change":
                 p.add_argument("--material", choices=("yes", "no"), required=True)
-            if action in ("test-write", "change", "red-reject", "manual"):
-                p.add_argument("--ca", required=action != "change", help="IDs separados por vírgula; manual exige um ID")
+            if action in ("test-write", "change", "red-reject", "manual", "reclassify"):
+                p.add_argument("--ca", required=action != "change", help="IDs separados por vírgula; manual/reclassify exigem um ID")
+            if action == "red-reject":
+                p.add_argument("--receipt", type=int, help="recibo exato rejeitado; obrigatório para Red não comprovado superado")
+            if action == "reclassify":
+                p.add_argument("--authorization", required=True,
+                               help="autorização real do usuário para new -> regression após Red nascido verde")
         if action == "handoff":
             p.add_argument("--ack-rejections", help="SHA-256 do diagnóstico conferido no resumo.")
         if action in ("review-pass", "review-result"):
@@ -1716,7 +1853,7 @@ def journal_main():
             if action == "red":
                 p.add_argument("--failure-kind", choices=("functional", "bootstrap"))
                 p.add_argument("--expect-failure", help="Trecho literal específico esperado no log, sem segredos.")
-        if action == "close-manual":
+        if action in ("close-manual", "tool-update"):
             p.add_argument("--authorization", required=True)
             p.add_argument("--ref", required=True)
         if action in ("discard", "reopen"):
@@ -1810,7 +1947,17 @@ def journal_main():
             else:
                 print(f"JOURNAL CONSISTENTE — alvo={verified}; confirme evidências reais; não é aprovação de G4.")
             return 0
-        require_tool_match(record)
+        if args.action == "tool-update":
+            need(not closed, "journal já encerrado")
+            need("tool_manifest" in record, "journal sem manifesto de ferramental")
+            entry = {"type": "tool-update", "before": manifest_hash(record["tool_manifest"]),
+                     "tool_manifest": tool_manifest(), "authorization": args.authorization, "ref": args.ref}
+            replay(path, entry)
+            append(path, entry)
+            print("FERRAMENTAL ATUALIZADO — " + entry["before"] + " -> " + manifest_hash(entry["tool_manifest"]))
+            return 0
+        if args.action != "reopen":  # reopen only withdraws handoff; a new one is checked under the matching tool
+            require_tool_match(record)
         if args.action == "record-delivery":
             need(closed and not record.get("manual_close") and record.get("delivery")
                  and nonempty(args.ref), "entrega exige close ATENDIDO com snapshot prévio e conferência real")
@@ -1845,7 +1992,7 @@ def journal_main():
                         need(args.failure_kind is None and args.expect_failure is None,
                              "classificação/marcador exigem novo journal com --red-evidence")
                 expected = dict(intent, exit=1 if args.action == "red" else 0)
-                validate_prefix(record, criterion_events(expected, record["criteria"]))
+                validate_prefix(record, criterion_events(expected, record["criteria"]), append=True)
                 if args.action in ("bootstrap", "verify"):
                     need("verificacao" in refs and reviewed == fingerprint(root, scoped=scoped),
                          "comando final exige revisão do alvo atual e leitura de verificacao")

@@ -233,3 +233,6 @@ Segunda auditoria (OpenCode, NO-GO) e autorrevisão posterior: a instalação au
 Auditoria final do incremento 25 (GO). Não bloqueantes, para versão posterior:
 - README cita dois mínimos do Claude Code (2.1.324 para o commit fixado, 2.1.271 para isolamento) sem distingui-los; manter 2.1.324 como requisito de instalação.
 - Doctor só avisa abaixo de 2.1.271; versões 2.1.271 a 2.1.323 não recebem aviso de que os comandos fixados não funcionam.
+
+Auditoria R2 da correção pós TEST-0721-01 (NO-GO; A1–A4/M1–M3 corrigidos). Não bloqueante, para versão posterior:
+- Após tool-update, `report --resume` omite FINAL_VERIFICATION_PENDING, embora o gate continue bloqueado.
