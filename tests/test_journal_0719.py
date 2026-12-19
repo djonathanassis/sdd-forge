@@ -3,6 +3,9 @@ import importlib.util
 import json
 import subprocess
 import sys
+
+# Direct imports of distributed scripts must not pollute the install source.
+sys.dont_write_bytecode = True
 import tempfile
 import unittest
 from pathlib import Path

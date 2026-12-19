@@ -16,6 +16,9 @@ DRY=0
 DOCTOR=1
 MATT_REF="$(sed -n 's/^MATT_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 EGM_REF=""
+EGM_REPO=google/elephant-goldfish-model
+EGM_DEFAULT_VERSION="$(sed -n 's/^EGM_DEFAULT_VERSION=//p' "$ROOT/DEPENDENCIES")"
+EGM_DEFAULT_REF="$(sed -n 's/^EGM_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 UNTANGLE_REF="$(sed -n 's/^UNTANGLE_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 usage() {
   printf 'SDD Forge v%s — instalador\n' "$RELEASE"
@@ -25,12 +28,14 @@ usage() {
                [--experimental-egm --egm-ref COMMIT]
 Padrão: OpenCode global. EGM OpenCode experimental exige versão 1.18.29
         e commit Git completo explicitamente selecionado.
+EGM no Claude Code é instalado e atualizado por você; o script só mostra os comandos.
 --core-only instala somente os módulos próprios, sem rede.
 --no-egm / --no-matt / --no-untangle pulam a integração selecionada sem desinstalar cópias.
 Untangle Codebase é instalado por padrão a partir de SHA fixado; não é executado.
 Matt usa SHA fixado por padrão; --matt-ref permite selecionar outro ref.
 Diagnóstico automático após instalação (inclusive parcial); conflito no preflight não instala nem executa doctor. --no-doctor desativa.
---dry-run não executa o diagnóstico.
+--dry-run informa ações por módulo próprio sem executar o diagnóstico.
+Resíduos Python (__pycache__, *.pyc, *.pyo) na fonte do núcleo bloqueiam a instalação (2); use checkout limpo.
 HELP
 }
 fail(){ printf 'ERRO: %s\n' "$*" >&2; exit 1; }
@@ -56,6 +61,7 @@ while (($#)); do
 done
 if ((CORE)); then NO_MATT=1; NO_EGM=1; NO_UNTANGLE=1; fi
 if ((!NO_UNTANGLE)); then [[ $UNTANGLE_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail 'UNTANGLE_DEFAULT_REF inválida'; fi
+if ((!NO_EGM)); then [[ $EGM_DEFAULT_REF =~ ^[0-9a-f]{40}$ && $EGM_DEFAULT_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Referência EGM inválida em DEPENDENCIES'; fi
 if ((EXPERIMENTAL && NO_EGM)); then fail "--experimental-egm conflita com --no-egm/--core-only"; fi
 case "$AGENT" in
   opencode) BIN=opencode; BASE="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"; LOCAL=.opencode;;
@@ -83,31 +89,64 @@ if [[ -L "$BASE" || -L "$DEST" || -L "$BASE/modular-sdd-backups" ]]; then
   warn 'Destino é symlink; revisão manual necessária (código 2).'
   exit 2
 fi
+# Do not distribute Python build artifacts; do not silently delete or ignore
+# them in comparisons. Works also for unpacked releases without .git.
+for name in "${OWN[@]}"; do
+  src="$ROOT/skills/$name"
+  [[ -d "$src" && ! -L "$src" && -f "$src/SKILL.md" ]] || fail "Fonte de módulo inválida: $src"
+  residue="$(find "$src" \( -name __pycache__ -o -name '*.pyc' -o -name '*.pyo' \) -print -quit)" || fail "Não foi possível inspecionar $src"
+  if [[ -n "$residue" ]]; then
+    warn "Resíduo Python na distribuição: $residue; use checkout limpo ou pacote íntegro. Nenhum arquivo será removido."
+    exit 2
+  fi
+done
 # Preflight the complete owned set before migrating/installing any module.
 # This prevents known conflicts from producing a mixed core; it is not transactional
 # against concurrent edits, I/O failures or interruption after preflight.
 core_compatible(){
   local name="$1" target="$DEST/$1" ver snapshot
-  [[ -e "$target" || -L "$target" ]] || return 0
+  CORE_FROM=""
+  CORE_ACTION=install
+  if [[ ! -e "$target" && ! -L "$target" ]]; then
+    if [[ "$name" == sdd-design ]]; then CORE_ACTION=absent; fi
+    return 0
+  fi
   [[ ! -L "$target" && -d "$target" ]] || return 1
   [[ -z "$(find "$target" -type l -print -quit)" ]] || return 1
-  if [[ -d "$ROOT/skills/$name" ]] && diff -qr "$ROOT/skills/$name" "$target" >/dev/null 2>&1; then return 0; fi
+  if [[ -d "$ROOT/skills/$name" ]] && diff -qr "$ROOT/skills/$name" "$target" >/dev/null 2>&1; then
+    CORE_ACTION=keep; CORE_FROM="v$RELEASE"; return 0
+  fi
   while IFS= read -r ver; do
     [[ -n "$ver" ]] || continue
     snapshot="$ROOT/migration/$ver/$name"
-    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then return 0; fi
+    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then
+      CORE_ACTION=migrate; CORE_FROM="$ver"; return 0
+    fi
   done < <(migration_candidates)
   if [[ "$name" == sdd-workflow || "$name" == sdd-design ]]; then
     snapshot="$ROOT/migration/v0.6/$name"
-    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then return 0; fi
+    if [[ -d "$snapshot" && ! -L "$snapshot" ]] && [[ -z "$(find "$snapshot" -type l -print -quit)" ]] && diff -qr "$snapshot" "$target" >/dev/null 2>&1; then
+      CORE_ACTION=migrate; CORE_FROM=v0.6
+      if [[ "$name" == sdd-design ]]; then CORE_ACTION=archive; fi
+      return 0
+    fi
   fi
   return 1
 }
 CONFLICT=0
+PLAN=()
 for name in "${OWN[@]}" sdd-design; do
   if ! core_compatible "$name"; then
     warn "Conflito preservado: $DEST/$name (revise versão e compatibilidade)"
     CONFLICT=1
+  elif ((DRY)); then
+    case "$CORE_ACTION" in
+      install) PLAN+=("Instalar: $name (v$RELEASE)");;
+      keep) PLAN+=("Manter: $name ($CORE_FROM; conteúdo idêntico)");;
+      migrate) PLAN+=("Arquivar e instalar: $name ($CORE_FROM -> v$RELEASE)");;
+      archive) PLAN+=("Arquivar legado: $name ($CORE_FROM)");;
+      absent) ;;
+    esac
   fi
 done
 if ((CONFLICT)); then
@@ -117,8 +156,11 @@ fi
 if ((DRY)); then
   printf 'Módulos próprios: %s\n' "${OWN[*]}"
   printf 'Migração: snapshots anteriores reconhecidos automaticamente; alterações locais preservadas.\n'
+  printf 'Plano do núcleo (estado atual; origem por igualdade com snapshot, não versão carregada):\n'
+  printf '  %s\n' "${PLAN[@]}"
+  printf 'Backups previstos: %s/modular-sdd-backups (nomes únicos definidos na execução). Nenhuma escrita neste dry-run.\n' "$BASE"
   if ((!NO_MATT)); then printf 'Matt Pocock: %s (ref %s)\n' "${MATT[*]}" "$MATT_REF"; else printf 'Matt Pocock: ignorado por opção.\n'; fi
-  if ((!NO_EGM)); then printf 'EGM: instalação nativa ou candidato experimental (conforme agente)\n'; else printf 'EGM: ignorado por opção.\n'; fi
+  if ((!NO_EGM)); then printf 'EGM: comandos para instalação pelo usuário (Claude Code) ou candidato experimental (OpenCode); referência v%s (%s)\n' "$EGM_DEFAULT_VERSION" "$EGM_DEFAULT_REF"; else printf 'EGM: ignorado por opção.\n'; fi
   if ((!NO_UNTANGLE)); then printf 'Untangle Codebase: untangle-codebase (ref %s)\n' "$UNTANGLE_REF"; else printf 'Untangle Codebase: ignorado por opção.\n'; fi
   if ((DOCTOR)); then printf 'Doctor: seria executado após instalação (não executado em dry-run).\n'; else printf 'Doctor: desativado.\n'; fi
   exit 0
@@ -127,7 +169,7 @@ need "$BIN"
 if ((!NO_MATT || !NO_UNTANGLE || EXPERIMENTAL)); then need git; fi
 if ((EXPERIMENTAL)); then
   [[ $AGENT == opencode && $CORE == 0 ]] || fail 'EGM experimental é apenas para OpenCode sem --core-only'
-  [[ $EGM_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail 'Informe --egm-ref com SHA Git completo de 40 caracteres'
+  [[ $EGM_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail "Informe --egm-ref com SHA Git completo de 40 caracteres (referência v$EGM_DEFAULT_VERSION: $EGM_DEFAULT_REF)"
   need python3
   [[ "$(opencode --version)" == 1.18.29 ]] || fail 'Adaptador EGM experimental requer OpenCode 1.18.29; nenhuma versão será substituída'
   python3 -c 'import sys; sys.exit(sys.version_info < (3,10))' || fail 'Python 3.10+ necessário'
@@ -250,16 +292,14 @@ if ((!NO_UNTANGLE)); then
 else printf 'Untangle Codebase: instalação ignorada por opção.\n'; fi
 if ((!NO_EGM)); then
   if [[ $AGENT == claude-code ]]; then
-    if [[ $SCOPE == project ]]; then
-      warn 'EGM local: configure o marketplace e instale o plugin pelo /plugin no projeto, escolhendo escopo local/projeto. Não será alterado o marketplace global automaticamente.'
-      PENDING=1
-    else
-      if (claude plugin marketplace add google/elephant-goldfish-model || claude plugin marketplace list | grep -F 'egm') && claude plugin install egm@egm && claude plugin enable egm@egm; then
-        printf 'EGM: instalação solicitada ao CLI. Verifique a versão do Claude (>= 2.1.271) e os revisores na sessão.\n'
-      else warn 'EGM: instalação ou ativação não confirmada; confira /plugin'; PENDING=1; fi
-    fi
+    # Plugins belong to Claude Code: the installer never calls the CLI to change them.
+    warn "EGM v$EGM_DEFAULT_VERSION não é instalado nem alterado por este script. Se ainda não tiver o plugin, instale você mesmo (Claude Code 2.1.324+):"
+    if [[ $SCOPE == project ]]; then printf '  (no projeto, com --scope project ou --scope local em cada comando)\n'; fi
+    printf '  claude plugin marketplace add %s@%s\n  claude plugin install egm@egm\n' "$EGM_REPO" "$EGM_DEFAULT_REF"
+    printf 'Plugin ou marketplace egm existente, atualização e conferência: seção EGM do README. Já instalado ou sem interesse: use --no-egm.\n'
+    PENDING=1
   elif ((EXPERIMENTAL)); then
-    git clone --quiet https://github.com/google/elephant-goldfish-model.git "$TMP/egm"
+    git clone --quiet "https://github.com/$EGM_REPO.git" "$TMP/egm"
     git -C "$TMP/egm" checkout --quiet --detach "$EGM_REF"
     BUNDLE="$STATE/egm-opencode/$EGM_REF"
     mkdir -p -- "$(dirname -- "$BUNDLE")"

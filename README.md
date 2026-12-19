@@ -1,4 +1,4 @@
-# SDD Forge v0.7.20
+# SDD Forge v0.7.21
 
 **From specification to software.**
 
@@ -6,7 +6,9 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Status:** v0.7.20 é a versão estável da distribuição para uso supervisionado no Claude Code, no escopo validado. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
+**Status desta branch:** v0.7.21 é uma candidata com funcionalidades congeladas; após as correções da auditoria R2 (incrementos 16–20), o CI da candidata funcional `7e755f3` passou nos três ambientes com 381 testes em cada. Incremento 21 consolida a documentação e o protocolo R3. A candidata não está publicada nem validada integralmente; CI do SHA final, testes reais e C9 continuam necessários. Os marcadores identificam a distribuição candidata para ensaiar migração; não use update.sh apontando a uma tag ainda não publicada. OpenCode continua experimental.
+
+**Histórico estável:** v0.7.20 é a versão estável da distribuição para uso supervisionado no Claude Code, no escopo validado. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -21,9 +23,13 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 
 `--core-only` instala apenas sdd-workflow e dez módulos próprios, sem rede. A instalação padrão baixa as skills selecionadas de Matt Pocock (incluindo dependências e setup) com Git. A referência padrão é o SHA `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; use `--matt-ref REF` para selecionar outra revisão. O commit é mostrado no terminal. Os módulos sdd-hld, sdd-lld, sdd-roadmap, sdd-prd, sdd-spec, sdd-tasks e sdd-plan-task são próprios e inspirados na Full Cycle; substituem sdd-design, sem instalar as skills originais. sdd-implement coordena a execução de uma tarefa autorizada. Preserve a configuração do agente e reinicie a sessão para descobrir os módulos.
 
+## v0.7.21 — escopo candidato
+
+As correções da candidata incluem origem/versão de integrações, Red focalizado por critério, evidência executável de ambiente, recuperação de referências, plano Light rastreável, retomada, deltas desde init e bootstrap em cópia vinculada. O Light não exige documentação formal nem testes artificiais de infraestrutura. As correções pós-R2 abrangem preparação manual capturada, diagnóstico de rejeições/retentativas, integridade focalizada da skill de implementação, cobertura e revisão neutra, fidelidade do handoff e trace híbrido. As skills coordenam as opções do journal; registros anteriores permanecem legíveis, sem reconstrução de provas. O mecanismo não intercepta escrita, não autentica o agente nem comprova semântica ou isolamento Docker. Veja VALIDATION.md para CI por SHA, limitações e matriz real. Instale o checkout fixado com install.sh em projeto descartável para validar, sem usar update.sh contra uma tag inexistente.
+
 ## v0.7.20 — escopo estável e limites
 
-A distribuição contém o snapshot de migração da v0.7.19, a interface tipada de journal e o relatório `report`, observação de conteúdo e vereditos dos revisores (`--observe-writes --review-verdicts` em novos journals), preservação das rodadas PASS/BLOCKED e um preflight experimental de autorização/entrega. Journals anteriores preservam o modo legado. CI 3/3 confirmado; migração macOS, regressão local e revisão focalizada reportadas em VALIDATION.md. O mecanismo não autentica autoria ou garante acionamento das skills. Valide em cópia isolada antes de atualizar projetos importantes. Confira a apresentação de critérios/plano antes da primeira escrita e as evidências e pareceres antes do encerramento; se faltar uma etapa, interrompa e retome corretamente. A autorização declarada não autentica o operador; o preflight não intercepta edições ou Git. Consulte `ROADMAP.md`, `VALIDATION.md` e `skills/sdd-workflow/references/preflight-experimental.md`. A versão da distribuição e os marcadores das skills são 0.7.20; confirme a publicação da tag em Releases antes de usar update.sh.
+A distribuição contém o snapshot de migração da v0.7.19, a interface tipada de journal e o relatório `report`, observação de conteúdo e vereditos dos revisores (`--observe-writes --review-verdicts` em novos journals), preservação das rodadas PASS/BLOCKED e um preflight experimental de autorização/entrega. Journals anteriores preservam o modo legado. CI 3/3 confirmado; migração macOS, regressão local e revisão focalizada reportadas em VALIDATION.md. O mecanismo não autentica autoria ou garante acionamento das skills. Valide em cópia isolada antes de atualizar projetos importantes. Confira a apresentação de critérios/plano antes da primeira escrita e as evidências e pareceres antes do encerramento; se faltar uma etapa, interrompa e retome corretamente. A autorização declarada não autentica o operador; o preflight não intercepta edições ou Git. Consulte `ROADMAP.md`, `VALIDATION.md` e `skills/sdd-workflow/references/preflight-experimental.md`. Na tag v0.7.20, a versão da distribuição e os marcadores das skills são 0.7.20; confirme a publicação da tag em Releases antes de usar update.sh.
 
 ### Entrada confiável no Claude Code
 
@@ -64,19 +70,41 @@ UPD-03: 86/86 testes offline aprovados em duas execuções reportadas pelo autor
 
 ## EGM
 
-Claude Code global usa os comandos nativos de marketplace, instalação e ativação; estes alteram a configuração de plugins do Claude. No modo local, instale o EGM pelo `/plugin` no projeto escolhendo o escopo desejado. Use Claude Code 2.1.271 ou posterior e verifique permissões/isolamento. Skills EGM podem exigir invocação explícita pelo usuário. Não simule revisores.
+Integração opcional. Referência: **EGM 0.2.0**, commit `95a088f4348798a1e0053d026d27d9b4b81ec613` (registrada em `DEPENDENCIES`). Contrato e carregamento foram conferidos; a última revisão completa exercitada em sessão foi com o 0.1.1. Veja o incremento 25 em [VALIDATION.md](VALIDATION.md).
+
+**Claude Code: você instala e atualiza o plugin.** O `install.sh` não altera plugins, marketplaces nem ativação; apenas mostra os comandos e retorna 2, porque a integração fica pendente. Use `--no-egm` se já instalou ou não quer o EGM. O commit fixado requer Claude Code 2.1.324 ou posterior e evita a branch principal upstream, que também declara 0.2.0 com conteúdo diferente.
+
+Antes, confira o que já existe:
+
+```bash
+claude plugin list --json
+claude plugin marketplace list --json
+```
+
+Instalação, sem EGM anterior:
+
+```bash
+claude plugin marketplace add google/elephant-goldfish-model@95a088f4348798a1e0053d026d27d9b4b81ec613
+claude plugin install egm@egm
+```
+
+Atualização ou troca de origem, com marketplace `egm` já registrado: execute antes `claude plugin marketplace remove egm`. Isso desinstala o plugin e apaga as opções salvas dele; `install` sempre o reativa. Se o plugin já está na referência e só desabilitado, basta `claude plugin enable egm@egm`. `marketplace add` substitui sem aviso um diretório `plugins/marketplaces/egm` não registrado: guarde antes o que for seu.
+
+Conferência: em `claude plugin list --json`, `egm@egm` deve aparecer com `"enabled": true` e sem `errors`. O `sdd-doctor` compara o commit registrado com a referência. Se o plugin continuar desabilitado após instalar, o `settings.json` pode estar inválido; confira com `claude doctor`.
+
+Sem EGM, o núcleo SDD funciona normalmente; no Strict, G2 usa a revisão humana registrada. No modo local, acrescente `--scope project` ou `--scope local` aos comandos, no diretório do projeto. Use Claude Code 2.1.271 ou posterior e verifique permissões/isolamento. Skills EGM podem exigir invocação explícita pelo usuário. Não simule revisores.
 
 OpenCode: a documentação do EGM descreve um adaptador experimental para **1.18.29**, não para V2. Não há downgrade automático. Se desejar testar esse candidato, revise e selecione o commit completo no repositório oficial e execute:
 
 ```bash
-./install.sh --agent opencode --global --experimental-egm --egm-ref SHA_COMPLETO_DE_40_CARACTERES
+./install.sh --agent opencode --global --experimental-egm --egm-ref 95a088f4348798a1e0053d026d27d9b4b81ec613
 ```
 
 Requer Python 3.10+. O pacote é criado em um diretório separado e o script imprime o comando de inicialização específico. Inspecione os manifests antes de iniciar. Não integra configurações automaticamente; a existência dos arquivos não demonstra isolamento nem compatibilidade do bootstrap. Use a alternativa manual ou revisão humana registrada se a integração não estiver disponível. Não trate uma revisão manual como EGM.
 
 ## Segurança e manutenção
 
-O instalador preserva destinos existentes e descobre automaticamente snapshots anteriores válidos em `migration/`, em ordem numérica decrescente, incluindo variantes v0.7.13 e o snapshot integral v0.7.17. O fluxo especial v0.6 permanece. Módulos reconhecidos são arquivados em `modular-sdd-backups`, fora de skills; cópias alteradas, symlinks e conflitos são preservados. Nenhuma configuração do projeto é migrada automaticamente. O diagnóstico roda por padrão após instalação; `--no-doctor` desativa. Na v0.7.20, conflitos detectados no preflight do núcleo interrompem a operação antes de qualquer escrita; use doctor separadamente para investigar. O atualizador é explícito, não roda em segundo plano; não há desinstalação ou rollback transacional automático. Código de saída: 0 sem pendências, 1 erro, 2 conflito, instalação parcial ou diagnóstico pendente. Não é validação ponta a ponta.
+Use um checkout limpo ou pacote íntegro para instalar: resíduos Python (`__pycache__`, `.pyc`, `.pyo`) nas skills próprias bloqueiam dry-run e instalação com código 2, antes de alterar destinos. O instalador não remove arquivos da fonte nem da instalação existente; o doctor sinaliza resíduos instalados. Para rodar regressões locais sem gerar bytecode, use `python3 -B -m unittest discover -s tests -v` (ou `PYTHONDONTWRITEBYTECODE=1`). O dry-run informa por módulo o estado reconhecido por igualdade de conteúdo, instalação/manutenção/arquivamento previstos e diretório de backups; não prova versão carregada nem reserva destinos. O instalador preserva destinos existentes e descobre automaticamente snapshots anteriores válidos em `migration/`, em ordem numérica decrescente, incluindo variantes v0.7.13 e o snapshot integral v0.7.17. O fluxo especial v0.6 permanece. Módulos reconhecidos são arquivados em `modular-sdd-backups`, fora de skills; cópias alteradas, symlinks e conflitos são preservados. Nenhuma configuração do projeto é migrada automaticamente. O diagnóstico roda por padrão após instalação; `--no-doctor` desativa. Na v0.7.20, conflitos detectados no preflight do núcleo interrompem a operação antes de qualquer escrita; use doctor separadamente para investigar. O atualizador é explícito, não roda em segundo plano; não há desinstalação ou rollback transacional automático. Código de saída: 0 sem pendências, 1 erro, 2 conflito, instalação parcial ou diagnóstico pendente. Não é validação ponta a ponta.
 
 Fontes: https://opencode.ai/docs/skills/ ; https://github.com/mattpocock/skills ; https://github.com/devfullcycle/imersao-ia1 ; https://github.com/google/elephant-goldfish-model/blob/main/docs/opencode.md ; https://github.com/google/elephant-goldfish-model/blob/main/docs/claude.md
 

@@ -1,5 +1,92 @@
 # Roadmap — SDD Forge
 
+## Ciclo v0.7.21 — candidata em estabilização
+
+Baseline: release estável v0.7.20, commit `0df5dd71af4bc8567e2616228240aaa29ade332b`, Claude Code supervisionado. Objetivo: confiabilidade, simplicidade e eficiência, sem ampliar a metodologia. A auditoria StockFlow motivou os incrementos registrados no BACKLOG.md; VERSION identifica a candidata de migração. A matriz de validação e os limites estão em VALIDATION.md. A implementação em branch não autoriza merge, tag ou publicação.
+
+| ID | Melhoria | Prioridade | Critério de avanço |
+| --- | --- | --- | --- |
+| R21-01 | Integridade das declarações (C9) | Alta | Identificar evidência observada versus declaração; testar contradições reproduzíveis e impedir afirmações de comprovação sem suporte. Não prometer autenticação ou enforcement integral. |
+| R21-02 | Plano proporcional antes de escrita | Alta | Reproduzir o desvio Light reportado em RC-0720-acionamento; verificar ordem real de apresentação de CA/plano e primeira escrita, sem novo gate ou aprovação rotineira. Não reconstruir evidência retrospectiva. |
+| R21-03 | Atualização da release publicada | Alta | Exercitar update.sh de v0.7.19 para v0.7.20 em cópia isolada, por projeto e global quando disponível; conferir dry-run, 11 skills, backups, preservação de configurações e integrações, idempotência e recarga. Corrigir somente falhas comprovadas. |
+| R21-04 | Retomada | Média | Caso real de interrupção/falha: retomar pelo último gate comprovado, manter alterações alheias, journal e aprovações válidas; não repetir etapas suficientes nem fabricar registros. |
+| R21-05 | Resumo final derivado do journal | Média | Reportar critérios, resultados e rodadas BLOCKED/PASS preservadas; distinguir pendências e informações não verificáveis; não apresentar check mecânico como aprovação. Reutilizar report existente. |
+| R21-06 | Eficiência | Média | Medir custo, tempo, tokens e intervenções quando disponíveis, em tarefas comparáveis; reduzir leituras, invocações e confirmações redundantes sem remover controles obrigatórios. |
+| R21-07 | Manutenção do CI | Baixa | Avaliar versões compatíveis de actions/checkout e actions/setup-python para eliminar avisos Node.js 20; preservar matriz e regressões, conferir documentação oficial antes da alteração. |
+
+### Estratégia de execução
+
+A v0.7.20 foi utilizada no StockFlow/OpenCode e a candidata no TEST-0721-06 Light, com desvios reportados em VALIDATION.md. Após correções F-01 a F-08 e incremento 15, congelar funcionalidades e repetir a matriz real com supervisão antes da implementação e do fechamento. Registrar somente desvios relevantes e reproduzíveis (versão, agente/perfil, objetivo, esperado, observado, impacto e evidência sanitizada). Não armazenar segredos, logs privados ou dados de cliente no repositório público. A validação de update.sh pode ser feita isoladamente sem alterar a release. Priorizar correções com evidência de necessidade; agrupar R21-01/R21-02/R21-05 se resolverem a mesma causa, sem criar artefatos redundantes. Definir escopo de implementação após observações de uso, preservar regressões anteriores e testar somente deltas relevantes. Não exigir prova universal de comportamento de agentes.
+
+Preservar 11 skills, perfis Light/Standard/Strict, G0–G4, Docker, integrações EGM/Matt/Untangle e compatibilidade de journals. Não alterar tag/release v0.7.20. OpenCode continua experimental; estabilização multiplataforma, novos agentes, hooks de enforcement, autenticação de aprovadores e paralelismo ficam fora do escopo proposto (avaliar v0.8.0 ou posterior). Critério de encerramento: regressões aprovadas, evidências dos deltas selecionados, limitações transparentes e autorização específica de publicação. Sem prazo ou meta de custo inventados.
+
+### Situação confirmada — 2026-12-15
+
+Candidata funcional congelada no commit `92e5aa6bef3005b0600763ce6b80f38430185ca0`: [CI 49610074584](https://github.com/djonathanassis/sdd-forge/actions/runs/49610074584) concluído com sucesso nos três ambientes (Ubuntu/Python 3.10, Ubuntu/Python 3.13, macOS/Python 3.13); 353 testes no job Ubuntu/Python 3.10. Snapshot v0.7.20 preservado (árvore `f7d88dd5aee135be97c97a62ec53136ad40b18c1`). Essa evidência pertence ao SHA indicado, não a commits posteriores. Próxima ação: repetir TEST-0721-06 sem novas integrações, auditar em outra sessão e seguir VALIDATION.md (07, 01, 02, 03, 04, 05). TEST-0721-07 é migração v0.7.20 → checkout v0.7.21, sem usar update.sh contra tag inexistente; R21-03 preserva também a pendência histórica de update entre releases publicadas. C9, comportamento real, economia e publicação continuam pendentes.
+
+### Estabilização após auditoria R2
+
+TEST-0721-06-R2: 15 PASS / 4 FAIL / 1 NÃO VERIFICADO; aprovado com ressalvas pelo auditor, C9 FAIL leve. Ver VALIDATION.md. Incrementos 16–20 tratam A-01 (prepare inicial manual), M-01/M-05 (diagnóstico e retentativas), M-02 (integridade focalizada do ferramental), M-03/M-06/M-07 (cobertura, revisão neutra e fidelidade) e B-01 (adaptador de trace híbrido, ainda sem confirmação real); 21 consolida CI 3/3 (381 testes em cada ambiente no SHA 7e755f3) e protocolo R3 em VALIDATION.md. Escopo focalizado em regressões demonstradas, não redução de gates. R3 pendente, depois 07, 01, 02, 03, 04, 05; CI do SHA final a confirmar. Medir eficiência em sessão nova após setup, com condições equivalentes e limites explícitos.
+
+R3 autoauditado: 16 PASS/4 FAIL, C9 FAIL leve, sem nova sessão após setup. Correções mecânicas observadas; M-03/M-06/M-07 parciais e eficiência pendente. Incremento 22 focaliza cobertura, exit/recibos e fidelidade; 23 trata redundâncias de contexto por fase, sem reduzir gates ou integrar ferramentas externas. Congelar escopo após 23, corrigir apenas defeitos comprovados; medir em sessão nova e registrar limites. Validar migração e projetos Strict/Brownfield representativos, R4 com sessões separadas e auditoria independente, CI final e decisão explícita de publicação supervisionada. Restante da matriz permanece aberto. Não reclassificar R2/R3.
+
+### Situação confirmada — 2026-12-16
+
+TEST-0721-07-R2 aprovado (11/11 critérios) na candidata `081f19347fc3183a3953594064042f3b32156f61`, [CI 49716580462](https://github.com/djonathanassis/sdd-forge/actions/runs/49716580462) 3/3, 392 testes em cada ambiente. Incremento 24 encerrado no escopo exercitado: migração v0.7.20 → v0.7.21 com install.sh, macOS, OpenCode, por projeto e `--core-only`. O TEST-0721-07 original permanece aprovado com ressalvas.
+
+Próxima validação: Greenfield Strict, TEST-0721-01 (Claude Code) e depois TEST-0721-02 (OpenCode), ainda não iniciados. Seguem abertos 03, 04, 05, R4, C9, medição de eficiência e a decisão de publicação. R21-03 continua pendente: o R2 não exercitou update.sh contra release nem escopo global. Demais cenários não testados em VALIDATION.md. Escopo funcional congelado, salvo defeitos comprovados.
+
+Incremento 25 (EGM 0.2.0): referência, doctor e contrato de G2 atualizados; instalação e atualização do plugin no Claude Code delegadas ao usuário. Sem novas skills, perfis ou gates. Ver VALIDATION.md. Escopo funcional da v0.7.21 congelado: só defeitos que comprometam o uso profissional; o restante segue no BACKLOG.md para versões posteriores. CI do incremento pendente.
+
+### Encerramento do candidato funcional — 2026-12-19
+
+Baseline congelada: `ba48b412118527c4ceeaa0d9f047773a58b94906`. [CI 50409438847](https://github.com/djonathanassis/sdd-forge/actions/runs/50409438847) confirmado em 3/3 ambientes; 487 testes sem falhas ou skips por ambiente, conforme o relatório de execução. A consolidação posterior é documental. O mantenedor autorizou finalizar o ciclo com os limites conhecidos; o registro não implica que a tag ou release já exista.
+
+| Cenário | Resultado registrado |
+| --- | --- |
+| TEST-0721-01, Greenfield Claude Code | Execução funcional reportada até F001-T004; recuperação de journal e revisão exercitadas. Entrega T004 com limitações MEL-109/110. Não declarar a feature inteira concluída. |
+| TEST-0721-02, Greenfield OpenCode core-only | Aprovado com ressalvas; três tarefas e 12 CA reportados. OpenCode permanece experimental. |
+| TEST-0721-03, Brownfield Claude Code core-only | Parcial: F002-T001 a T003 com G4 e entrega registrados; T004 e conferência final não comprovadas. |
+| TEST-0721-04/05 | Retomadas e troca de modelo observadas em outros ensaios; cenários específicos ainda não concluídos. |
+| TEST-0721-06 | Resultados R2/R3 preservados; C9 e R4 não aprovados por esta consolidação. |
+| TEST-0721-07-R2 | 11/11 no escopo de migração local já registrado; não equivale a update.sh de release publicada. |
+
+Decisão de escopo: encerrar o desenvolvimento funcional da v0.7.21 para uso supervisionado, com ressalvas explícitas em VALIDATION.md; não prometer execução autônoma, compatibilidade universal ou economia comprovada. A confirmação do CI da consolidação e a publicação são passos distintos. Não alterar o SHA funcional, os históricos, os gates ou as integrações nesta etapa.
+
+## Evolução pós v0.7.21 — propostas de capacidades opcionais
+
+As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 permanece congelada para validação e correções comprovadas.
+
+| Marco proposto | Capacidade | Backlog | Critério de avanço |
+| --- | --- | --- | --- |
+| v0.7.22 | Setup inteligente | MEL-102 | Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
+| v0.7.23 | Eficiência de contexto | MEL-103, MEL-104 | Baseline sem novas integrações; Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
+| v0.7.24 | Inteligência estrutural | MEL-105 | Graphify opcional, AST local e consultas focalizadas em Brownfield; validar cobertura/frescor em PHP/Laravel e Java/TypeScript; fallback nativo. |
+| v0.7.25 | Security by Design | MEL-106 | Cloudflare Security Audit opcional, threat model proporcional, diff review por risco; não substituir Standards/Spec, EGM ou TDD. |
+| v0.7.26 | Melhoria contínua | MEL-107 | Adaptar Task Observer em sdd-observer experimental sob demanda; reaproveitar evidências, sem autoalteração de skills ou aprovação de gates. |
+| v0.7.27 | Memória persistente | MEL-108 | Claude-Mem opcional, contexto seletivo por projeto e retomada pelo journal; memória não é evidência ou autorização. |
+| v0.8.0 | Consolidação multiplataforma | MEL-102–108, R21-01/06 | Validar combinações úteis, compatibilidade, manutenção, segurança e custo agregado. Reavaliar escopo e numeração conforme evidência. |
+
+### Direção prioritária para v0.7.22
+
+Antes de adicionar capacidades opcionais, revisar a coerência do fluxo de ponta a ponta, inspirado no desenvolvimento orientado a especificação: descoberta e entendimento do produto → requisitos e arquitetura → roadmap → especificação da funcionalidade → criação das tarefas → planejamento e implementação → testes, qualidade e revisão → entrega e próxima tarefa.
+
+Verificar se as fontes canônicas existentes (Concepts Brief, requisitos, HLD/LLD/ADR quando aplicáveis, roadmap, spec, índice de tarefas, task.md e plan.md) são produzidas e mantidas no momento adequado. Definir proporcionalidade explícita para projetos pequenos e Brownfield sem saltar materialmente etapas necessárias; reutilizar documentação existente, evitando arquivos vazios e duplicados. Não introduzir nova skill ou novo gate por padrão.
+
+EGM e Matt Pocock são especialistas complementares de descoberta, design e engenharia conforme seus contratos; Ponytail e untangle-codebase são propostas a avaliar, não integrações implementadas nesta release. Context7 é consulta opcional com fallback oficial/código instalado; RTK é auxiliar de eficiência, sem substituir evidência ou alterar o significado de comandos. Preservar core-only e os contratos atuais até aprovação do novo desenho. Tratar MEL-109/110 e o restante do backlog por impacto demonstrado, não como condição para reabrir indefinidamente a v0.7.21. O marco de setup inteligente (MEL-102) fica subordinado à priorização desse desenho. Nenhuma implementação v0.7.22 foi autorizada por este registro.
+
+### Arquitetura e fronteiras
+
+- Núcleo: 11 skills atuais, G0–G4, Light/Standard/Strict, Docker, journal e fontes canônicas. Eventual sdd-observer é extensão opcional, não dependência do core. Preservar --core-only, Python 3.10 e compatibilidade de journals.
+- Setup: sdd-setup recomenda conforme agente, stack, risco e necessidade; sdd-doctor distingue instalado, disponível, invocado, compatível e não verificado. Reusar Matt/EGM/Untangle sem duplicar responsabilidades.
+- Inteligência: Graphify localiza relações; Claude-Mem recupera contexto histórico; Headroom comprime tráfego autorizado; sdd-observer propõe melhorias; Cloudflare Security Audit complementa revisão. Nenhum substitui código, spec, aprovação, parecer original ou prova verificável. Evitar competição entre memória, tarefas e mecanismos de aprendizado.
+- Segurança e privacidade: fixar origem/versão e verificar contrato; aprovação explícita para instalação, hooks, rede, provedor, telemetria, configuração e Git. Isolar estado derivado privado do worktree sem reduzir artificialmente o fingerprint. Não publicar dados de clientes, logs, vulnerabilidades não corrigidas ou credenciais. Ausência de integração opcional não bloqueia o núcleo; falta de evidência obrigatória mantém etapa dependente pendente.
+- Progressive Disclosure: evitar informação desnecessária antes de comprimir, consultar grafo/memória apenas quando útil e preservar conteúdo crítico. Sem novos gates por rotina, hooks obrigatórios ou serviços persistentes automáticos.
+
+### Benchmark de economia e qualidade
+
+Baseline: R21-06 e TEST-0721-06 sem ferramentas novas. Em Brownfield e retomada de sessão, comparar A (core e mesmas integrações de engenharia exigidas), B (+ Headroom), C (+ Graphify), D (+ ambos), E (+ Claude-Mem, depois de ensaio isolado de memória). Avaliar sdd-observer e auditoria de segurança separadamente, sem economia presumida. Comparar tarefas, SHA, perfil, modelo, provedor, configuração, orçamento e disponibilidade equivalentes; distinguir cache frio/quente e computar geração do grafo, observador, proxy, recuperação e releituras. Medir tokens reais de entrada/saída/cache, custo efetivo, tempo, chamadas, intervenções e qualidade (CA, TDD, revisão, G4 e C9). Estimativas externas não são métricas SDD; dados ausentes = NÃO VERIFICADO. Sem percentual de ganho prometido. Não aceitar redução de tokens com perda de evidência, qualidade ou segurança. Preferir ensaios offline em dados sintéticos antes de proxy/captura reais.
+
 ## Ciclo v0.7.20 — estabilização encerrada
 
 Baseline: main `255ad843052d94294407715ee3fc87150dcd3075`; pre-release v0.7.19 encerrada. Objetivo: reduzir operação manual sem enfraquecer critérios, aprovações, TDD, revisão e evidências. Preservar 11 skills, Concepts Brief/EGM, Matt Pocock, três perfis, gates e schema 3 até evidência que justifique alteração.
@@ -27,7 +114,10 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.17 | Autonomia, autorização e reprodutibilidade | Publicada; TEST-05 reportado como aprovado com ressalvas |
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
-| v0.8.0 (proposta) | Estabilização multiplataforma | Depende da validação real de Claude Code/OpenCode e Docker |
+| v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
+| v0.7.21 (candidata congelada) | Confiabilidade, eficiência e experiência de uso | Baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas; publicação a confirmar |
+| v0.7.22–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
+| v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |
 
@@ -75,3 +165,5 @@ Preserve projetos originais e volumes. Configure Matt quando necessário; não d
 Primeira entrega: separar referências do workflow, política de capacidades, análise Brownfield, G2 e retomada. Depois, simplificar os demais prompts/templates com auditoria, validar integrações reais, regressão e atualização. Não considerar metas percentuais ou comportamento comprovados antes das medições. Preservar as 11 skills, G0–G4 e aprovações. TEST-06 segue na baseline v0.7.18; testes da candidata em projetos isolados.
 
 Terceira entrega: templates proporcionais PRD/spec/plan/task, molde único de revisão, modelagem visual nos documentos donos e verificador somente leitura para IDs, cobertura e dependências do formato canônico. Formatos legados preservados; verificação semântica e validação em agentes continuam pendentes. Próxima etapa: regressão completa, distribuição/migração e cenários reais de integração.
+
+TEST-0721-07 reportado aprovado com ressalvas: migração, backups, idempotência e conflitos funcionaram, mas fonte contaminada por bytecode e dry-run genérico produziram dois FAIL. Incremento 24 corrige defeitos comprovados sem ampliar escopo; repetir 07 com SHA limpo e CI aprovado antes de prosseguir. C9 e cenários reais restantes continuam abertos. Repetição concluída em TEST-0721-07-R2; ver Situação confirmada — 2026-12-16.

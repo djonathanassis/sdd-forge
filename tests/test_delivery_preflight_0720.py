@@ -6,6 +6,9 @@ import json
 import os
 import subprocess
 import sys
+
+# Direct imports of distributed scripts must not pollute the install source.
+sys.dont_write_bytecode = True
 import unittest
 import test_authorization_0720 as auth
 from unittest.mock import patch

@@ -47,7 +47,15 @@ ROOTS=("$DEST" "$GLOBAL")
 if [[ "$SCOPE" == project ]]; then ROOTS+=("$PROJECT/$LOCAL/skills"); fi
 if [[ "$AGENT" == opencode ]]; then
  ROOTS+=("$HOME/.agents/skills" "$CLAUDE_HOME/skills")
- if [[ "$SCOPE" == project ]]; then ROOTS+=("$PROJECT/.agents/skills" "$PROJECT/.claude/skills"); fi
+ if [[ "$SCOPE" == project ]]; then
+  ROOTS+=("$PROJECT/.agents/skills" "$PROJECT/.claude/skills")
+  # Inventory potential ancestor roots, not the agent's actual resolution order.
+  ancestor="$(dirname -- "$PROJECT")"
+  while [[ "$ancestor" != / && "$ancestor" != . ]]; do
+   ROOTS+=("$ancestor/.opencode/skills" "$ancestor/.agents/skills" "$ancestor/.claude/skills")
+   ancestor="$(dirname -- "$ancestor")"
+  done
+ fi
 fi
 OWN=(sdd-workflow sdd-hld sdd-lld sdd-roadmap sdd-prd sdd-spec sdd-tasks sdd-plan-task sdd-implement sdd-setup sdd-doctor)
 MATT=(grill-with-docs grilling domain-modeling tdd codebase-design setup-matt-pocock-skills code-review)
@@ -78,18 +86,38 @@ skill_version(){
  legacy="$(sed -nE 's/^(Módulo.*Modular SDD |# Modular SDD (— )?)v([0-9]+\.[0-9]+\.[0-9]+)([^0-9].*)?$/\3/p' "$1" | head -n 1)"
  printf '%s' "$legacy"
 }
+# Hash the contract file; directory comparison below also covers its auxiliaries.
+skill_hash(){
+ local sum
+ if command -v sha256sum >/dev/null 2>&1; then
+  sum="$(sha256sum "$1" 2>/dev/null)" || { printf UNKNOWN; return; }
+ elif command -v shasum >/dev/null 2>&1; then
+  sum="$(shasum -a 256 "$1" 2>/dev/null)" || { printf UNKNOWN; return; }
+ else printf UNKNOWN; return; fi
+ printf '%s' "${sum%% *}"
+}
+core_candidate(){
+ [[ -s "$1" ]] && grep -Eq "^name:[[:space:]]*$2[[:space:]]*$" "$1"
+}
 # Candidate paths are not a claim that a given agent loads them.
 inspect(){
- local name="$1" kind="$2" msg d path canon seen='|' count=0 first='' differs=0 plugin_count=0 tag pn key ver scope state pp installed_release
+ local name="$1" kind="$2" msg d path canon seen='|' count=0 first='' differs=0 plugin_count=0 tag pn key ver scope state pp installed_release compatible=''
  for d in "${ROOTS[@]}"; do
   path="$d/$name/SKILL.md"
   [[ -f "$path" ]] || continue
   canon="$(cd -- "$(dirname -- "$path")" && pwd -P)/SKILL.md" || continue
   case "$seen" in *"|$canon|"*) continue;; esac
   seen="$seen$canon|"; count=$((count+1))
-  report INFO "$name encontrado: $path"
+  report INFO "$name encontrado: $path (sha256: $(skill_hash "$path"))"
+  if [[ "$kind" == core && -z "$compatible" ]] && core_candidate "$path" "$name"; then
+   compatible="$path"
+  fi
   if [[ -z "$first" ]]; then first="$canon"; elif ! diff -qr "$(dirname -- "$first")" "$(dirname -- "$canon")" >/dev/null 2>&1; then differs=1; fi
   if [[ "$kind" == core ]]; then
+   local residue
+   if residue="$(find "$(dirname -- "$canon")" \( -name __pycache__ -o -name '*.pyc' -o -name '*.pyo' \) -print -quit)"; then
+    if [[ -n "$residue" ]]; then report WARN "$name: resíduo Python no módulo ($residue); preserve e reconcilie antes de atualizar"; fi
+   else report WARN "$name: inventário de resíduos Python não verificado ($path)"; fi
    installed_release="$(skill_version "$path")"
    if [[ "$installed_release" != "$RELEASE" ]]; then report WARN "$name: versão ${installed_release:-UNKNOWN} diverge do pacote $RELEASE ($path)"; fi
   fi
@@ -108,7 +136,11 @@ inspect(){
   fi
  done <<< "$PLUGIN_RECORDS"
  if [[ "$kind" == core ]]; then
-  if [[ ! -s "$DEST/$name/SKILL.md" ]]; then report ERROR "$name ausente ou vazio no destino esperado"; else
+  if [[ ! -s "$DEST/$name/SKILL.md" ]]; then
+   if [[ "$AGENT" == opencode && "$INSTALL_CHECK" == 0 && -n "$compatible" ]]; then
+    report INFO "$name: candidato de compatibilidade presente em $compatible; destino preferencial ausente; carregamento UNKNOWN"
+   else report ERROR "$name ausente ou vazio no destino esperado"; fi
+  else
    report OK "$name: arquivo presente no destino"
    if [[ -f "$HERE/../$name/SKILL.md" ]] && [[ "$HERE/../$name" != "$DEST/$name" ]]; then
     if ! diff -qr "$HERE/../$name" "$DEST/$name" >/dev/null 2>&1; then report WARN "$name difere da distribuição de referência; preserve e revise"; fi
@@ -124,9 +156,23 @@ inspect(){
 printf '\n--- Núcleo ---\n'
 for n in "${OWN[@]}"; do inspect "$n" core; done
 [[ ! -f "$DEST/sdd-design/SKILL.md" ]] || report WARN 'sdd-design legado ainda presente; reconcilie antes do workflow'
-if [[ -f "$DEST/sdd-doctor/scripts/doctor.sh" && -f "$DEST/sdd-doctor/scripts/claude_plugins.py" && -f "$DEST/sdd-doctor/VERSION" && -f "$DEST/sdd-doctor/references/compatibility.md" ]]; then report OK 'Arquivos auxiliares do doctor presentes'; else report ERROR 'Arquivos auxiliares do doctor ausentes'; fi
+doctor_aux(){
+ local p="$1/sdd-doctor"
+ [[ -f "$p/scripts/doctor.sh" && -f "$p/scripts/claude_plugins.py" && -f "$p/VERSION" && -f "$p/references/compatibility.md" ]]
+}
+if doctor_aux "$DEST"; then report OK 'Arquivos auxiliares do doctor presentes'
+else
+ aux_candidate=''
+ if [[ "$AGENT" == opencode && "$INSTALL_CHECK" == 0 ]]; then
+  for d in "${ROOTS[@]}"; do
+   if core_candidate "$d/sdd-doctor/SKILL.md" sdd-doctor && doctor_aux "$d"; then aux_candidate="$d"; break; fi
+  done
+ fi
+ if [[ -n "$aux_candidate" ]]; then report INFO "Arquivos auxiliares do doctor presentes no candidato $aux_candidate; carregamento UNKNOWN"
+ else report ERROR 'Arquivos auxiliares do doctor ausentes'; fi
+fi
 printf '\n--- Matt Pocock ---\n'
-if [[ -f "$HERE/DEPENDENCIES" ]]; then sed -n 's/^MATT_DEFAULT_REF=/[INFO] Matt ref padrão (não comprova a instalada): /p' "$HERE/DEPENDENCIES"; sed -n 's/^EGM_VALIDATED_VERSION=/[INFO] EGM versão exercitada anteriormente: /p' "$HERE/DEPENDENCIES"; fi
+if [[ -f "$HERE/DEPENDENCIES" ]]; then sed -n 's/^MATT_DEFAULT_REF=/[INFO] Matt ref padrão (não comprova a instalada): /p' "$HERE/DEPENDENCIES"; fi
 RECEIPT="$(dirname -- "$DEST")/modular-sdd-matt-ref"
 if [[ -f "$RECEIPT" ]]; then
  ref="$(cat "$RECEIPT")"; if [[ "$ref" =~ ^[0-9a-fA-F]{40}$ ]]; then report INFO "Matt ref registrada na última instalação: $ref (não comprova integridade atual)"; fi
@@ -144,9 +190,31 @@ kind=external; ((NO_UNTANGLE)) && kind=optional
 inspect untangle-codebase "$kind"
 report UNKNOWN 'Untangle: disponibilidade e modo seguro exigem confirmação na sessão; análise Brownfield nativa permanece disponível.'
 printf '\n--- EGM ---\n'
+EGM_VERSION=''; EGM_REF=''
+if [[ -f "$HERE/DEPENDENCIES" ]]; then
+ EGM_VERSION="$(sed -n 's/^EGM_DEFAULT_VERSION=//p' "$HERE/DEPENDENCIES")"; EGM_REF="$(sed -n 's/^EGM_DEFAULT_REF=//p' "$HERE/DEPENDENCIES")"
+ report INFO "EGM referência de instalação: v$EGM_VERSION ($EGM_REF); não comprova a instalada"
+ sed -n 's/^EGM_VALIDATED_VERSION=/[INFO] EGM versão exercitada anteriormente em sessão: /p' "$HERE/DEPENDENCIES"
+fi
 for n in "${EGM[@]}"; do inspect "$n" optional; done
+egm_notice(){ if ((NO_EGM)); then report INFO "$*"; else report WARN "$*"; fi; }
+while IFS=$'\t' read -r tag key ver scope state sha; do
+ [[ "$tag" == PLUGIN && "$key" == egm@* ]] || continue
+ if [[ -n "$EGM_REF" && "$ver" == "$EGM_VERSION" && "$sha" == "$EGM_REF" ]]; then report INFO "$key v$ver ($scope, $state): commit registrado igual à referência; não comprova integridade atual nem carregamento"
+ elif [[ "$state" == disabled-config ]]; then report INFO "$key v$ver ($scope, $state, commit $sha) difere da referência"
+ else egm_notice "$key v$ver ($scope, $state, commit $sha) difere da referência ou tem commit não registrado; a versão declarada não identifica o commit. Confira o contrato instalado antes de usar."; fi
+done <<< "$PLUGIN_RECORDS"
+# Minimum declared by EGM docs/claude.md for reviewer isolation (omitClaudeMd).
+if [[ "$AGENT" == claude-code && "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]] && ((BASH_REMATCH[1]*1000000+BASH_REMATCH[2]*1000+BASH_REMATCH[3] < 2001271)); then
+ egm_notice "Claude Code $VERSION é anterior a 2.1.271, mínimo declarado pelo EGM para isolamento (omitClaudeMd); não trate os revisores como isolados."
+fi
 STATE="${XDG_DATA_HOME:-$HOME/.local/share}/modular-sdd"
-if [[ -d "$STATE/egm-opencode" ]]; then report INFO "Candidatos EGM encontrados em $STATE/egm-opencode; ativação não comprovada"; fi
+if [[ -d "$STATE/egm-opencode" ]]; then report INFO "Candidatos EGM encontrados em $STATE/egm-opencode; ativação não comprovada"
+ for d in "$STATE/egm-opencode"/*; do
+  [[ -f "$d/installation.json" ]] || continue
+  if [[ "${d##*/}" == "$EGM_REF" ]]; then report INFO "Candidato EGM ${d##*/}: diretório igual à referência"; else report INFO "Candidato EGM ${d##*/}: difere da referência"; fi
+ done
+fi
 if [[ "$AGENT" == claude-code && -d "$CLAUDE_HOME/plugins/cache" ]]; then report INFO 'Cache de plugins presente; somente manifesto/configuração foram usados para inventário, não cache como prova de ativação'; fi
 if [[ "$AGENT" == opencode && "$VERSION" != 1.18.29 ]]; then
  report INFO 'Adaptador experimental do instalador exige 1.18.29; não há verificação de suporte de outras versões.'

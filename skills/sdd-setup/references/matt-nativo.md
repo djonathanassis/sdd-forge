@@ -1,6 +1,6 @@
 # Adaptador nativo de configuração Matt Pocock
 
-Procedimento próprio do SDD Forge, executado pelo `sdd-setup` na sessão. Não é uma nova skill, nem invocação ou cópia do setup upstream. A revisão Matt fixada em DEPENDENCIES (1fffdf0c54d934d4cde43044cdf7477ec5284dfd) expõe o contrato de tracker, domínio e triagem consumido pelas skills de engenharia. Confirme o contrato da versão efetivamente instalada; não presuma compatibilidade de outras revisões.
+Procedimento próprio do SDD Forge, executado pelo `sdd-setup` na sessão. Não é uma nova skill, nem invocação ou cópia do setup upstream. A revisão Matt fixada em DEPENDENCIES (1fffdf0c54d934d4cde43044cdf7477ec5284dfd) expõe o contrato de tracker, domínio e triagem consumido pelas skills de engenharia. Confirme o contrato da versão efetivamente instalada; não presuma compatibilidade de outras revisões. Em origem/revisão incerta, use o diagnóstico focalizado descrito em seção Origem Matt focalizada do sdd-doctor; registre o resultado e limites no registro existente, sem criar documento obrigatório.
 
 ## Preparar e aplicar
 

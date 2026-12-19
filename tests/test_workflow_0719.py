@@ -148,7 +148,7 @@ class Followup0719(unittest.TestCase):
         self.assertIn('Zsh não divide escalar como Bash', prep)
         self.assertIn('ausência esperada, erro real', prep)
         self.assertIn('valida configuração, não formatação', review)
-        self.assertIn('se exigir foreground, lance em primeiro plano', review)
+        self.assertIn('foreground ou background com as mesmas garantias', review)
         self.assertIn('não fabrique Red', review)
 
     def test_task_records_and_commit_scope_contract(self):

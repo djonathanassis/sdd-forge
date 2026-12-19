@@ -69,6 +69,21 @@ class Distribution(unittest.TestCase):
                         self.assertIn('Mermaid', new.read_text())
                     else: self.assertEqual(p.read_bytes(),new.read_bytes())
 
+    def test_every_needed_file_reaches_the_commit(self):
+        """Scripts used by the entry points and the newest tests; checked here because this file is already tracked."""
+        needed = {'tests/test_egm_0721.py', 'tests/egm_normative_0721.txt'}
+        for entry in ('install.sh', 'update.sh'):
+            needed |= set(re.findall(r'\$ROOT/(scripts/[\w.-]+)', (ROOT/entry).read_text()))
+        self.assertIn('scripts/migrations.sh', needed)
+        for name in sorted(needed):
+            with self.subTest(name):
+                self.assertTrue((ROOT/name).is_file(), 'ausente da distribuição')
+                if (ROOT/'.git').exists():
+                    index = subprocess.run(['git','-C',str(ROOT),'ls-files','-s','--',name],stdout=subprocess.PIPE,text=True).stdout
+                    self.assertTrue(index, 'fora do próximo commit: git add')
+                    # git add -N registers the empty blob, which a plain commit leaves out.
+                    self.assertNotIn('e69de29bb2d1d6434b8b29ae775ad8c2e48c5391', index, 'conteúdo fora do índice: git add')
+
     def test_bash_syntax(self):
         for p in [ROOT/'install.sh', SKILLS/'sdd-doctor/scripts/doctor.sh']:
             self.run_cmd('bash','-n',str(p))

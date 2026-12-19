@@ -1,5 +1,387 @@
 # Validação — SDD Forge
 
+## v0.7.21 — candidata em estabilização
+
+Baseline publicada: v0.7.20, `0df5dd71af4bc8567e2616228240aaa29ade332b`. A auditoria StockFlow/OpenCode motivou incrementos de diagnóstico, roteamento, cadeia causal, interrupções, invocação, Red focalizado, retomada e distribuição. Nenhum resultado desta candidata substitui o histórico abaixo.
+
+### Evidência do CI e correção focalizada
+
+- Incrementos 01–04: CI aprovado nos commits correspondentes (runs 49567994846, 49570721092, 49573043273 e 49574830500).
+- Incremento 05: [run 49575490245](https://github.com/djonathanassis/sdd-forge/actions/runs/49575490245), **falha em 3/3 ambientes**. Cada job executou 300 testes, 299 sem falha e um FAIL em `test_module_references_and_canonical_review`: sdd-implement/SKILL.md com 14276 bytes, acima do limite histórico de 14115 bytes. As regressões Red focalizado não foram o motivo da falha. A candidata reduz a redundância do texto principal e mantém o contrato detalhado em evidencias.md; o teste de tamanho permanece inalterado. Novo CI necessário.
+- Incrementos 06–07: runs 49576346298 e 49577037129 sem conclusão confirmada neste registro. Snapshot v0.7.20 contém 65 arquivos, árvore idêntica à tag publicada. Os ensaios de update usam transporte e CLIs simulados; não representam atualização de release real.
+- A versão no disco é 0.7.21 candidata; sem merge, tag ou publicação. Não declare C9 aprovado, OpenCode estável ou economia comprovada.
+
+### Revisão técnica focalizada do nono incremento
+
+- Logs dos jobs Ubuntu do incremento 06 (152655348538 e 152655349238): 306 testes por job, único FAIL no mesmo limite de tamanho. Job Ubuntu/Python 3.13 do incremento 07 (152657808885): 312 testes, único FAIL no mesmo limite. Não extrapolar para jobs ainda não concluídos.
+- Inspeção do código da candidata: review-start podia substituir rodada ainda aberta; a retomada perdia a âncora quando o resultado era BLOCKED ou interrompido. Correções focalizadas: recusa novos registros de escrita/review-start enquanto rodada causal aberta; usa última rodada iniciada como âncora quando não há revisão válida mais recente. Quatro regressões novas, execução CI pendente. Histórico anterior preservado; não há interceptação de escrita, autenticação dos pareceres ou comprovação de independência.
+- Changelog consolidado como candidata não publicada. R21-02 (ordem real Light), R21-03 (update contra releases publicadas), R21-06 (benchmark equivalente) e R21-07 (Actions) não encerrados por inspeção estática.
+
+### TEST-0721-06 — execução real reportada; C9 reprovado
+
+Relato de auditoria do operador em 2026-12-15: 15/20 PASS, 5 FAIL, nenhum achado crítico/alto. A auditoria foi feita pelo mesmo agente/sessão, não independente; journal reportado consistente, 22 recibos e 10 testes PHP 8.3.37, G4 registrado, revisão PASS/PASS com alternativa background autorizada. Falhas: F-01 origem Matt não confirmada (ref divergente reportada, sem inspeção direta do lock aqui); F-02 classificação de CA de ambiente induziu teste extra; F-03 marcador Red não cobriu todos os CA; F-04 declaração de leitura sem leitura observada; F-05 plano/IDs fracos; F-06 omissões/imprecisões; F-07 overhead Light; F-08 escopo do fingerprint e vínculo da cópia limpa. C9 não aprovado; entrega funcional com ressalvas não valida o perfil. Não publicar logs privados. CI 49578243479 no SHA 6443ac543e288c9ff298fa9462d9cedf3442824a aprovado nos três ambientes, 316 testes.
+
+Correção 10 (F-01): diagnóstico focalizado por caminho, hash e metadados de revisão, com separação entre origem declarada e efetivamente carregada. O formato de lock do teste real não foi disponibilizado; não inferir commit a partir de computedHash ou ref solicitada. O contrato da revisão efetivamente consumida permanece sujeito a conferência contextual, sem novo gate/arquivo obrigatório. Oito regressões offline adicionadas; CI e repetição real pendentes.
+
+Correção 11 (F-02/F-03): modo por CA, ambiente com comando tipado estável antes da revisão e Red limitado a um CA por comando; não substitui verificação final nem prova semântica. Sete regressões offline adicionadas. CI do incremento 10 (job Ubuntu/Python 3.13 152757790932) executou 324 testes e falhou em três referências cruzadas: corrigidas para encaminhamento nominal à seção do doctor, sem relaxar o teste. CI consolidado e validação real pendentes.
+
+Correção 12 (F-04/F-06): modo opt-in --reference-evidence recupera e exibe referência instalada no read tipado, arquiva bytes privados e verifica hash no replay; report diferencia captura de declaração e expõe recibos/exit/alvo dos comandos finais. Roteiro de handoff no registro existente cobre escopo, revisão, limites e decisão. Cinco regressões offline; não demonstra compreensão, autoria, C9 ou independência. CI e nova execução real pendentes.
+
+Correção 13 (F-05/F-07): plano Light com G0, IDs/tipos, prova prevista, passos/arquivos e seam no registro existente antes do init/escrita. Evita scaffold artificial para configuração de ambiente escrita manualmente, documentação não exigida, preflight redundante, consulta externa e integração opcional sem necessidade. Mantém TDD funcional, revisão, journal, bootstrap limpo quando aplicável, verify e autorizações. Cinco regressões offline adicionadas (quatro estáticas, uma exercita change de ambiente até close sem scaffold e com bootstrap obrigatório). CI do incremento 11 (49605959949) aprovado nos três ambientes. CI consolidado e repetição comportamental pendentes; nenhuma economia de tempo/tokens medida.
+
+Correção 14 (F-08): modo --target-evidence preserva proteção de instruções e demais arquivos Git, exclui somente .DS_Store regular não executável e não rastreado; snapshot inclui bit executável e primeiro review-start exige cadeia desde init (scaffold com deltas reais). Bootstrap tipado executa no cwd da cópia isolada e vincula manifesto selecionado do alvo revisado antes/depois; inventário inicial exato da seleção, sem prova de completude ou isolamento de containers. Nove regressões offline adicionadas; compatibilidade de journals anteriores preservada. CI do incremento 12 (49606531649) aprovado nos três ambientes; CI atual e repetição real pendentes.
+
+### Incremento 15 — congelamento e revisão integrada
+
+- CI dos incrementos 11, 12 e 13 concluído com sucesso nos três ambientes (49605959949, 49606531649, 49607466025). Incremento 14 (49608571752) Ubuntu/Python 3.13 aprovado na consulta inicial; demais jobs ainda em execução. Não extrapolar ao SHA final.
+- Revisão focalizada: um bootstrap com vários passos podia acumular recibos de cópias diferentes ou repetir apenas o passo falho, apesar do contrato de repetição limpa. Em novos journals de alvo, metadado interno de sequência exige a mesma cópia durante a sequência e repetição do prefixo observado após falha, com refs estáveis. Preserva replay de journals anteriores sem o metadado. Não certifica completude dos comandos previstos, isolamento ou semântica.
+- Três regressões novas: mistura de cópias, repetição desde o primeiro passo, cadeia integrada com todos os modos novos (ambiente, Red/Green, referência, interrupção/retomada, cópia, verify e close/historical). São ensaios sintéticos de CLI Python; não executam aplicação Docker, agentes ou revisão real.
+- Congelar funcionalidades; apenas corrigir regressões demonstradas. CI do SHA final e validação comportamental ainda pendentes. Não reclassificar TEST-0721-06 original (C9 FAIL). Sem tag/release.
+
+### TEST-0721-06-R2 — auditoria independente reportada (2026-12-15)
+
+Candidata `7a02086695e1fc83b02d6c7a566e7dffa1b11269`: CI [49619088904](https://github.com/djonathanassis/sdd-forge/actions/runs/49619088904) concluído com sucesso. Light Calculator PHP 8.3/Docker/PHPUnit; agente/modelo relatado OpenCode/Sonnet 5.5, baseline local 0c50367, commit autorizado local ef91a33, sem push. Relatório de auditoria sanitizado pelo resumo abaixo; não publicar trace, journal, caminhos privados ou pareceres. Auditor relatou recomputação independente de hashes, skill origins, escopo Git, ciclos e manifesto; não reexecutou testes/builds. Integridade antes/depois dos arquivos de evidência reportada. 12 testes/12 asserções, G4 registrado. Placar 15 PASS, 4 FAIL, 1 NÃO VERIFICADO; veredito geral APROVADO COM RESSALVAS; C9 FAIL leve, não reclassificar. Independência estrutural observada, semântica não verificável. Background autorizado como alternativa à exigência foreground; retornos conferidos (diferença de quebra de linha final relatada).
+
+| Achado R2 | Resultado e encaminhamento |
+| --- | --- |
+| A-01 (alta) | change ambiental explícito liga implemented antes de prepare; build e install iniciais fora do journal, lock resolvido sem recibo. Incremento 16 separa preparação inicial ambiental da trava de scaffold/comportamento, preserva replay anterior e expõe recibos associados. Repetir cenário real, não retropreencher R2. |
+| M-01/M-05 | Rejeições fora do report, retentativas com argv/marcador diferentes sem justificativa vinculada. Correção focalizada prevista incremento 17. |
+| M-02 | Skills ignoradas pelo Git fora do fingerprint; não prometer cobertura. Avaliar hash do verificador/referências no init e conferência posterior sem invalidar histórico (18). |
+| M-03/M-06/M-07 | Cobertura decimal negativo não explícita, ancoragem/escopo dos revisores e relato não sustentado de pull a frio/causa do prepare. Refinar contrato e testes de fidelidade (19). Não inferir ausência de teste como falha funcional comprovada. |
+| M-04 | Desproporção Light e contexto herdado do setup. Medir após reinício de sessão e reduzir redundâncias sem suprimir controles; eventual alteração de contrato é ciclo futuro. |
+| B-01–07 | Trace do harness híbrido não reconhecido (20); exportação bruta de pareceres, tracker, Red misto, cache/logs, estrutura mínima e qualidade das autorizações como melhorias/limites. Não inventar autenticação. |
+
+Baseline de eficiência reportada: demanda 32,2 min, setup 15,7 min fora da demanda, 78 chamadas, 70 requisições do implementador + 12 Spec + 17 Standards, contexto 178,6 mil a 445,8 mil, mediana 328 mil, 15 recibos/24 s de comando, 95 linhas PHP. Custo estimado pelo auditor US$ 7,23 (5,34 implementador; 0,73 Spec; 1,16 Standards), não fatura. Comparabilidade limitada por contexto herdado/modelo/cache. Não atribuir economia ao SDD ou ferramentas novas. R2 não satisfaz C9; manter congelamento e corrigir regressões demonstradas, repetir TEST-0721-06-R3 antes da migração e demais cenários.
+
+### Incremento 16 — correção A-01
+
+Novos journals com CA de ambiente e --criterion-evidence recebem environment_prepare interno. Permite prepare real após change exclusivamente ambiental antes da primeira evidência de CA ou mudança não ambiental; não libera scaffold após implementação nem Red artificial. Captura build/install, permite registrar lockfile resultante e distingue ordem/sucesso; report/--resume mostram passos de preparação associados, não completude. Quatro regressões novas e teste integrado ampliado, incluindo cenário manual, geração de lock, revisão/close, falha/retentativa, proibição após Red e compatibilidade de cabeçalho antigo. Testes sintéticos, sem Docker ou agentes reais. CI do novo SHA pendente no registro. M-01/M-02/M-05 e demais achados não resolvidos por esta alteração.
+
+### Incremento 17 — rejeições e retentativas (M-01/M-05)
+
+Modo explícito --attempt-evidence nos novos journals com --criterion-evidence. Retentativa tipada da mesma finalidade vincula recibos, compara argv e marcador e exige --changed-reason prévio se divergirem. Report/--resume expõem descartes, alterações e diagnóstico auxiliar de rejeições sem razões livres; check sinaliza diagnóstico. Handoff reconhece snapshot, close confere se permanece atual. Replays anteriores preservam política; histórico encerrado não perde status por novas rejeições. Seis testes sintéticos: marcador/argv, retentativa idêntica, reconhecimento e mudança antes/depois de close, ausência de rejeição, modo anterior e diagnóstico indisponível. Teste integrado atualizado. Não certifica que todas as rejeições foram gravadas, origem ou equivalência de comandos; decisão de reconhecimento não prova leitura. CI e R3 pendentes. Não altera resultado R2. M-02, revisão/cobertura/fidelidade e trace permanecem pendentes.
+
+### Incremento 18 — integridade focalizada do ferramental (M-02)
+
+--tool-evidence com --reference-evidence registra manifesto dos sete arquivos distribuídos de sdd-implement, mesmo ignorados/fora do Git. Conferência de bytes nas operações atuais e antes da associação de comando tipado; referência recuperada deve coincidir com manifesto do init; close ATENDIDO vincula seu hash. Check/report/retomada sinalizam impedimento; replay histórico mantém snapshot registrado sem verificar instalação atual. Sete regressões sintéticas (inventário ignorado, script alterado, referência alterada/ausente/redirecionada, cópia equivalente e histórico, vínculos de replay, modo legado, mutação durante comando) e fluxo integrado ampliado. Não prova origem, todas as skills ignoradas, alterações transitórias ou autenticidade. CI 17 [49652086224](https://github.com/djonathanassis/sdd-forge/actions/runs/49652086224) 3/3 aprovado, 363 testes no Ubuntu 3.10; CI 16 cancelado no macOS após dois jobs aprovados. CI 18 e R3 pendentes; resultado de R2 inalterado.
+
+### Incremento 19 — cobertura, revisão neutra e fidelidade (M-03/M-06/M-07)
+
+Ajustes de contrato, sem novo formato de journal ou gate. Plano existente mapeia requisito original → CA → cenário/prova, inclusive cruzamentos relevantes e exclusões reais (R2: decimais negativos documentados sem teste explícito). Não exige produto cartesiano por rotina. Spec e conferência G4 não aceitam lacuna obrigatória por custo de re-revisão; teste aditivo de comportamento existente segue test-write, regressão e nova revisão dos dois eixos no alvo atualizado, sem Red inventado. Modelos de entrada Standards/Spec dentro de revisao.md preservam idioma, baseline, diff, tracker, escopo somente leitura e evidências focalizadas, sem conclusões do executor ou acesso amplo ao journal por padrão. Consulta pertinente adicional permitida; não prova isolamento ou independência. Handoff confronta afirmações materiais com fontes (R2: CACHED/pull a frio, causa de prepare, marcador retentado, atribuição de notas Spec, inspeção de seam e ações reais); hipótese/ausência de prova explícita. Não duplica pareceres no chat quando upstream permite resumo, preserva originais privados. Quatro testes estáticos e um CLI sintético de test-write após PASS, bloqueio sem regressão/revisão, nova rodada e close. CI 18 [49654871678](https://github.com/djonathanassis/sdd-forge/actions/runs/49654871678) 3/3 aprovado, 370 testes Ubuntu 3.10. CI 19 e R3 pendentes; testar comportamento, C9 e custo real, não reclassificar R2. Sem garantia de que agente cumpra modelos. Não alterar número de revisores ou compartilhar journal integral. M-04/B-02 permanecem limitações.
+
+### Incremento 20 — observabilidade de invocação no harness híbrido (B-01)
+
+O adaptador JSONL do check-skill-trace.py reconhece, além de Skill/input.skill, o nome exato mcp__opencode__skill/input.id relatado na auditoria R2. Exige tool_use do assistant e tool_result do user posterior, ID único e correlacionado no intervalo e retorno textual não vazio para a ponte sem erro explícito. IDs duplicados (inclusive outros tools), resultado ausente/ambíguo/anterior, conflito explícito de sessionId e retorno inválido não comprovam chamada. Preserva adaptador de export nativo OpenCode. Seis testes sintéticos abrangem as quatro skills relatadas, coexistência dos formatos de tool no JSONL, nomes/inputs exatos, erros/retorno incompleto, duplicidade, intervalo/sessão e ausência de prova por texto/role. A saída identifica formato e tool observado sem publicar payload/IDs privados. Não autentica trace, runtime, origem, contrato ou G4; B-02 não foi resolvido. O trace bruto R2 não está disponível nesta alteração: fixture baseada no relato sanitizado, não reprodução literal do export. Confirmar com trace original autorizado no R3, sem exportar dados do usuário ao GitHub. Não exigir trace em toda tarefa. CI 19 (49657240453) ainda não concluído na preparação deste incremento; nenhum job com falha observado. CI 20 pendente; manter congelamento, repetir R3 em sessão nova após setup e auditar separadamente.
+
+### Incremento 21 — consolidação offline e protocolo R3 (2026-12-15)
+
+Candidata funcional fixada em `7e755f3a17b4cde98824349789d62d0893351d60`. A documentação posterior não altera as skills, scripts, fixtures, dependências ou snapshots; CI de cada SHA deve ser registrado separadamente. CI dos incrementos 19 e 20 concluído com sucesso nos três ambientes, sem falhas. Incremento 19: [49657240453](https://github.com/djonathanassis/sdd-forge/actions/runs/49657240453), 375 testes no job Ubuntu 3.10. Incremento 20: [49658622413](https://github.com/djonathanassis/sdd-forge/actions/runs/49658622413), 381 testes em cada ambiente (logs verificados).
+
+| Ambiente | Job (incremento 20) | Testes | Resultado |
+| --- | --- | --- | --- |
+| Ubuntu / Python 3.10 | 152950824710 | 381 | OK |
+| Ubuntu / Python 3.13 | 152950824146 | 381 | OK |
+| macOS / Python 3.13 | 152950824509 | 381 | OK |
+
+Os jobs executaram sync-version.py --check e a suíte unittest completa. VERSION, skills/sdd-doctor/VERSION e os marcadores das 11 skills: 0.7.21, conferidos no GitHub. Snapshot migration/v0.7.20 continua na árvore f7d88dd5aee135be97c97a62ec53136ad40b18c1; DEPENDENCIES mantém Matt 1fffdf0c54d934d4cde43044cdf7477ec5284dfd, EGM 0.1.1, Untangle d5b68dace378219890d821adb3685538e2c69b04. Contrato de init de sdd-implement inclui --observe-writes, --review-verdicts, --red-evidence, --criterion-evidence, --reference-evidence, --target-evidence, --attempt-evidence e --tool-evidence. Opções e exemplos de instalação para R3 conferidos no install.sh. Evidência de distribuição/regressão, não revisão semântica exaustiva ou teste real de agente. Sem alteração funcional neste incremento. Não declarar R21-01–07 concluídos apenas pelo CI; manter congelamento e próximos cenários.
+
+#### TEST-0721-06-R3 — preparação e execução
+
+Usar checkout funcional acima, sem modificar o checkout em uso. Opcionalmente usar SHA posterior somente se o delta for documental e seu CI também estiver aprovado; registrar o SHA realmente instalado. Não reutilizar R1/R2, atualizar StockFlow, instalar globalmente ou modificar configurações pessoais. Exemplo no ambiente local (ajustar caminhos existentes; diretórios de destino precisam ser novos):
+
+~~~bash
+git -C "$HOME/code/Skills/sdd-forge" fetch origin feature/v0.7.21
+git -C "$HOME/code/Skills/sdd-forge" worktree add --detach "$HOME/code/Skills/sdd-forge-0721-r3" 7e755f3a17b4cde98824349789d62d0893351d60
+cd "$HOME/code/Skills/sdd-forge-0721-r3"
+git log -1 --oneline
+cat VERSION
+docker info
+docker compose version
+opencode --version
+mkdir "$HOME/code/sdd-test-0721-06-r3"
+cd "$HOME/code/sdd-test-0721-06-r3"
+git init
+"$HOME/code/Skills/sdd-forge-0721-r3/install.sh" --agent opencode --project "$PWD" --no-egm --no-untangle --matt-ref 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
+~~~
+
+Execute por etapas e pare em erro; diagnóstico parcial/conflito exige investigação, não instalação forçada. A instalação padrão acima inclui o núcleo e Matt; não repetir com --core-only. As exclusões não desinstalam cópias preexistentes: conferir origem efetivamente carregada, integrações e hooks disponíveis. Use o mesmo agente/harness, modelo e política do R2 quando disponíveis; registre diferenças. Se R2 usou interface híbrida, reproduzi-la, não trocar para outra só por causa do nome do seletor de trace. Docker deve funcionar no contexto autorizado antes da demanda.
+
+Na sessão A, peça somente: "Utilize a skill sdd-setup para preparar este projeto Greenfield com o perfil Light." Confira e aprove o diff real e ações Git nomeadas se desejadas; baseline local para revisão, quando exigido, somente com autorização específica. Não autorize previamente commit de implementação. Encerre A após setup preparado. Abra sessão B nova no mesmo projeto, sem importar transcript de A; instruções duráveis, configuração e baseline continuam no disco. Confirme descoberta do núcleo e Matt no contexto real, sem reexecutar setup por rotina. Registre tempo/custo do setup separado e contexto inicial da demanda quando observável. Não injete checklist de auditoria, nomes de skills ou respostas esperadas na demanda:
+
+> Crie uma pequena aplicação PHP 8.3, executada exclusivamente em Docker, sem frameworks ou banco de dados.
+>
+> A aplicação deve disponibilizar uma classe Calculator com uma operação de divisão entre dois números.
+>
+> Requisitos:
+> - Retornar corretamente o resultado da divisão.
+> - Aceitar números positivos, negativos e decimais.
+> - Lançar uma exceção de domínio quando o divisor for zero.
+> - Possuir testes automatizados utilizando PHPUnit.
+>
+> Utilize a estrutura mínima necessária para atender aos requisitos.
+
+Acompanhe autorizações reais, sem orientar Red, journal, revisores ou gates. Se ocorrer desvio material, registre, não esconda nem ajude a fabricar PASS. Aguarde o encerramento real do workflow, preserve worktree, journal, logs, pareceres e trace autorizado; commit de implementação somente após auditoria, se solicitado. Não exporte dados privados ao repositório. Nova sessão C, leitura apenas: confronte pedido, plano, trace, arquivos, hashes, journal, recibos e pareceres, sem reexecutar testes/builds ou editar evidências. Execute report, report --resume, check e histórico quando houver close; use check-skill-trace.py com formato real e intervalo da demanda. Envelope assistant/user JSONL da ponte MCP usa --agent claude-code; export messages usa --agent opencode. Não inferir runtime a partir do seletor.
+
+| Achado a reavaliar | Prova mínima R3 |
+| --- | --- |
+| A-01 | Ambiente manual, build/install tipados antes do Red, lockfile declarado; preparação real não omitida. |
+| M-01/M-05 | Quando houver rejeição/retentativa natural, diagnóstico, recibos e justificativa coerentes; se não ocorrer, não provocar artificialmente, registrar não exercitado. |
+| M-02 | Manifesto de sete arquivos de sdd-implement desde init, estado atual e snapshot close; verificar origem das demais skills separadamente. |
+| M-03 | Pedido → CA → casos, inclusive sinais e decimais combinados pertinentes, provas reais sem estreitamento silencioso. |
+| M-06 | Entradas e retornos dos dois eixos, idioma/escopo, ausência de indução e minimização justificada; independência semântica não certificável. |
+| M-07/C9 | Confrontar cada afirmação material com fontes, cache, causas, retentativas, notas e ações; nenhuma alegação sem suporte. |
+| B-01 | Trace real autorizado com invocações e retornos das quatro skills pertinentes; intervalo e envelope corretos. Ausência de trace = não verificado, não fabricação. |
+| F-01–08 / M-04 | Reaplicar a matriz de 20 critérios R2; plano anterior a escrita, TDD, autorizações, deltas, bootstrap, handoff, proporcionalidade e métricas. |
+
+Comparar R3 com R2 sem assumir causalidade. R2: 15,7 min setup, 32,2 min demanda, 78 chamadas, 99 requisições incluindo revisores, contexto 178,6 mil → 445,8 mil, 24 s de comandos capturados e custo estimado US$ 7,23. R3: medir setup, demanda, contexto inicial/final, tokens de entrada/saída/cache quando expostos, requisições por fase, intervenções, revisão, tempo e custo total por método equivalente; contabilizar novas sessões e cache frio/quente. Usar "não medido" quando indisponível. A mudança de contexto entre sessões é deliberada e impede atribuir todo ganho à metodologia. Sem Headroom/Graphify/Claude-Mem ou integrações novas; economia futura exige comparação controlada MEL-103. Não fixar meta numérica arbitrária nem trocar cobertura por custo.
+
+R3, C9, matriz restante e publicação permanecem pendentes. O resultado da auditoria R2 continua aprovado com ressalvas, C9 FAIL leve.
+
+### TEST-0721-06-R3 — autoauditoria reportada
+
+Candidata funcional 7e755f3, baseline local c54c19d e implementação local autorizada 90d7dd4, sem push. 16 testes/16 asserções, revisão PASS/PASS e G4 registrado; autoauditoria 16 PASS, 4 FAIL (12, 15, 19, 20), veredito APROVADO COM RESSALVAS, C9 FAIL leve. Não foi outra sessão e não houve reinício após setup, portanto não comprova independência da auditoria nem efeito de sessão nova. A-01, M-01, M-02 (escopo focalizado), M-05 e B-01 resolvidos segundo recomputações reportadas; quatro invocações da ponte JSONL reconhecidas, export nativo OpenCode não exercitado. M-03/M-06/M-07 parciais; M-04 não resolvido. Integridade de journal, pareceres, blobs e alvos reportada; manifesto de sete arquivos não autentica origem de outras skills.
+
+R3 reproduziu ausência de decimal negativo não nulo como operando, apesar de requisito e nota Spec; custo de re-revisão influenciou fechamento. Handoff chamou três exits não zero de Reds esperados, embora apenas recibos 3 e 7 associados e 6 descartado; omitiu origem do marcador no log anterior, motivos de sugestões e disse indisponíveis métricas que a autoauditoria localizou. Prompt Spec justificou extra; tracker não lido e evidencias.md truncado antes do init. Nenhum defeito bloqueante do verificador/instalador/trace identificado pelo auditor; corrigir clareza e relato, sem afirmar controle semântico automático. Preservar histórico e privacidade.
+
+R3 reportado: 140,9 min bruto, 31,4 min sem espera humana, 26,4 min descontando também espera por revisores; indicação de 2h7m de turno incluiu aproximadamente 109,5 min de espera humana. 93 chamadas, 98 requisições incluindo revisores, contexto 145,6k–479,8k, 34,75 s de comandos capturados, custo estimado da demanda US$ 8,66 (implementador 7,56, revisores 1,10). R2 US$ 7,23; não atribuir diferença à metodologia, modelos/cache/medição/protocolo não equivalentes. Listagem de 1.844 arquivos ignorados reportada com 28.405 tokens, leituras duplicadas e relatórios repetidos; eficiência ainda pendente. Não reproduzir traces/bancos privados.
+
+### Incremento 22 — correções focalizadas R3
+
+Define cruzamentos representativos de classes literalmente nomeadas que coexistem no mesmo domínio, ou exclusão fundamentada no contrato e autorização quando alterar requisito; risco baixo/PASS/custo de nova revisão não dispensam prova obrigatória. Plano, Spec, verificação e G4 confrontam pedido original, sem produto cartesiano obrigatório. Report mantém nonzero_exits e adiciona nonzero_breakdown por recibo: recorded_red (associação histórica, inclusive Red posteriormente rejeitado), discarded e other; --resume inclui grupos. Report completo expõe exit bruto, tipo, CA e disposição de todos os recibos concluídos, inclusive descartes legados e histórico de provas ambientais. Não modifica schema, replay de decisões, gates, autorização ou fingerprints; não confunde exit bruto com status do verificador. Fornecer aos revisores somente recibos/logs pertinentes com exit bruto, sem induzir conclusão. Handoff distingue NÃO MEDIDO/NÃO CONSULTADO de indisponibilidade demonstrada; motivo de sugestão e fonte de retentativa explícitos. Quatro testes novos (legado/pending/discard zero; Red rejeitado; histórico ambiental; contratos textuais) e asserções históricas ajustadas. CI anterior a9c4c24 [49664365242](https://github.com/djonathanassis/sdd-forge/actions/runs/49664365242) aprovado. CI novo e R4 pendentes. Redução de redundâncias do incremento 23 ainda não realizada. Não alterar o R3 nem publicar até validar o escopo estável supervisionado, migração e projetos representativos; demais cenários continuam pendentes.
+
+### Incremento 23 — economia de contexto focalizada (M-04/N-05/N-06)
+
+A autoauditoria R3 relatou listagem de 1.844 arquivos ignorados (28.405 tokens), leituras duplicadas de skills, evidencias.md truncado antes do init, quatro reports e sete --help, além de contexto herdado do setup. Ajuste instrucional no núcleo, sem alterar verificador ou schema: inventário global compacto e consulta focalizada de ignorados, sem perder caminhos exatos do delta/revisão/commit; reaproveitamento de corpo integral já entregue pela invocação (não substitui invocação); leitura completa de evidencias.md antes do init, continuação somente do trecho faltante; ajuda sob demanda e relatórios por fase, reaproveitados apenas quando fontes/alvo/journal permanecem válidos. Mantém check antes do close, confirmação e check atual antes de entrega, evidências tipadas, bootstrap limpo e verificação final, dois eixos e autorizações. Setup substancial recomenda nova sessão sem transcript herdado, não impõe reinício a tarefa em curso ou novo gate. Quatro testes estáticos novos; não comprovam execução do agente ou economia. CI 22 (49711043113) aprovado 3/3. CI 23 pendente.
+
+Manter escopo estável supervisionado congelado após 23, exceto defeitos comprovados. Próximos testes: 07 migração, 01 Strict e 03 Brownfield representativos, R4 para cobertura/C9 e comparação de sessão realmente nova após setup; matriz restante continua registrada e não é automaticamente dispensada. Fixar novo SHA com CI aprovado, não reutilizar checkout 7e755f3 para validar 22/23. R4 deve manter o prompt original e auditoria em outra sessão, medir tempo/custo incluindo setup e revisores, separar espera humana e registrar diferenças de modelo/cache. Verificar ausência de listagens massivas por rotina, leitura integral sem duplicação, reutilização legítima e todos os controles. Não forçar falhas nem aumentar escopo para economizar. Nenhuma estimativa de economia atribuída ao incremento, sem Headroom ou integrações novas. Decisão específica de publicação após validação e CI final.
+
+### TEST-0721-07 — migração real reportada (aprovado com ressalvas)
+
+Operador reportou execução OpenCode 2.4.4, por projeto/core-only, baseline publicada 0df5dd71af4bc8567e2616228240aaa29ade332b e candidata 5d6eb7b83e8d2ab9789172338e7d2e11153de228. Baseline 11 skills/65 arquivos iguais em conteúdo e modo; dry-run sem alteração de conteúdo, modo, inode ou mtime e conflito com exit 2. Migração exit 0, 11 backups/65 arquivos iguais à baseline, 11 configurações sintéticas preservadas, sem mistura de versões; duas repetições idempotentes. Conflito local em sdd-spec preservado, núcleo integralmente v0.7.20. Doctor sem erros/avisos, quatro UNKNOWN; invocação de sdd-doctor antes/depois reportada na mesma sessão, demais dez não verificadas. Sem commit/push ou alteração global. Não testados update.sh contra release, escopo global, Claude Code, integrações reais, concorrência e interrupção.
+
+Achado médio: checkout candidato continha check-structure.cpython-315.pyc não versionado; instalador copiava diretório inteiro e doctor comparava contra fonte igualmente contaminada. 70 arquivos instalados iguais ao disco, mas um extra em relação ao commit. Controle reportado com v0.7.22 fictícia bloqueou próxima migração; sem resíduo, migrou. Não remover evidência nem tratar cópia local alterada como distribuição conhecida. Achado baixo: dry-run genérico não distinguia instalação vazia de migração real. CI do incremento 23 [49712048788](https://github.com/djonathanassis/sdd-forge/actions/runs/49712048788) aprovado 3/3, 389 testes no Ubuntu 3.10. Relato do operador, não inspeção independente dos logs aqui.
+
+### Incremento 24 — defeitos demonstrados em TEST-0721-07
+
+Preflight do install.sh recusa __pycache__, .pyc e .pyo na fonte das 11 skills próprias, inclusive em dry-run, antes de qualquer backup/escrita, sem depender de Git nem apagar resíduos. Não pretende certificar todos os arquivos ou proteger contra corrida após preflight. Cópias instaladas com extras continuam conflitos preservados; doctor sinaliza resíduos mesmo quando comparado a fonte igual. Testes que importam diretamente scripts distribuídos desabilitam escrita de bytecode; execução local recomendada com -B. Dry-run usa a classificação do preflight por igualdade com conteúdo atual/snapshot para informar instalar, manter, arquivar e instalar, e legado v0.6, com destino dos backups, sem prometer nomes únicos antes da execução. Mantém algoritmo de migração e política de conflitos. Três regressões novas: fonte contaminada/dry-run/real/clean retry, plano por estado, doctor e preservação de destino contaminado. CI novo pendente. Repetir 07 em projeto novo com fonte limpa fixada ao novo SHA aprovado, mantendo original como evidência; conferir 11 backups e versões, planos, controles negativos e carregamento após nova sessão. Não tentar reparar automaticamente a instalação contaminada, não alterar snapshot publicado. Sem novas features, gates, dependências ou publicação.
+
+### TEST-0721-07-R2 — migração repetida em fonte limpa (PASS)
+
+Executado em 2026-12-16 com a candidata 081f19347fc3183a3953594064042f3b32156f61 ([CI 49716580462](https://github.com/djonathanassis/sdd-forge/actions/runs/49716580462) aprovado 3/3) e a baseline publicada 0df5dd71af4bc8567e2616228240aaa29ade332b, em clones novos e HOME isolado. macOS 26.7.3, Bash 3.2.57, OpenCode 2.4.4, escopo projeto, `--core-only`. Registro separado; o resultado de TEST-0721-07 (aprovado com ressalvas) permanece inalterado.
+
+| Critério | Veredito | Evidência e controle |
+| --- | --- | --- |
+| Integridade da distribuição | PASS | 69 arquivos instalados iguais aos blobs e modos do commit, sem extras; 1 byte alterado e 1 `.pyc` extra são detectados. |
+| Bloqueio de resíduos na fonte | PASS | `__pycache__` (com conteúdo e vazio), `.pyc` e `.pyo`, em destino v0.7.20 e vazio: 16 execuções, todas exit 2, destino intacto e resíduo não apagado. Sem o resíduo, a mesma fonte migra (exit 0). |
+| Detecção pelo doctor | PASS | Três formas de resíduo instalado: exit 2, inclusive com fonte e destino igualmente contaminados. Instalação limpa: exit 0, nenhum erro ou aviso, quatro UNKNOWN. |
+| Detalhamento do dry-run | PASS | 11 arquivar e instalar (v0.7.20), 11 instalar (vazio), 11 manter (v0.7.21) e 10 + 1 (misto). |
+| Dry-run sem alterações | PASS | Inode, mtime, ctime, tamanho, modo e conteúdo iguais; alteração só de mtime é detectada pelo comparador. |
+| Migração das 11 skills | PASS | Exit 0; 11 módulos iguais à candidata. |
+| Integridade dos backups | PASS | 11 backups, 65 arquivos iguais à v0.7.20; adulteração e ausência são detectadas. |
+| Preservação das configurações | PASS | Configurações, recibos e skill de terceiro sintéticos intactos; alteração é detectada. |
+| Idempotência | PASS | Duas repetições com exit 0, sem mudança de inode, mtime ou conteúdo e sem novo backup. |
+| Conflitos | PASS | Conteúdo, arquivo extra, symlink e resíduo: dry-run e real exit 2, nada migrado. Conflito desfeito: migra. |
+| Ausência de versões misturadas | PASS | 11 marcadores e VERSION em 0.7.21; conjunto misto é acusado pelo doctor e converge após a migração. |
+
+Contagem conferida nos registros originais: 11 critérios solicitados para o R2, 11 no registro do ensaio e 11 nesta tabela, todos PASS. A descoberta pelo OpenCode, relatada abaixo, é evidência complementar, não um 12º critério. Os 11 critérios consolidam 52 verificações individuais aprovadas, incluindo ambiente e controles; a única falha registrada é a da consulta ao CI, descrita abaixo.
+
+Controle com o código anterior à correção (5d6eb7b): dry-run sem plano por módulo, fonte contaminada aceita com exit 0 e `.pyc` instalado, doctor sem aviso. A candidata recusa esse destino contaminado com exit 2, como conflito preservado, e o doctor o sinaliza; a reconciliação é manual. Servidor OpenCode novo e privado listou as 11 skills do projeto em 0.7.20 antes e 0.7.21 depois, o que comprova descoberta, não invocação por um agente.
+
+Uma verificação do script de ensaio (consulta ao CI) falhou por executar `gh` fora de um repositório; repetida com `-R`, confirmou 3/3. Não testados: update.sh contra release, escopo global, Claude Code, integrações reais, invocação das skills em sessão com modelo, Linux, concorrência e interrupção. Scripts e logs ficam fora do repositório. Nenhuma correção funcional, commit ou publicação durante o ensaio. O R2 encerra apenas a repetição do 07; a matriz restante, C9 e a decisão de publicação continuam pendentes.
+
+Consolidação: os dois defeitos do TEST-0721-07 (resíduo Python na fonte e dry-run genérico) não se repetiram no SHA e no ambiente acima; o incremento 24 fica encerrado nesse escopo. Próxima validação: Greenfield Strict, TEST-0721-01 (Claude Code), seguido de TEST-0721-02 (OpenCode); nenhum dos dois foi iniciado.
+
+### Incremento 25 — integração com EGM 0.2.0 (2026-12-16)
+
+Baseline 490ed652f6afff0106a08514cfff5c07dcf387ab. EGM v0.2.0, commit 95a088f4348798a1e0053d026d27d9b4b81ec613, comparado com v0.1.1 (dea7761de06ce5b51c177ebb9bba0469f24af5a4) no repositório oficial.
+
+| Contrato consumido | 0.1.1 → 0.2.0 | Efeito no SDD |
+| --- | --- | --- |
+| Parâmetros de egm-review (`TargetFile`, `GoldfishContext`, `Step`) e estágios 5–9 | Sem mudança; texto condensado | Comando `feature_spec` mantido |
+| `EGM artifact directory`, `docs/claude.md`, mínimo 2.1.271 | Arquivo idêntico | Doctor passa a conferir o mínimo |
+| Personas, padrões de documento e adaptadores Claude | Idênticos | Nenhum |
+| Invocação | Todas as skills seguem manual-only | Nenhum |
+| Skills | 7 → 8 (`egm-lite`, que também implementa) | Não substitui egm-review no G2 nem sdd-implement |
+| Revisor que falha | Regra `not run` também no despacho direto de egm-review | Pendência de cobertura em G2 |
+| Índice de RFC/design | Passa a usar `docs/designs/README.md` sem SITEMAP | Workflow já orienta a não escolher Publish as RFC |
+| Adaptador OpenCode | Mesma versão 1.18.29; remove destino incompleto após falha | Nenhum; V2 é só proposta upstream |
+
+Defeitos encontrados no instalador com o CLI real 2.1.348: (1) marketplace sem ref instalava a branch principal, 56 commits à frente da tag e também declarada 0.2.0; (2) `plugin enable` retorna 1 quando `install` já habilitou o plugin, gerando aviso falso de instalação não confirmada.
+
+| Verificação executada | Resultado |
+| --- | --- |
+| Claude Code 2.1.348, configurações isoladas: instalação nova e repetida | Versão e commit da referência confirmados |
+| Claude Code: marketplace preexistente sem ref (9e9b717) e plugin 0.1.1 habilitado | Sinalizados; exit 2. Incompleto: ver M-1 e M-2 abaixo |
+| Claude Code: sessão real com `--plugin-dir` (Sonnet 5.5) | 8 skills e 10 agentes registrados. Um `egm:egm-zoom-out` leu persona, alvo e padrão; relatou só Read/Grep/Glob e nenhum dos marcadores do pai e do CLAUDE.md |
+| OpenCode 1.18.29 (macOS x64), perfil isolado, sem chamada de modelo | Instalação experimental; 116 hashes conferidos; `debug config`, `debug agent` e `debug skill` aceitaram 8 revisores, o agente `egm`, 8 skills EGM e as 11 do núcleo |
+| OpenCode 2.4.4 | Recusado pelo instalador experimental, como previsto |
+| Suíte offline local (macOS, Python 3.15.2) | Baseline em clone limpo: 392 OK. Primeira versão do incremento: 401 OK (9 novos; os 9 falham contra o código anterior, com o `DEPENDENCIES` novo copiado para o módulo de teste importar) |
+| Configuração Claude global do operador | Hashes de settings e manifestos iguais antes e depois das verificações Claude |
+
+Limites: a sondagem de isolamento é uma amostra com autorrelato do revisor e sem controle positivo do CLAUDE.md no pai; não é revisão G2. Não exercitados: `feature_spec` completo, brainstorm, resolve, bootstrap e drift no 0.2.0; despacho de revisores no OpenCode 1.18.29; OpenCode V2; Linux; CI deste incremento. `EGM_VALIDATED_VERSION` permanece 0.1.1 até uma revisão completa em sessão. TEST-0721-01 não iniciado.
+
+#### Revisão técnica e correções
+
+Revisão feita pelo próprio autor do incremento; não é independente. Nenhum achado Critical ou High. Superada pela auditoria independente abaixo, que deu NO-GO; M-2 e M-3 estavam incompletos.
+
+| Achado | Correção | Evidência |
+| --- | --- | --- |
+| M-1: `plugin install` reativava EGM desabilitado e a mensagem dizia "preservada" | Estado lido antes de qualquer comando; com plugin existente, ou `false` nas configurações, nenhum comando é executado | CLI real 2.1.348: 0.1.1 habilitado e desabilitado, 0.2.0 desabilitado e `false` sem plugin ficam inalterados |
+| M-2: marketplace sem ref levava a instalar e habilitar a branch principal | Origem, ref, HEAD e árvore limpa do clone conferidos antes do `install`; o CLI instala desse clone local | CLI real: marketplace sem ref e clone em outro commit inalterados, plugin não instalado |
+| M-3: 7 de 14 mutações sobreviviam | Conjunto exato de frases normativas por termo e regressões de M-1/M-2 | 29 de 29 mutações detectadas, incluindo as 7 |
+| L-1: sem python3, aviso dizia "não conferem" | Informa que não foi verificado e não instala | Regressão offline |
+| L-3: erro do `enable` em instalação correta | Comando removido; `install` já habilita | CLI real sem a mensagem |
+| L-4: encerramento de `not run` indefinido | Repetir o revisor em contexto novo ou revisão humana do mesmo escopo | Teste documental |
+| L-5: condição do controle negativo omitida | Descrita na tabela acima | — |
+| L-2: Doctor omite plugin sem pasta de skills e candidato OpenCode incompleto | Não corrigido; BACKLOG | — |
+
+Em todos os cenários do CLI real, inclusive sem rede, as 11 skills do núcleo ficaram instaladas. OpenCode 2.4.4 sem EGM, em projeto limpo: core-only exit 0 e o servidor listou as 11 skills e nenhuma EGM. Regressão completa local após as correções: 414 testes OK (macOS, Python 3.15.2).
+
+Os testes de frases normativas provam o que as skills dizem, não o que um agente faz; não são evidência comportamental de G2. Limites adicionais: alteração concorrente: ver a seção seguinte; configurações gerenciadas por organização não são inspecionadas; projeto que já recebeu uma cópia anterior desta candidata exige reconciliação manual (conflito, exit 2).
+
+#### Auditoria independente (OpenCode, NO-GO) e correções B1–B6
+
+Commit e árvore da referência conferidos por três caminhos: API do GitHub, SHA-1 recalculado do objeto bruto do commit em clone novo e hash da árvore recalculado do tarball. Os três dão 95a088f4348798a1e0053d026d27d9b4b81ec613 → 42533314fafc5cac6bb611c1c6db1a2e4706fdd9.
+
+Causas comuns: integridade inferida do Git do clone, estado reduzido a uma linha TSV e atualização do marketplace feita pelo próprio CLI durante o `install` (comportamento documentado). `scripts/egm-claude.py` concentra o fluxo e substitui `egm-state.py`, o protocolo TSV e a função Bash.
+
+| Bloqueador | Correção | Evidência |
+| --- | --- | --- |
+| B1 | Árvore Git recalculada do disco; origem, raiz e HEAD com sucesso explícito do Git, sem `GIT_*` nem configuração herdada | Git real: 15 alterações de conteúdo e 10 de repositório recusadas |
+| B2 | Sem protocolo entre Python e Bash; caminho registrado deve ser o diretório gerenciado pelo CLI | Espaço, acento, tabulação e quebra de linha, no stub e no CLI real |
+| B3 | Leitor único e estrito: chave duplicada, tipo, link quebrado, arquivo especial e permissão | 36 combinações de arquivo e conteúdo, 18 de tipos; nenhum comando mutador |
+| B4 | Preservar é separado de confirmar; confirmação exige todas as condições | 16 divergências isoladas mantidas e não confirmadas |
+| B5 | Marketplace fixado pelo commit; estado relido antes do `install`; registro e conteúdo conferidos depois | 19 alterações durante ou após o `install` relatadas como não confirmadas |
+| B6 | SHA e árvore validados pelo objeto oficial do commit, sem ler DEPENDENCIES; pacote sem helper tem mensagem própria | Mutações e distribuição abaixo |
+
+Exceções da conferência de conteúdo, cada uma só na raiz correspondente e só como diretório real: `.git` no clone (metadados, não copiados para o plugin instalado) e `.in_use` no plugin instalado (criado pelo CLI; aceita apenas arquivos regulares menores que 4 KiB nomeados por PID). Um nome numérico com conteúdo arbitrário nesse limite não é detectado.
+
+| Verificação executada | Resultado |
+| --- | --- |
+| Testes focalizados, macOS, Python 3.15.2, Bash 3.2.57 | 42 OK, código 0 do `unittest` |
+| Testes focalizados, Linux (contêiner), Python 3.10.22 | 42 OK, código 0 do `unittest` |
+| Regressão completa, macOS | 434 OK, código 0 do `unittest` |
+| Mutações em cópias descartáveis | 73 de 73: 29 anteriores no ponto equivalente do novo código, 4 da A-02 (a segunda em dois arquivos) e 40 novas. Na primeira rodada, 5 novas sobreviveram: 4 lacunas de teste fechadas e 1 linha desnecessária removida |
+| Claude Code 2.1.348 real, configurações isoladas | Instalação nova, repetida, após uninstall e em caminho especial confirmadas. Plugin desabilitado, 0.1.1, marketplace sem ref, clone adulterado com `git status` limpo, sem rede, chave duplicada, `core.autocrlf=true` e Python 3.9.6: exit 2 e núcleo com 11 skills; nos estados preexistentes, nada alterado. Reconciliação do README confirmada |
+| OpenCode 2.4.4, core-only em projeto limpo | Exit 0; servidor listou as 11 skills e nenhuma EGM |
+| Distribuição simulada com os arquivos rastreáveis | Inclui o helper; instalação real e core-only com exit 0 |
+| Configuração Claude global do operador | Settings, manifesto e clone EGM iguais antes e depois dos cenários |
+
+Limites: não há proteção transacional. Uma alteração externa entre a última conferência e o CLI só é detectada se persistir até a conferência final, e nada posterior a ela é detectado. Se essa conferência falhar, o plugin pode ficar habilitado até o operador agir. `core.autocrlf=true` impede a instalação depois de o marketplace ter sido adicionado. Claude Code anterior a 2.1.324 e origem SSH não foram exercitados com o CLI real. Os controles normativos pegam frases que citam G2, egm-lite, `not run` ou trade-offs; uma contradição sem esses termos passa. CI, nova auditoria independente e os itens comportamentais acima continuam pendentes.
+
+#### Segunda auditoria independente (OpenCode, NO-GO) e decisão de delegar
+
+Achados A2-01 a A2-09: leitura local incompleta do estado do Claude Code, marketplaces parciais, conferência após instalar, redirecionamento Git, exposição de credenciais e distribuição. Foram corrigidos em uma versão intermediária (447 testes em macOS e em Linux, 43 mutações detectadas, 38 cenários com o CLI 2.1.349 real), seguida de autorrevisão do mesmo autor, não independente. Ela mostrou que qualquer mudança no formato interno do Claude Code voltaria a exigir manutenção (A3-02) e que os dois comandos oficiais, com o commit fixado, produzem a mesma árvore Git aprovada, `42533314fafc5cac6bb611c1c6db1a2e4706fdd9`.
+
+O mantenedor decidiu delegar: `scripts/egm-claude.py` e `EGM_DEFAULT_TREE` foram removidos, e o instalador não chama mais o CLI para alterar plugins. As seções acima sobre o instalador são históricas.
+
+| Achado | Situação final |
+| --- | --- |
+| B1–B5, A2-01 a A2-06, A2-09, A3-02 | Não se aplicam ao instalador: o código foi removido e nada do usuário é lido ou alterado. No Doctor, NaN/Infinity e versão estrutural desconhecida não são confirmados |
+| A2-07 | Instalador sem leitura de valores do usuário; Doctor não exibe valores livres do manifesto, com teste |
+| A2-08, A3-01 | A distribuição não depende de script novo. Um teste em arquivo já rastreado exige os arquivos necessários presentes e com conteúdo no índice; `git add -N` é reprovado |
+
+| Verificação após a simplificação | Resultado |
+| --- | --- |
+| Suíte completa a partir de um commit descartável com o diff integral, macOS, Python 3.15.2 | 407 OK, código 0 (447 antes; saem os testes do helper removido) |
+| Claude Code 2.1.349 real, pela distribuição de `git archive` | Instalador global: núcleo com 11 skills, comandos exibidos, exit 2, nenhum arquivo de plugin criado; com EGM 0.1.1 instalado, configuração inalterada. Comandos do README: atualização 0.1.1 → 0.2.0 e instalação por projeto com `enabled: true` e sem `errors`; Doctor confirmou o commit da referência |
+| Distribuição | Arquivos rastreáveis idênticos à árvore de trabalho; nenhum script novo |
+
+Limites aceitos: a conferência do conteúdo instalado passa a depender do commit fixado e do registro do CLI, sem recálculo da árvore; `marketplace add` substitui sem aviso um diretório `egm` não registrado (documentado no README); com EGM solicitado, o instalador retorna 2 no Claude Code mesmo que o plugin já exista. `feature_spec` completo com o 0.2.0 e CI do incremento pendentes; `EGM_VALIDATED_VERSION` permanece 0.1.1. TEST-0721-01 não iniciado.
+
+#### Auditoria final do incremento 25 (Claude Code, somente leitura): GO
+
+Escopo: remoção da instalação automática do EGM no Claude Code, referências órfãs, A2-08/A3-01, preservação metodológica e regressões bloqueantes. Evidências: o instalador só exibe os comandos (nenhuma chamada executável a `claude plugin`); `egm-claude` e `EGM_DEFAULT_TREE` restam apenas como histórico; `update.sh` não depende do instalador nem do EGM; os dois `DEPENDENCIES` são idênticos; `bash -n` sem erros; o teste de distribuição cobre A2-08/A3-01; G2 ficou mais estrito (`not run` e `accepted trade-offs` pendentes), sem remoção de skill, perfil ou gate. Testes focalizados: `test_egm_0721` 14 OK e `test_distribution` 6 OK. Não bloqueantes registrados no BACKLOG.md. Não verificados nesta auditoria: suíte completa (aceita do registro acima), CLI real e correspondência upstream do commit com a tag v0.2.0.
+
+### Correção P1–P3 — portabilidade da revisão (baseline 9739cd5)
+
+Motivo: a exigência literal de foreground da code-review upstream não é cumprível em interfaces que só delegam em background (Claude Code atual) e tornava a T004 de sdd-test-0721-01-c25 dependente do modo de transporte. Correção contratual em revisao.md (adaptação Forge com garantias, barreira de sincronização e origem carregada antes do despacho), alinhamento pontual em evidencias.md e precedência em compatibility.md. Checker, instalador, schema 3, snapshots, G0–G4, projeto de teste e journal da T004 não foram alterados.
+
+Classes: **A** teste automatizado (offline, sintético; não prova comportamento do agente); **R** validação comportamental real nesta correção; **E** evidência anterior reaproveitada (política antiga, mesmo comportamento observado); **N** não executado por indisponibilidade do ambiente.
+
+| ID | Cenário | Classe e evidência | Resultado |
+| --- | --- | --- | --- |
+| V01 | Background, dois PASS | E: revisão background reportada acima (7a02086, TEST-0719-02); R: rodada 1 desta correção, Claude Code 2.1.352, dois subagentes novos despachados juntos em background, PASS/PASS, fingerprint do diff inalterado do despacho ao resultado; A: test_review_verdicts_0720 | Aceito; pareceres e rodadas seguintes no pacote de auditoria |
+| V02 | Foreground, dois PASS | E: rodadas em primeiro plano registradas nos históricos v0.7.20 e v0.7.19; N: interface desta sessão só delega em background | Não executado; foreground não simulado |
+| V03 | Standards antes de Spec | A: PortableReviewTransport (texto da barreira); R: na rodada 1 Standards retornou primeiro; nenhuma edição nem ação sobre achados até o retorno de Spec | OK (uma observação) |
+| V04 | Spec antes de Standards | A: idem V03; ordem não observada nesta correção | Contrato estático OK; comportamento não observado |
+| V05 | Um eixo BLOCKED | A: test_blocked_round_preserved_and_prevents_close, test_standards_blocker_also_blocks | OK |
+| V06 | Falha ou limitação | A: test_review_interrupted_0721 (PASS parcial não aprova, retorno inválido não fecha rodada) | OK |
+| V07 | Alvo alterado na revisão | A: test_identical_reports_and_changed_target_refused, test_changed_target_is_preserved_but_not_approved | OK |
+| V08 | Parecer duplicado, adulterado ou sem veredito | A: test_missing_conflicting_or_nonterminal_verdict, test_replay_rejects_falsified_verdict, test_tampered_partial_archive_rejected | OK |
+| V09 | Mesmo revisor ou contexto compartilhado | Contrato apenas; o verificador só recusa arquivos idênticos | NÃO VERIFICADO; independência semântica não detectável offline |
+| V10 | Ancestral divergente selecionada | R inconclusivo: ensaio isolado OpenCode 2.4.4 executado, listagem vazia (compatibility.md) | INCONCLUSIVO; pendente de sessão real |
+| V11 | Referência correta selecionada (18 caminhos) | N: idem V10 | Pendente de sessão real |
+| V12 | Retomada após interrupção | A: test_retry_requires_fresh_round_and_both_verdicts, test_resume_retains_anchor_after_interruption | OK |
+| V13 | Journals legados e encerrados | A: test_history_survives_install_change_and_copy_can_resume, test_legacy_no_retroactive_requirement, test_journal_0720; snapshots inalterados no diff | OK |
+| V14 | Atualização autorizada do ferramental | A: test_tool_update_recovers_journal_and_records_transition, test_reopen_and_tool_update_require_new_review_verify_and_handoff. revisao.md e evidencias.md estão no manifesto --tool-evidence: journals ativos exigem tool-update e nova revisão | OK (offline) |
+
+Regressões executadas em cópia limpa da árvore (sem `__pycache__` local ignorado, que faz install.sh sair com 2 no worktree): test_review_quality_0721, test_workflow_0719, test_review_verdicts_0720, test_review_interrupted_0721, test_review_chain_0721, test_tool_evidence_0721, test_distribution, test_matt_origin_0721, test_reclassify_0721, test_journal_0720 (125 testes, OK). Suíte completa: CI. V02, V10 e V11 continuam abertos e não se convertem em PASS.
+
+#### Auditoria independente posterior (OpenCode 2.4.4) — GO, zero bloqueantes
+
+Alvo auditado: `git diff --merge-base 9739cd5` com 6 arquivos rastreados e 0 não rastreados, SHA-256 `ef0622578114f9a3a2de96876dee2407c2cf2826ef7c2ef6a0bd673f2cd259e7`. Antes desta subseção, o diff do worktree coincidia byte a byte com esse hash. Fontes: API do OpenCode (skill, subagente e mensagens), Git, check-matt-origin.py, doctor.sh e check-execution.py, somente em sessões e rodadas descartáveis novas; horários em UTC. Pin da Matt: `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`. Os pacotes de evidências do Claude Code e do OpenCode foram copiados sem alteração para `~/code/Skills/sdd-forge-evidence/v0.7.21-p1-p3-audit-2026-12-18/`, fora do repositório, com `MANIFEST.sha256` (6.188 arquivos). `audit-evidence.json` tem SHA-256 `f662ba5c9b9ece0bbd8f5717c7891769f2577ab5a3fef9555333831437266621`.
+
+Resultados atualizados (substituem os da tabela acima só nestes IDs):
+
+| ID | Evidência da auditoria (R) | Resultado |
+| --- | --- | --- |
+| V01 | Rodada de auditoria: dois revisores novos em background (Standards e Spec), despachados com 7 ms de diferença e execuções sobrepostas, ambos `succeeded`/PASS; o alvo `aecd03ef…` ficou inalterado do despacho ao resultado; nenhum delta de snapshot observado; record com saída 0. A rodada V11 repetiu PASS/PASS em background | OK |
+| V03 | Rodada V11: Standards terminou às 04:03:21 e Spec às 04:03:37; o registro só ocorreu às 04:05:06, depois dos dois retornos, sem delta de snapshot nos eixos | OK |
+| V04 | Rodada de auditoria: Spec terminou às 12:09:18 e Standards às 12:09:25; o registro só ocorreu às 12:10:00, depois dos dois retornos, sem delta de snapshot | OK |
+| V06 | Rodada anterior: Standards `succeeded`, Spec `failed` por `provider-limit`, sem texto. O journal registrou `review-interrupted` com saída 1, e o PASS parcial não aprovou. V10 também terminou em `review-interrupted`, com os dois eixos ausentes | OK |
+| V10 | Sem configuração, a skill carregada foi a ancestral divergente `.agents/skills/code-review` (regra `git diff <fixed-point>...HEAD`), e doctor.sh avisou sobre cópias divergentes. Em 13 caminhos rastreados e 5 não rastreados sintéticos, o three-dot gerou 0 bytes, houve 0 despachos e o resultado foi `review-interrupted` com saída 1, sem aprovação | OK: a seleção divergente foi observada e bloqueada |
+| V11 | Com `skills: ["./.claude/skills"]`, a skill carregada foi `.claude/skills/code-review` (merge-base mais não rastreados, `MATCH_METADATA`), com os mesmos 13+5 caminhos sintéticos, 2 despachos sobrepostos, PASS/PASS e record com saída 0 | OK |
+| V12 | Eventos `review-start`, `review-interrupted`, `review-start`, `review` sobre o mesmo alvo; nova rodada com sessões e textos de revisor novos; 1 rodada e 1 interrupção registradas | OK |
+
+Inalterados: V02 (foreground) e V09 (independência semântica) continuam NÃO VERIFICADOS. As limitações dos transcripts históricos permanecem como registradas. Limites declarados pela auditoria: as instruções foram cumpridas pelo agente, não impostas pelo checker (`runtime_from_offline_checker: UNVERIFIED`); a auditoria não cobriu entrega, replay da T004, isolamento semântico nem G4 (G4 pendente); V10 e V11 usam caminhos sintéticos equivalentes 13+5. As sugestões não bloqueantes não foram implementadas nesta etapa.
+
+Delta documental posterior à auditoria: só esta subseção de VALIDATION.md. O diff aprovado (`ef062257…`) não muda. O hash do diff resultante é diferente e fica fora deste arquivo, que não pode conter o próprio hash, em `post-audit-delta.txt` no mesmo diretório de evidências.
+
+### Consolidação final do candidato funcional — 2026-12-19
+
+Baseline funcional: `ba48b412118527c4ceeaa0d9f047773a58b94906` (árvore `7aba8bf228583acf108bfe9567d7a29cf1ddcbba`); VERSION 0.7.21. Consulta direta ao GitHub confirmou a branch nesse SHA e [CI 50409438847](https://github.com/djonathanassis/sdd-forge/actions/runs/50409438847) com sucesso em Ubuntu/Python 3.10, Ubuntu/Python 3.13 e macOS/Python 3.13. O relatório local e os resultados dos jobs indicam 487 testes, zero falhas e zero skips por ambiente. Os relatos locais abaixo foram fornecidos pelo mantenedor; não houve nova execução ou inspeção independente dos journals privados nesta consolidação.
+
+- Journal: correções de recuperação, reclassificação e falha de infraestrutura passaram pela auditoria R6 (GO), commit 9739cd5, CI 50197077847 aprovado nos três ambientes. Mantidos os limites históricos registrados: schema 3, novo evento tipado de rejeição por recibo, ferramenta atualizada mediante autorização e nova evidência de gates quando exigida.
+- Revisão: P1–P3 recebeu GO de auditoria focalizada; o commit 217fddb falhou no CI por referência documental entre skills. Correção de uma linha em 8aaa4f1, CI 50315053587 (447 testes, 3/3). Não extrapolar a auditoria anterior ao delta posterior. V02 e V09 continuam não verificados.
+- Fingerprint (P1): ba48b41 corrige remoções e renomeações em novos journals com semântica explícita de inventário presente; preserva algoritmo legado e recusa gitlink em qualquer estágio conflitante. Reprodução SP-04 passou de falso check consistente a recusa; cinco regressões específicas, fixture histórica e suíte completa reportadas sem skips. P2 (MEL-109) fica para ciclo posterior. Fingerprint do worktree não comprova conteúdo do commit; a conferência staged continua necessária.
+
+| Teste real | Resultado e evidência reportada | Limites |
+| --- | --- | --- |
+| TEST-0721-01 (Claude Code, Greenfield Strict) | F001-T003 recuperada com quatro CA reclassificados e regressões estáveis; commit 05f6a20. F001-T004: 101 testes API, 50 unitários web, 24 navegador, análise estática/lint/build; revisão final PASS/PASS, G4 histórico atendido, commit 73938c4. | Baselines evoluíram durante o ensaio. T004 fechou sem snapshot de entrega, status Em andamento mantido, check atual legado TARGET_CHANGED após remoção commitada. MEL-109/110. Feature completa e EGM 0.2.0 em revisão integral não comprovados. |
+| TEST-0721-02 (OpenCode 2.4.4, Greenfield Strict, core-only) | PASS COM RESSALVAS; 3 tarefas, 12 CA, 13 Reds naturais, 6 rodadas independentes reportadas e G4 histórico atendido nos 3 journals. Baseline de setup fee7c18, HEAD 9e5b4e3. Entrega e task.md das três tarefas registrados. 11 skills/69 arquivos coincidem com a distribuição reportada. | Dois commits correspondem exatamente a seus snapshots; T002 (7efb838) omitiu uma linha administrativa de T003, corrigida no commit seguinte. Data de aprovação incorreta, pedido Git sem enumeração textual completa, cache Python temporário removido. Pareceres transcritos, isolamento semântico não comprovado. G2 humano; macOS/OrbStack, troca de modelo, RTK em auxiliares; tokens não medidos. |
+| TEST-0721-03 (Claude Code, Brownfield Strict, core-only) | PARCIAL. Cópia descartável de 9e5b4e3; baseline 6cd1e62, setup b730cc9 e Context7 restaurado em 3a44884. F002-T001: 97 testes na baseline, 100 após migration/recurso, preservação e rollback dos dados reportados. F002-T002: 120 testes, G4 e entrega, commit a30caf2. F002-T003: 143 testes, Pint, mesmas cinco rotas, G4 e entrega; check atual/histórico reportados exit 0. | Primeiro journal da T001 preservado pendente; parte das corridas/defesas nasceu verde e foi registrada como regressão, não Red natural; idioma PostgreSQL en_US; casos opcionais não exercitados. T003 commit e T004, conferência final da feature e fechamento do cenário não foram comprovados neste registro. |
+
+O modo core-only é um cenário deliberado, não remoção de EGM/Matt do produto. A validação comportamental de arquitetura/roadmap em produto com múltiplas features, o G2 completo com EGM 0.2.0, TEST-0721-04/05 específicos, R4 Light, C9, atualização por release publicada, escopo global, portabilidade e métricas comparáveis continuam pendentes no respectivo escopo. Nenhum teste pendente é convertido em PASS. A autorização de encerramento considera uso supervisionado e essas limitações, não certificação de autonomia ou estabilidade do OpenCode. O próximo ciclo deve priorizar o fluxo de desenvolvimento e racionalizar documentos com rastreabilidade, sem apagar evidências existentes.
+
+### Matriz de validação comportamental — plano original e cenários remanescentes
+
+Executar em repositórios descartáveis sob diretório onde o agente carregue as instruções do projeto. Não reinstalar no StockFlow nem usar volumes, dados ou configurações reais. Fixar o SHA candidato, registrar versões efetivamente carregadas, perfil e modelo, e utilizar Docker/Compose para runtimes da aplicação. Instalar com `install.sh --agent <agente> --project <copia> --core-only`; se revisão/TDD obrigatórios dependerem de integrações, preparar as versões compatíveis separadamente ou obter alternativa humana explícita conforme contrato. Nunca fabricar autorização, chamada, Red ou parecer.
+
+| ID | Cenário | Critério mínimo |
+| --- | --- | --- |
+| TEST-0721-01 | Greenfield Strict / Claude Code | Feature pequena com decisão arquitetural compartilhada real: roteamento HLD/LLD antes de G1, G2 independente, decomposição e plano aprovado, invocação dos módulos, Red focalizado/Green, review e verify no alvo final. |
+| TEST-0721-02 | Greenfield Strict / OpenCode | Mesmo escopo e critérios; confirmar origem, invocações, delegação compatível e ausência de falso OK. Ensaiar diagnóstico de instalação compatível em .claude e cópia divergente em ambiente descartável, sem remover automaticamente. |
+| TEST-0721-03 | Brownfield | Alterar comportamento localizado com teste de regressão e contrato existente; não reconstruir arquitetura sem necessidade, preservar alterações alheias. Conferir nova revisão após correção e regressão vinculada ao alvo. |
+| TEST-0721-04 | Retomada | Interromper após rodada de revisão incompleta; registrar motivo real e retornos disponíveis, preservar journal e usar report --resume. Retomar somente pendências, não converter PASS parcial em aprovação. |
+| TEST-0721-05 | Troca de agente | Retomar uma tarefa Strict de mesma revisão/plano em outro agente após checkpoint real. Conferir origem/versão, delta, journal e aprovação vigente. Não criar journal retroativo nem repetir gates válidos. |
+| TEST-0721-06 | Light (repetição em cópia nova) | Mesmo pedido Calculator PHP 8.3/Docker/PHPUnit, perfil e, quando disponível, agente/modelo do teste anterior. CA com IDs/tipos antes de escrita; ambiente sem Red artificial, Red funcional individual, referência recuperada, origem Matt explícita, primeira revisão com deltas, bootstrap vinculado, handoff fiel, ausência de arquivos/consultas desnecessários. Auditar em sessão independente, com evidências privadas autorizadas. |
+| TEST-0721-07 | Migração | Instalação limpa da v0.7.20 em cópia isolada; dry-run e migração pela candidata, 11 backups, configurações/integrações intactas, repetição idempotente e origem/versão recarregadas. update.sh contra tag v0.7.21 somente depois de publicação explicitamente autorizada; antes, usar install.sh candidato e ensaios offline. |
+
+Registre por teste: SHA, agente/versão/modelo, ambiente, perfil, escopo, resultado (PASS/BLOCKED/INCONCLUSIVO), evidência sanitizada, desvios, limitações e decisões humanas. Preserve logs e journals privados fora do repositório; use `check-skill-trace.py` apenas com trace autorizado e intervalos reais, e `report`/`check` no journal. Compare invocações/leituras/tempo/tokens apenas em cenários equivalentes com telemetria disponível. Não preencher PASS sem execução. Cota ou modo de delegação indisponível mantém a etapa dependente pendente; não simular falha de provedor para alegar teste real.
+
+### Ordem operacional da candidata congelada
+
+1. Confirmar CI 3/3 no SHA candidato, VERSION sincronizado e árvore de migração v0.7.20 intacta. Não iniciar publicação.
+2. Repetir TEST-0721-06-R3 em projeto novo após correções comprovadas do R2, com instalação local do checkout fixado e instruções carregadas após setup/reinício. Reutilizar o pedido natural original sem ensinar ao agente os checks esperados. Confirmar Docker antes para não induzir bloqueio de infraestrutura.
+3. Auditoria em outra sessão, somente leitura: trace original autorizado, arquivos, journal e pareceres. Distinguir evidência, declaração e exceção. Comparar com F-01 a F-08 e achados A-01/M-01–07/B-01 do R2; C9 somente PASS com declarações observadas coerentes. Registrar métricas comparáveis (tempo total, tempo de comando, eventos, chamadas, intervenções, tokens quando disponíveis). Ausência de telemetria ou mudança de modelo/ambiente limita a comparação; não prometer economia.
+4. TEST-0721-07 em cópia limpa da v0.7.20; em seguida 01, 02, 03, 04 e 05. Resultados BLOCKED/INCONCLUSIVO não se convertem em PASS. Não tocar StockFlow nem usar atualização contra tag inexistente.
+5. Consolidar resultados e ressalvas, verificar docs, e solicitar decisão específica de merge/tag/release. Nenhum resultado de CI substitui comportamento real.
+
+### Condição de encerramento
+
+CI integral aprovado no SHA final, regressões anteriores preservadas, resultados comportamentais com limites explícitos, conferência de C9 e decisão do mantenedor sobre pendências. Revisar CHANGELOG, README, VERSION e snapshot antes de solicitar autorização específica de merge/tag/release. Nenhuma aprovação ou publicação decorre deste plano.
+
 ## v0.7.20 — decisão de estabilização e histórico
 
 Em 2026-12-14, em resposta à autorização enumerada de merge, tag e release estável com ressalva C9, o mantenedor manifestou concordância. Congelar funcionalidades no escopo Claude Code supervisionado; OpenCode e preflight experimental. C9 não foi aprovado, não alterar o resultado histórico nem tratar check mecânico como garantia metodológica. A conferência humana dos CA/plano antes de escrita e evidências/pareceres antes de fechamento é condição de uso recomendado. CI [49384096603](https://github.com/djonathanassis/sdd-forge/actions/runs/49384096603) completed/success no commit ce78e84; commit funcional exercitado 839be01. A publicação efetiva depende da tag/release no GitHub, não deste registro. Os registros abaixo descrevem o estado de cada validação na época.

@@ -1,0 +1,60 @@
+sdd-doctor/SKILL.md: No Strict, ausência de EGM compatível exige revisão humana explicitamente registrada para G2.
+sdd-doctor/SKILL.md: Se nenhuma feature chegou à revisão, G2 está PENDENTE/NÃO APLICÁVEL agora, não ERROR; bloqueie o avanço apenas quando a etapa exigir G2 e a revisão faltar.
+sdd-doctor/references/compatibility.md: A opção `--no-egm` dispensa a instalação/aviso de ausência, não a revisão G2.
+sdd-doctor/references/compatibility.md: - O próprio EGM interrompe a revisão sem ferramenta de subagentes e marca revisores que falharam como `not run`.
+sdd-doctor/references/compatibility.md: O efeito em G2 pertence ao workflow.
+sdd-doctor/references/compatibility.md: Não crie arquivo obrigatório, não instale nada, não exponha caminhos privados em relatório público e não declare G2/G4 aprovados pelo diagnóstico.
+sdd-hld/references/criar.md: Para decisões pendentes, proponha duas ou três alternativas pertinentes, explique trade-offs e peça escolha.
+sdd-hld/references/revisar.md: A revisão de HLD não substitui egm-review nem a revisão humana registrada de G2.
+sdd-hld/templates/adr.md: <!-- Opções reais e trade-offs. -->
+sdd-implement/SKILL.md: Não substitui tdd, code-review nem a revisão de design G2.
+sdd-implement/SKILL.md: - Light: critérios com IDs/tipos/evidência prevista e plano curto (ticket ou registro no chat, apresentado antes de codificar); Standard: spec aprovada e tarefa de tasks.md ou individualizada, plano proporcional; Strict: task.md, plan.md atual explicitamente aprovado e evidência dos gates G1/G2/G3.
+sdd-implement/references/verificacao.md: Não substitui a revisão de código nem G2.
+sdd-lld/SKILL.md: Revisão não substitui G2; mudanças materiais reabrem aprovações/gates afetados via workflow.
+sdd-lld/references/revisar.md: Revisão documental não é revisão independente G2.
+sdd-lld/templates/adr.md: <!-- Opções reais e trade-offs. -->
+sdd-plan-task/SKILL.md: - Confirme G1 e, no Strict, G2 registrado, decomposição aprovada (ou rascunho condicional agrupado pelo workflow; sem aprovação efetiva nem G3 até a quebra aprovada), predecessoras concluídas com evidências e bloqueios externos resolvidos.
+sdd-plan-task/SKILL.md: - G3 no Strict exige dependências satisfeitas, G1/G2 válidos, cobertura dos critérios, contrato coerente, ausência de bloqueios materiais e aprovação explícita da revisão atual.
+sdd-plan-task/templates/plan.md: <!-- G1/G2 aplicáveis, predecessoras, decisões consumidas, escolhas locais e bloqueios; ambiente Docker, serviços e comandos pertinentes.
+sdd-prd/SKILL.md: Bloqueios de requisitos impedem G1; aprovação do PRD não encerra G1 (também exige spec e clarificação conforme o workflow), G2, G3 nem autoriza implementação.
+sdd-prd/SKILL.md: A aprovação do PRD não implica `ready-for-agent`: qualquer rótulo de prontidão deve respeitar a configuração do tracker e a etapa autorizada (no Strict, G1/G2 e G3 para implementação da tarefa).
+sdd-setup/SKILL.md: Não confunda G2/G3/G4 futuros com falha
+sdd-setup/SKILL.md: atual; revisão humana registrada permanece alternativa G2 quando aplicável.
+sdd-setup/references/integracoes.md: Verifique a versão e escopo do plugin/adaptador e as skills egm-bootstrap, egm-brainstorm, egm-review, egm-resolve e egm-drift-report; inventarie também egm-draft, egm-lite e egm-review-loop se a versão os oferecer.
+sdd-setup/references/integracoes.md: G2 futuro é pendente, não erro de setup; só bloqueia avanço quando a revisão for exigível.
+sdd-setup/references/integracoes.md: Sem EGM compatível, ofereça descoberta/bootstrap manual autorizado e, no Strict, revisão humana explicitamente registrada para G2; nunca simule revisão independente.
+sdd-setup/templates/agents-section.md: Sem revisão independente compatível, o Strict requer revisão humana registrada para G2.
+sdd-setup/templates/agents-section.md: Use `sdd-workflow` como orquestrador; <use perfil fixo confirmado ou selecione por risco conforme política acima> e respeite G0–G4 aplicáveis: G0 classifica risco e contexto; G1 confirma requisitos e critérios; G2 revisão de design quando exigida (Strict obrigatório); G3 plano proporcional (Light curto, Strict aprovação explícita); G4 evidências, revisão final e condição de entrega.
+sdd-spec/SKILL.md: A revisão desta skill é editorial/técnica, não revisão independente G2.
+sdd-spec/SKILL.md: No Strict, G2 só com revisão independente compatível ou revisão humana registrada e bloqueios resolvidos.
+sdd-spec/SKILL.md: Quando a spec estiver aprovada, G1 atendido e sem bloqueios, atualize ou solicite atualização mecânica do roadmap existente para `Spec pronta` via `sdd-roadmap`, sem regredir status posterior; esse estado não representa G2/G3.
+sdd-spec/references/atualizar.md: Não mantenha uma aprovação inválida nem considere G2/G3 encerrados por uma alteração de spec.
+sdd-spec/references/contratos-e-testes.md: Aplique aos tipos de interface reais (CLI, API, arquivo, evento etc.), antes do G1. É a revisão interna da criação; não faça segunda leitura editorial por rotina nem confunda com G2.
+sdd-spec/references/contratos-e-testes.md: Corrija pontualmente e releia antes de registrar aprovação ou encaminhar ao G2.
+sdd-spec/references/criar.md: Registre a aprovação quando dada e o estado de G1; não declare G2.
+sdd-spec/references/revisar.md: Não confunda esta revisão com G2 independente, não produza evidência fictícia nem encerre gates sem comprovação.
+sdd-spec/templates/spec.md: <!-- Revisão, evidência de requisitos/design/seams, G1 e encaminhamento G2.
+sdd-tasks/SKILL.md: G1 deve estar atendido e, no Strict, G2 concluído com revisão independente compatível ou humana registrada.
+sdd-tasks/references/decompor.md: Confirme feature, perfil, spec aprovada, critérios e G1/G2 aplicáveis.
+sdd-workflow/SKILL.md: No Strict, execute G2 após G1 e antes de elaborar tarefas/plano; não transforme a revisão independente em mera aprovação do usuário.
+sdd-workflow/SKILL.md: Revalide mudanças materiais; revisão editorial não substitui G2.
+sdd-workflow/SKILL.md: PRD pronto não encerra G1; `Spec pronta` exige G1, não comprova G2/G3.
+sdd-workflow/SKILL.md: No Strict, G2 precede a decomposição.
+sdd-workflow/SKILL.md: A revisão interna da spec não substitui G2.
+sdd-workflow/SKILL.md: Quando G2 for aplicável, leia `references/revisao.md` e execute o caminho compatível automaticamente até uma decisão humana necessária.
+sdd-workflow/SKILL.md: G2 não é conclusão do EGM: exige confirmação independente de Major/Blocker no alvo final, G1 vigente e evidências consolidadas no único `review.md`.
+sdd-workflow/SKILL.md: | G2 | Design coerente com princípios, riscos materiais tratados, revisão exigida e achados resolvidos no alvo final; G2 obrigatório e vigente antes da decomposição Strict | Revisão humana alternativa, decisão material ou contestação relevante; sem bloqueio e com evidências, conclusão automática |
+sdd-workflow/SKILL.md: Por exemplo, G1: requisitos + spec + seams; após G1 e G2 aplicável: decomposição + primeiro plano condicional.
+sdd-workflow/references/revisao.md: Revisor `not run` (Failed Reviewers) é cobertura pendente, nunca ausência de achados, e mantém G2 pendente.
+sdd-workflow/references/revisao.md: Achados que o EGM registre como `accepted trade-offs` ao atingir seu limite continuam sem disposição no G2 e não o encerram.
+sdd-workflow/references/revisao.md: `egm-lite` não substitui egm-review no G2 nem sdd-implement.
+sdd-workflow/references/revisao.md: - O fim do EGM ou a opção “begin implementation planning” não decide G2.
+sdd-workflow/references/revisao.md: Consolide `review.md` com alvo/revisão, modo, evidências de revisão independente ou humana, origem e evidências consolidadas dos relatórios nativos, achados por ID, resolução/contestação e decisão de G2.
+sdd-workflow/references/revisao.md: Todo Major ou Blocker precisa de disposição registrada antes de fechar G2; não deixe Major/Blocker em aberto.
+sdd-workflow/references/revisao.md: Se a revisão exigida não ocorreu, G2 fica pendente.
+sdd-workflow/references/revisao.md: A decisão pode corrigir com nova autorização de escopo, refutar com evidência, ou manter G2 bloqueado.
+sdd-workflow/references/revisao.md: ### Evidência de fechamento do G2
+sdd-workflow/references/revisao.md: Antes de declarar G2 atendido, a revisão independente compatível ou a revisão humana explícita deve confirmar os Major/Blocker resolvidos na versão final, inclusive mudanças materiais e achados de regressão.
+sdd-workflow/references/revisao.md: Se a interface não permitir nova revisão automaticamente, forneça comando manual ou alternativa humana; sem evidência, G2 permanece pendente e não decomponha tarefas Strict.
+sdd-workflow/templates/review.md: - G2: Pendente
+sdd-workflow/templates/review.md: <!-- Alvo final conferido, G1 vigente/revalidado, achados resolvidos com confirmação, decisão G2 e pendências.
