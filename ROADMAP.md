@@ -38,6 +38,21 @@ Próxima validação: Greenfield Strict, TEST-0721-01 (Claude Code) e depois TES
 
 Incremento 25 (EGM 0.2.0): referência, doctor e contrato de G2 atualizados; instalação e atualização do plugin no Claude Code delegadas ao usuário. Sem novas skills, perfis ou gates. Ver VALIDATION.md. Escopo funcional da v0.7.21 congelado: só defeitos que comprometam o uso profissional; o restante segue no BACKLOG.md para versões posteriores. CI do incremento pendente.
 
+### Encerramento do candidato funcional — 2026-12-19
+
+Baseline congelada: `ba48b412118527c4ceeaa0d9f047773a58b94906`. [CI 50409438847](https://github.com/djonathanassis/sdd-forge/actions/runs/50409438847) confirmado em 3/3 ambientes; 487 testes sem falhas ou skips por ambiente, conforme o relatório de execução. A consolidação posterior é documental. O mantenedor autorizou finalizar o ciclo com os limites conhecidos; o registro não implica que a tag ou release já exista.
+
+| Cenário | Resultado registrado |
+| --- | --- |
+| TEST-0721-01, Greenfield Claude Code | Execução funcional reportada até F001-T004; recuperação de journal e revisão exercitadas. Entrega T004 com limitações MEL-109/110. Não declarar a feature inteira concluída. |
+| TEST-0721-02, Greenfield OpenCode core-only | Aprovado com ressalvas; três tarefas e 12 CA reportados. OpenCode permanece experimental. |
+| TEST-0721-03, Brownfield Claude Code core-only | Parcial: F002-T001 a T003 com G4 e entrega registrados; T004 e conferência final não comprovadas. |
+| TEST-0721-04/05 | Retomadas e troca de modelo observadas em outros ensaios; cenários específicos ainda não concluídos. |
+| TEST-0721-06 | Resultados R2/R3 preservados; C9 e R4 não aprovados por esta consolidação. |
+| TEST-0721-07-R2 | 11/11 no escopo de migração local já registrado; não equivale a update.sh de release publicada. |
+
+Decisão de escopo: encerrar o desenvolvimento funcional da v0.7.21 para uso supervisionado, com ressalvas explícitas em VALIDATION.md; não prometer execução autônoma, compatibilidade universal ou economia comprovada. A confirmação do CI da consolidação e a publicação são passos distintos. Não alterar o SHA funcional, os históricos, os gates ou as integrações nesta etapa.
+
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 
 As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 permanece congelada para validação e correções comprovadas.
@@ -51,6 +66,14 @@ As propostas abaixo não são integrações aprovadas, instaladas ou validadas. 
 | v0.7.26 | Melhoria contínua | MEL-107 | Adaptar Task Observer em sdd-observer experimental sob demanda; reaproveitar evidências, sem autoalteração de skills ou aprovação de gates. |
 | v0.7.27 | Memória persistente | MEL-108 | Claude-Mem opcional, contexto seletivo por projeto e retomada pelo journal; memória não é evidência ou autorização. |
 | v0.8.0 | Consolidação multiplataforma | MEL-102–108, R21-01/06 | Validar combinações úteis, compatibilidade, manutenção, segurança e custo agregado. Reavaliar escopo e numeração conforme evidência. |
+
+### Direção prioritária para v0.7.22
+
+Antes de adicionar capacidades opcionais, revisar a coerência do fluxo de ponta a ponta, inspirado no desenvolvimento orientado a especificação: descoberta e entendimento do produto → requisitos e arquitetura → roadmap → especificação da funcionalidade → criação das tarefas → planejamento e implementação → testes, qualidade e revisão → entrega e próxima tarefa.
+
+Verificar se as fontes canônicas existentes (Concepts Brief, requisitos, HLD/LLD/ADR quando aplicáveis, roadmap, spec, índice de tarefas, task.md e plan.md) são produzidas e mantidas no momento adequado. Definir proporcionalidade explícita para projetos pequenos e Brownfield sem saltar materialmente etapas necessárias; reutilizar documentação existente, evitando arquivos vazios e duplicados. Não introduzir nova skill ou novo gate por padrão.
+
+EGM e Matt Pocock são especialistas complementares de descoberta, design e engenharia conforme seus contratos; Ponytail e untangle-codebase são propostas a avaliar, não integrações implementadas nesta release. Context7 é consulta opcional com fallback oficial/código instalado; RTK é auxiliar de eficiência, sem substituir evidência ou alterar o significado de comandos. Preservar core-only e os contratos atuais até aprovação do novo desenho. Tratar MEL-109/110 e o restante do backlog por impacto demonstrado, não como condição para reabrir indefinidamente a v0.7.21. O marco de setup inteligente (MEL-102) fica subordinado à priorização desse desenho. Nenhuma implementação v0.7.22 foi autorizada por este registro.
 
 ### Arquitetura e fronteiras
 
@@ -92,7 +115,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
-| v0.7.21 (candidata não publicada) | Confiabilidade, eficiência e experiência de uso | Congelada após correções R2; CI 381 testes por ambiente, 3/3 no SHA 7e755f3; protocolo R3 preparado, C9 e cenários reais pendentes |
+| v0.7.21 (candidata congelada) | Confiabilidade, eficiência e experiência de uso | Baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas; publicação a confirmar |
 | v0.7.22–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
 | v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |

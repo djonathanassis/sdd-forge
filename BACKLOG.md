@@ -245,3 +245,15 @@ Auditoria R2 da correção pós TEST-0721-01 (NO-GO; A1–A4/M1–M3 corrigidos)
 | MEL-110 | Média | TEST-0721-01, F001-T004 | Limitação conhecida da entrega T004 (projeto de teste, não corrigida): commit local 73938c4 com task.md em "Em andamento" e critérios não marcados; G4 ATENDIDO sem snapshot de entrega, por isso o status administrativo não pôde ser registrado no journal original; `check` no HEAD acusava TARGET_CHANGED pela remoção de web/src/useAccountList.ts, antes da correção de fingerprint desta versão. Revalidar com o verificador corrigido antes de tratar a entrega como completa. | Registrada; decisão do usuário: opção (a), sem reabrir o journal. |
 
 Colisão de ID pendente: o planejamento v0.7.22 aprovado em 2026-12-16 (Ponytail/Untangle, ainda não registrado no ROADMAP) usa MEL-109 para a integração Ponytail. O MEL-109 acima é outro item. Renumerar um dos dois ao registrar aquele planejamento; nada foi alterado nele agora.
+
+### Encerramento funcional v0.7.21 — 2026-12-19
+
+A baseline `ba48b41` permanece congelada; CI 50409438847 com 3/3 ambientes aprovados. As evidências reportadas de TEST-0721-01/02/03 e a matriz remanescente estão consolidadas em VALIDATION.md. A correção P1 de fingerprint vale para novos journals com inventário presente explícito; não corrige retroativamente a entrega T004 de MEL-110. MEL-109 segue aberto. Não reclassificar achados históricos, C9, R4 ou cenários não exercitados.
+
+| ID | Prioridade | Origem | Melhoria e critério de validação | Estado |
+| --- | --- | --- | --- | --- |
+| MEL-111 | Alta | Direção v0.7.22 do mantenedor; TEST-0721-02/03 | Revisar o encadeamento das oito fases e suas fontes canônicas, incluindo Concepts Brief, requisitos, arquitetura e roadmap. Exercitar produto com múltiplas features e evolução Brownfield; justificar dispensas separadamente, preservar documentos existentes e status sem roadmap quando aplicável. | Proposta; desenho a aprovar |
+| MEL-112 | Média | Planejamento Ponytail/Untangle de 2026-12-16 | Avaliar Ponytail (novo ID, sem colisão com MEL-109) e o uso explícito de untangle-codebase, preservando diagnóstico nativo e autorização de refatoração. Validar contratos, compatibilidade, benefício e ausência de perda de evidência antes de integração. | Proposta; sem alteração do plano anterior ou instalação |
+| MEL-113 | Média | TEST-0721-02, desvio D1 | Avaliar conferência entre snapshot de entrega e conteúdo/caminhos realmente staged/commitados, incluindo omissões administrativas; preferir reutilizar controles existentes, sem tornar preflight experimental obrigatório sem validação. | Proposta; não implementada |
+
+Os IDs MEL-109/110 existentes permanecem inalterados. O novo ciclo prioriza o fluxo do produto, não novas integrações ou expansão indiscriminada do journal. Outras sugestões de qualidade e documentação permanecem proporcionais e não bloqueantes até avaliação.
