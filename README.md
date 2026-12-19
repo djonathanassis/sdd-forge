@@ -23,6 +23,20 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 
 `--core-only` instala apenas sdd-workflow e dez módulos próprios, sem rede. A instalação padrão baixa as skills selecionadas de Matt Pocock (incluindo dependências e setup) com Git. A referência padrão é o SHA `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; use `--matt-ref REF` para selecionar outra revisão. O commit é mostrado no terminal. Os módulos sdd-hld, sdd-lld, sdd-roadmap, sdd-prd, sdd-spec, sdd-tasks e sdd-plan-task são próprios e inspirados na Full Cycle; substituem sdd-design, sem instalar as skills originais. sdd-implement coordena a execução de uma tarefa autorizada. Preserve a configuração do agente e reinicie a sessão para descobrir os módulos.
 
+## v0.7.22 — A01: descoberta (em desenvolvimento)
+
+Para produto novo, o workflow conduz a descoberta e submete o Concepts Brief à aprovação do usuário antes da arquitetura, do roadmap e da primeira spec. Um brief equivalente aprovado é reutilizado. Para mudança localizada, a descoberta é proporcional e permanece na fonte de requisitos existente.
+
+EGM Brainstorm continua a primeira opção compatível. O fallback é a skill externa Product Brief da Full Cycle, com aprofundamento Matt (`grill-me`/`grill-with-docs` manuais ou primitivas invocáveis `grilling`/`domain-modeling`). Nenhuma entrevista é repetida por rotina. Se as integrações não estiverem selecionadas ou disponíveis, o workflow usa seu template nativo e o núcleo continua sem dependência de rede.
+
+**Instalação opcional do Product Brief:** a integração não altera o instalador nem o doctor. Se quiser usá-la, prepare a cópia externa no escopo autorizado:
+1. Consulte o commit fixado e os hashes dos arquivos no [contrato de descoberta](skills/sdd-workflow/references/descoberta.md).
+2. Faça checkout da revisão fixada de devfullcycle/imersao-ia1 em um diretório temporário. Confira os blobs de SKILL.md e assets/product-brief.md com `git hash-object`.
+3. Copie a pasta completa .claude/skills/product-brief para .claude/skills/product-brief (Claude Code) ou .opencode/skills/product-brief (OpenCode) do projeto, **somente se o destino não existir e não for symlink**. Preserve a licença MIT do repositório junto da cópia. Se houver conflito ou origem divergente, preserve os arquivos e use fallback nativo até resolução autorizada.
+4. Abra uma sessão nova se necessário e confirme a origem efetivamente carregada pela invocação nativa. Configure a seleção local da skill apenas com autorização; core-only não a aciona. Passe o caminho docs/concepts_brief.md à entrevista, sem criar product-brief.md paralelo.
+
+O commit funcional da v0.7.21 permanece a referência de migração; este delta de desenvolvimento não é um pacote de atualização para a mesma versão. A validação comportamental em Claude Code e OpenCode está pendente.
+
 ## v0.7.21 — escopo candidato
 
 As correções da candidata incluem origem/versão de integrações, Red focalizado por critério, evidência executável de ambiente, recuperação de referências, plano Light rastreável, retomada, deltas desde init e bootstrap em cópia vinculada. O Light não exige documentação formal nem testes artificiais de infraestrutura. As correções pós-R2 abrangem preparação manual capturada, diagnóstico de rejeições/retentativas, integridade focalizada da skill de implementação, cobertura e revisão neutra, fidelidade do handoff e trace híbrido. As skills coordenam as opções do journal; registros anteriores permanecem legíveis, sem reconstrução de provas. O mecanismo não intercepta escrita, não autentica o agente nem comprova semântica ou isolamento Docker. Veja VALIDATION.md para CI por SHA, limitações e matriz real. Instale o checkout fixado com install.sh em projeto descartável para validar, sem usar update.sh contra uma tag inexistente.

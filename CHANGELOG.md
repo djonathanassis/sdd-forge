@@ -1,5 +1,9 @@
 # Changelog — SDD Forge
 
+## v0.7.22 — em desenvolvimento, não publicada
+
+- A01 (MEL-111, primeira etapa): descoberta explícita do produto, brief global único aprovado antes das próximas etapas, reutilização de equivalente existente e descoberta local proporcional. EGM permanece primeira opção; Product Brief da Full Cycle em revisão fixada é fallback externo opcional, com Matt como aprofundamento complementar e procedimento nativo no core-only. Contrato, template e testes de distribuição/política; instalação externa pelo operador. Revisão comportamental pendente. Sem nova skill própria, novo gate, alteração do journal ou mudança de versão nesta etapa.
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional

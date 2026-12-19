@@ -35,6 +35,9 @@ Crie artefatos somente quando necessários; reutilize equivalentes existentes. N
 - Matt Pocock: <referência durável às instruções existentes ou política de uso condicional; não declarar configuração pronta sem evidência nem gravar pendência transitória>. Não duplicar trabalho SDD em `.scratch/` nem tratar `ready-for-agent` como autorização.
 - EGM: <política de uso e referência de configuração>. Sem revisão independente compatível, o Strict requer revisão humana registrada para G2.
 
+<!-- Inclua a linha abaixo apenas se o usuário selecionar essa integração opcional; caso contrário remova-a. -->
+- Product Brief da Full Cycle: fallback externo de descoberta, escolhido e usado somente conforme contrato e origem do sdd-workflow; instalação pelo operador, sem instalação automática.
+
 <!-- Inclua a diretiva abaixo somente se o caminho e o suporte da versão instalada estiverem confirmados; caso contrário remova-a. -->
 EGM artifact directory: docs
 - Documentação técnica: prefira o Context7 autenticado configurado pelo usuário quando exposto e identificável; não repita instância com cota esgotada na sessão; use fontes oficiais ou código instalado como fallback. Não altere MCPs nem exponha credenciais.
