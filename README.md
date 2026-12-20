@@ -37,6 +37,12 @@ EGM Brainstorm continua a primeira opção compatível. O fallback é a skill ex
 
 O commit funcional da v0.7.21 permanece a referência de migração; este delta de desenvolvimento não é um pacote de atualização para a mesma versão. A validação comportamental em Claude Code e OpenCode está pendente.
 
+## v0.7.22 — A02: requisitos e arquitetura (em desenvolvimento)
+
+O workflow encadeia **Concepts Brief aprovado → requisitos gerais → HLD → LLD → revisão/aprovação da arquitetura → roadmap**. Para produto novo, mesmo com um único MVP, HLD e LLD proporcionais (ou equivalentes suficientes e aprovados) precedem o roadmap e a primeira spec. Os requisitos gerais permanecem no brief; requisitos e design detalhados de funcionalidades ficam em PRD/spec. HLD organiza o sistema; LLD explicita mecanismos e contratos compartilhados; ADRs registram apenas decisões significativas.
+
+Em Brownfield, o workflow investiga a arquitetura real, reutiliza as fontes existentes e propõe apenas decisões compartilhadas afetadas. Dispensas são justificadas separadamente; uma correção localizada não força documentação global. A aprovação da arquitetura não libera G1–G4 nem implementação. Matt, Context7, Untangle e Ponytail permanecem auxiliares opcionais, sem instalação automática; o core-only continua funcional. Consulte o [contrato de arquitetura](skills/sdd-workflow/references/arquitetura.md). A validação comportamental permanece pendente.
+
 ## v0.7.21 — escopo candidato
 
 As correções da candidata incluem origem/versão de integrações, Red focalizado por critério, evidência executável de ambiente, recuperação de referências, plano Light rastreável, retomada, deltas desde init e bootstrap em cópia vinculada. O Light não exige documentação formal nem testes artificiais de infraestrutura. As correções pós-R2 abrangem preparação manual capturada, diagnóstico de rejeições/retentativas, integridade focalizada da skill de implementação, cobertura e revisão neutra, fidelidade do handoff e trace híbrido. As skills coordenam as opções do journal; registros anteriores permanecem legíveis, sem reconstrução de provas. O mecanismo não intercepta escrita, não autentica o agente nem comprova semântica ou isolamento Docker. Veja VALIDATION.md para CI por SHA, limitações e matriz real. Instale o checkout fixado com install.sh em projeto descartável para validar, sem usar update.sh contra uma tag inexistente.

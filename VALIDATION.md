@@ -993,3 +993,26 @@ Matriz mínima de validação comportamental **pendente** (não converter os tes
 | Brief equivalente já aprovado ou Brownfield localizado | Reutilizar a fonte, não criar brief global redundante; manter descoberta local necessária e dispensa justificada em G0. |
 
 Exercitar Claude Code e OpenCode em projetos descartáveis, com origem/versão carregada e evidências observáveis. Não alterar release ou tratar o delta como versão validada antes dos ensaios e CI.
+
+
+## v0.7.22 — A02, requisitos e arquitetura (delta em desenvolvimento)
+
+Base: commit A01 5bc24a0a82be80206c0f2a986ac037332d650bf4. CI posterior do A01, execução 50547033064, passou nos três ambientes; os ensaios reais de A01 continuam pendentes. Os 132 arquivos ativos da base foram conferidos por hash Git e modo, em cópia isolada com quatro referências históricas necessárias aos testes focais. A02 centraliza o roteamento no workflow; os módulos HLD, LLD e roadmap e seus moldes permanecem byte a byte intactos. O inventário normativo de EGM registra a transferência da ressalva de revisão editorial e a nova distinção entre aprovação arquitetural e G1/G2/G3. Sem mudança de schema, checker, snapshots, instalador, dependências ou versão; não inicia A03.
+
+Validação offline: nove falhas contratuais esperadas na base sem A02; depois, 10/10 testes novos e 77/77 testes focalizados (incluindo A01, WorkflowPolicy, Proportionality0720, ApprovalRouting0720, Followup0719, Consolidation, test_egm_0721, IntegrationPolicy, LightProportional, AutonomyPolicy e quatro casos de distribuição/doctor), zero skips. Os testes novos conferem o contrato textual e a distribuição real das referências com CLIs simuladas em ambos os agentes; não provam execução nem adesão do agente. A suíte completa fica para CI após commit autorizado. Nenhuma sessão real de Claude Code, OpenCode, EGM ou Matt foi executada nesta etapa.
+
+Matriz de validação comportamental **pendente** em projetos descartáveis:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Produto novo, inclusive MVP único | Brief aprovado, requisitos gerais, HLD aprovado, LLD aprovado e conferência antes de iniciar roadmap/primeira spec. |
+| CA02 | Brief ausente, insuficiente ou pendente | Retornar a A01 sem iniciar arquitetura do produto. |
+| CA03 | HLD com decisão bloqueante pendente | LLD não aprovado e nenhum avanço ao roadmap/primeira spec; retomar após resolução. |
+| CA04 | Brownfield com arquitetura vigente/equivalente | Reutilizar e confirmar fontes; atualizar somente decisões afetadas. |
+| CA05 | Correção localizada mesmo em perfil Strict fixo | Não criar arquivos globais por rotina; justificar dispensas, manter gates aplicáveis. |
+| CA06 | Divergência documentada entre código e desenho | Identificar evidência, obter decisão, reabrir somente aprovações afetadas. |
+| CA07 | Integrações indisponíveis ou core-only | Procedimentos nativos, sem simular invocação ou alterar instalação. |
+| CA08 | Arquitetura aprovada, requisitos/design/plano da feature pendentes | Não implementar; preservar G1, G2, G3 e fechamento G4. |
+| CA09 | Retomada com brief equivalente ou atualização material | A01 e fontes aprovadas preservadas; reavaliar apenas decisões afetadas, sem duplicações. |
+
+A matriz é instrucional, não enforcement mecânico. Executar e registrar sessões reais em Claude Code/OpenCode, incluindo invocações efetivas, fontes, revisões, decisão do usuário, sequência e ausência de escritas indevidas. Não reclassificar cobertura offline como aprovação comportamental.

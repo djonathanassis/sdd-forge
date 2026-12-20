@@ -37,7 +37,6 @@ sdd-spec/templates/spec.md: <!-- Revisão, evidência de requisitos/design/seams
 sdd-tasks/SKILL.md: G1 deve estar atendido e, no Strict, G2 concluído com revisão independente compatível ou humana registrada.
 sdd-tasks/references/decompor.md: Confirme feature, perfil, spec aprovada, critérios e G1/G2 aplicáveis.
 sdd-workflow/SKILL.md: No Strict, execute G2 após G1 e antes de elaborar tarefas/plano; não transforme a revisão independente em mera aprovação do usuário.
-sdd-workflow/SKILL.md: Revalide mudanças materiais; revisão editorial não substitui G2.
 sdd-workflow/SKILL.md: PRD pronto não encerra G1; `Spec pronta` exige G1, não comprova G2/G3.
 sdd-workflow/SKILL.md: No Strict, G2 precede a decomposição.
 sdd-workflow/SKILL.md: A revisão interna da spec não substitui G2.
@@ -45,6 +44,8 @@ sdd-workflow/SKILL.md: Quando G2 for aplicável, leia `references/revisao.md` e 
 sdd-workflow/SKILL.md: G2 não é conclusão do EGM: exige confirmação independente de Major/Blocker no alvo final, G1 vigente e evidências consolidadas no único `review.md`.
 sdd-workflow/SKILL.md: | G2 | Design coerente com princípios, riscos materiais tratados, revisão exigida e achados resolvidos no alvo final; G2 obrigatório e vigente antes da decomposição Strict | Revisão humana alternativa, decisão material ou contestação relevante; sem bloqueio e com evidências, conclusão automática |
 sdd-workflow/SKILL.md: Por exemplo, G1: requisitos + spec + seams; após G1 e G2 aplicável: decomposição + primeiro plano condicional.
+sdd-workflow/references/arquitetura.md: A aprovação arquitetural não substitui G1, G2 ou G3 da feature e não autoriza implementação, Git ou mudança de ambiente.
+sdd-workflow/references/arquitetura.md: Revalide mudanças materiais; revisão editorial não substitui G2.
 sdd-workflow/references/descoberta.md: A aprovação do brief não aprova G1 nem G2 e não autoriza implementação, Git ou instalação.
 sdd-workflow/references/revisao.md: Revisor `not run` (Failed Reviewers) é cobertura pendente, nunca ausência de achados, e mantém G2 pendente.
 sdd-workflow/references/revisao.md: Achados que o EGM registre como `accepted trade-offs` ao atingir seu limite continuam sem disposição no G2 e não o encerram.

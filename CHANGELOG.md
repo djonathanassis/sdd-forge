@@ -4,6 +4,8 @@
 
 - A01 (MEL-111, primeira etapa): descoberta explícita do produto, brief global único aprovado antes das próximas etapas, reutilização de equivalente existente e descoberta local proporcional. EGM permanece primeira opção; Product Brief da Full Cycle em revisão fixada é fallback externo opcional, com Matt como aprofundamento complementar e procedimento nativo no core-only. Contrato, template e testes de distribuição/política; instalação externa pelo operador. Revisão comportamental pendente. Sem nova skill própria, novo gate, alteração do journal ou mudança de versão nesta etapa.
 
+- A02 (MEL-111, segunda etapa): requisitos gerais e arquitetura compartilhada antes do roadmap do produto novo, inclusive MVP único; HLD e LLD proporcionais, aprovação em sequência, reutilização de equivalentes e dispensa justificada em Brownfield/mudança local. Contrato centralizado no workflow; skills HLD/LLD/roadmap existentes, gates G0–G4, modos de instalação, journal e versão preservados. Testes offline de roteamento e distribuição; validação real pendente.
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional
