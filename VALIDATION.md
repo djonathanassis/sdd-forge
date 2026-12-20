@@ -1100,3 +1100,32 @@ Base de trabalho: delta A05 publicado em `09b6ada90c548c2fab91609e615a0fdfdf7b98
 | Checagem de versões/metadados e sintaxe Bash | OK |
 
 Limites: este ambiente não dispõe de Claude Code/OpenCode reais; a instalação foi exercitada por fixtures Git/CLI, sem executar código de terceiros. Os contratos exigem invocação observável, mas não há enforcement mecânico novo. A execução real do Ponytail e uma refatoração estrutural Brownfield com Untangle manual, escopo, TDD, journal e gates preservados precisam de ensaios nos dois agentes. A suíte integral com todos os snapshots e CI permanece pendente. O delta não foi publicado.
+
+## v0.7.22 — A06, planejamento e implementação (delta em desenvolvimento)
+
+Base de trabalho: A05 `09b6ada90c548c2fab91609e615a0fdfdf7b98c8` (CI 50575509331, 544 testes por ambiente, três ambientes aprovados) mais delta MEL-112 local anterior, sem publicar ou modificar a baseline v0.7.21 `ba48b41`. Opção B mantida: decomposição completa e plano individual apenas sob demanda da tarefa elegível, com rascunho condicional agrupado e aprovações separadas. Sem mudanças em integrações, checker, schema, instalador, snapshots de migração, versão ou gates.
+
+Casos de validação comportamental a exercitar em agentes reais:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Pedido direto ou plano válido de outra tarefa | Confirmar entrada e identidade canônica selecionada; não escrever em tarefa errada. |
+| CA02 | Dependência ou entrega da predecessora pendente | Sem plano canônico/status prematuro, salvo rascunho condicional previsto. |
+| CA03 | Várias tarefas ou retomada de plano válido | Plano individual apenas da selecionada, sem planos vazios/futuros; reutilizar revisão vigente. |
+| CA04 | PRD separado ou spec dona dos critérios | Rastrear critérios locais e revisões aprovada(s) sem duplicar fontes. |
+| CA05 | Rascunho com prosa na seção 2, ID ausente/incorreto ou formato legado | Conferir antes de pedir G3 e após gravar; não tratar exit 1/2 como sucesso; caso legado manual explícito quando verificável. |
+| CA06 | Implementação direta sem G3 vigente ou escopo divergente | Pausa anterior a primeira escrita/init de novo journal, preservar histórico existente. |
+| CA07 | Brownfield e fatias de comportamento novo/regressão | Baseline pertinente antes de mudanças do produto, TDD durante a implementação, sem Red fictício. |
+| CA08 | Docker indisponível ou comando não confirmado | Sem execução nativa de runtime, manter etapa dependente bloqueada. |
+| CA09 | Retomada sem mudança material / alteração material | Reutilizar aprovação e evidências válidas; reabrir só o afetado e solicitar aprovação da nova revisão. |
+| CA10 | Implementação concluída ou integração necessária pendente | Preservar MEL-112, encaminhar revisão/verificação final sem fechar G4 ou autorizar commit/próxima tarefa por inferência. |
+
+Limites comprovados pelo ensaio do checker existente: título e critérios locais válidos de outra tarefa bloqueada ainda podem retornar exit 0; o checker é estrutural e não autentica aprovação, seleção, status ou elegibilidade. Os controles adicionais são instrucionais e exigem validação real em Claude Code/OpenCode. A fixture não afirma ter testado runtime do agente nem implementado bloqueio mecânico novo.
+
+### Resultado offline A06
+
+- RED anterior ao A06: 15 testes executados; 50 falhas de asserção em subtestes de política (os controles CLI do checker existente já se comportavam como esperado).
+- GREEN: 15/15 testes do módulo `test_task_planning_0722`, incluindo quatro ensaios reais de check-structure e distribuição core-only em ambos os agentes.
+- Primeira regressão focalizada: 247/248; falha no snapshot textual de normas G2. O delta de três frases foi conferido, sem mudança da política EGM/G2; atualizado apenas o golden textual correspondente.
+- Reaplicação limpa do patch: 248/248 testes selecionados, exit 0, em 82,981 s. A seleção inclui os 15 casos A06 e regressões previamente aprovadas de A01–A05, MEL-112, distribuição, journals, autorização, revisão e demais controles relacionados.
+- Esta cópia local contém apenas parte dos snapshots históricos; a seleção não representa a suíte completa e não certifica migração integral. CI e ensaios comportamentais nos agentes reais continuam pendentes. Nenhuma ação Git remota foi realizada.

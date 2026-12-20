@@ -14,6 +14,8 @@
 
 - A05 (MEL-111, quinta etapa): decomposição completa da funcionalidade selecionada após aprovação vigente das fontes e gates aplicáveis, incluindo pedidos diretos de sdd-tasks, cobertura na fonte dona, conferência estrutural antes da aprovação e após persistência, preservação de histórico e separação entre decomposição e planejamento individual sob demanda (opção B). Índice e tarefas individuais mantêm o formato anterior; sem planos antecipados, novos gates, alterações do checker, instalador ou integrações. Validação comportamental pendente.
 
+- A06 (MEL-111, sexta etapa): planejamento sob demanda da tarefa elegível com identidade canônica, conferência estrutural antes do G3 e após persistência, inclusive chamada direta; revisão vigente aprovada, preflight de implementação, baseline Brownfield e TDD na fatia. Sem novos artefatos obrigatórios, gates, alterações no checker, schema, instalador ou integrações. MEL-112 preservado. Validação comportamental pendente.
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional

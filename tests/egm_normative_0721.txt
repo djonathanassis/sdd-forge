@@ -9,13 +9,14 @@ sdd-hld/references/revisar.md: A revisão de HLD não substitui egm-review nem a
 sdd-hld/templates/adr.md: <!-- Opções reais e trade-offs. -->
 sdd-implement/SKILL.md: Não substitui tdd, code-review nem a revisão de design G2.
 sdd-implement/SKILL.md: - Light: critérios com IDs/tipos/evidência prevista e plano curto (ticket ou registro no chat, apresentado antes de codificar); Standard: spec aprovada e tarefa de tasks.md ou individualizada, plano proporcional; Strict: task.md, plan.md atual explicitamente aprovado e evidência dos gates G1/G2/G3.
+sdd-implement/references/evidencias.md: Confira G1, G2 quando aplicável, predecessoras e condição de entrega com evidências, bloqueios externos, critérios/contratos/seams e G3 aplicável (no Strict, revisão vigente aprovada explicitamente).
 sdd-implement/references/verificacao.md: Não substitui a revisão de código nem G2.
 sdd-lld/SKILL.md: Revisão não substitui G2; mudanças materiais reabrem aprovações/gates afetados via workflow.
 sdd-lld/references/revisar.md: Revisão documental não é revisão independente G2.
 sdd-lld/templates/adr.md: <!-- Opções reais e trade-offs. -->
-sdd-plan-task/SKILL.md: - Confirme G1 e, no Strict, G2 registrado, decomposição aprovada (ou rascunho condicional agrupado pelo workflow; sem aprovação efetiva nem G3 até a quebra aprovada), predecessoras concluídas com evidências e bloqueios externos resolvidos.
+sdd-plan-task/SKILL.md: - Confirme G1 e, no Strict, G2 registrado, decomposição aprovada (ou rascunho condicional agrupado pelo workflow; sem aprovação efetiva nem G3 até a quebra aprovada), predecessoras concluídas com evidências, condição de entrega satisfeita e bloqueios externos resolvidos.
 sdd-plan-task/SKILL.md: - G3 no Strict exige dependências satisfeitas, G1/G2 válidos, cobertura dos critérios, contrato coerente, ausência de bloqueios materiais e aprovação explícita da revisão atual.
-sdd-plan-task/templates/plan.md: <!-- G1/G2 aplicáveis, predecessoras, decisões consumidas, escolhas locais e bloqueios; ambiente Docker, serviços e comandos pertinentes.
+sdd-plan-task/templates/plan.md: <!-- G1/G2 aplicáveis, predecessoras/entrega, fonte dona dos CA, revisões ou referências de aprovação da spec/decomposição, decisões consumidas, escolhas locais e bloqueios; Docker, serviços, comandos previstos e linha de base Brownfield quando aplicável.
 sdd-prd/SKILL.md: Bloqueios de requisitos impedem G1; aprovação do PRD não encerra G1 (também exige spec e clarificação conforme o workflow), G2, G3 nem autoriza implementação.
 sdd-prd/SKILL.md: A aprovação do PRD não implica `ready-for-agent`: qualquer rótulo de prontidão deve respeitar a configuração do tracker e a etapa autorizada (no Strict, G1/G2 e G3 para implementação da tarefa).
 sdd-setup/SKILL.md: Não confunda G2/G3/G4 futuros com falha

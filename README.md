@@ -61,6 +61,13 @@ Depois de G1 e da revisão de design exigida no perfil, o workflow confirma a fu
 
 No Strict, a decomposição aprovada gera tasks.md como índice e um task.md para cada tarefa, sem duplicar status, requisitos ou evidências. Standard e Light mantêm a proporcionalidade existente. O plan.md individual é elaborado por sdd-plan-task sob demanda, somente para a tarefa selecionada e elegível; a aprovação da quebra não equivale a G3. Preserve histórico e aprovações ainda válidas; não crie planos vazios nem tarefas de funcionalidades futuras. A validação comportamental permanece pendente.
 
+
+## v0.7.22 — A06: planejamento e implementação (em desenvolvimento)
+
+O workflow seleciona uma única tarefa elegível da decomposição aprovada. sdd-plan-task confirma o ID, o caminho e as fontes vigentes, cria ou reutiliza seu plano individual (no Strict, plan.md ao lado de task.md), verifica cada critério e a estrutura antes do G3 e após gravar. A seção 2 contém apenas a tabela canônica; um resultado estrutural válido não comprova a seleção, dependências ou aprovação. Invocação direta respeita a entrada pelo workflow. Mudança material exige reaprovação apenas do afetado; retomada sem mudança material reutiliza a autorização válida.
+
+sdd-implement confere novamente identidade, escopo e aprovações antes da primeira escrita, executa o trabalho autorizado com baseline Brownfield pertinente, Docker, TDD e journal existentes. O modo completo mantém os contratos de Ponytail e Untangle (MEL-112); core-only mantém o procedimento nativo. Testes de implementação ocorrem durante Red/Green/regressão; qualidade e revisão final continuam no G4, não substituem TDD. Sem alterar checker, schema ou gates. Validação comportamental em agentes reais pendente.
+
 ## v0.7.21 — escopo candidato
 
 As correções da candidata incluem origem/versão de integrações, Red focalizado por critério, evidência executável de ambiente, recuperação de referências, plano Light rastreável, retomada, deltas desde init e bootstrap em cópia vinculada. O Light não exige documentação formal nem testes artificiais de infraestrutura. As correções pós-R2 abrangem preparação manual capturada, diagnóstico de rejeições/retentativas, integridade focalizada da skill de implementação, cobertura e revisão neutra, fidelidade do handoff e trace híbrido. As skills coordenam as opções do journal; registros anteriores permanecem legíveis, sem reconstrução de provas. O mecanismo não intercepta escrita, não autentica o agente nem comprova semântica ou isolamento Docker. Veja VALIDATION.md para CI por SHA, limitações e matriz real. Instale o checkout fixado com install.sh em projeto descartável para validar, sem usar update.sh contra uma tag inexistente.

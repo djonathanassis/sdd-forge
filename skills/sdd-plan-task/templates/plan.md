@@ -7,12 +7,12 @@
 - Status da aprovação: Pendente
 
 ## 1. Contexto e decisões
-<!-- G1/G2 aplicáveis, predecessoras, decisões consumidas, escolhas locais e bloqueios; ambiente Docker, serviços e comandos pertinentes. Referencie fontes. -->
+<!-- G1/G2 aplicáveis, predecessoras/entrega, fonte dona dos CA, revisões ou referências de aprovação da spec/decomposição, decisões consumidas, escolhas locais e bloqueios; Docker, serviços, comandos previstos e linha de base Brownfield quando aplicável. Referencie fontes, não copie. -->
 
 ## 2. Critérios e verificação
 | Critério local | Método e cenário (Dado/Quando/Então) | Seam | Teste / evidência prevista |
 | --- | --- | --- | --- |
-<!-- Uma linha por ID da tarefa; categoria novo/regressão vem da tarefa. Identifique camada/caso ou procedimento e verificador humano/documental. Não copie o critério nem declare resultado. -->
+<!-- Uma linha por ID da tarefa; categoria novo/regressão vem da tarefa. Preencha somente a tabela, sem parágrafos ou listas nessa seção e sem pipes internos; use N/A justificado quando pertinente, não células vazias. Identifique camada/caso ou procedimento e verificador humano/documental. Não copie o critério nem declare resultado. -->
 
 ## 3. Contrato
 <!-- Somente delta novo/alterado/removido; use templates/contract.md quando pertinente. Para consumidor, referencie o contrato dono. -->
@@ -30,4 +30,4 @@
 - Revisão aprovada: Pendente
 - Evidência da aprovação: Pendente
 - Decisões bloqueantes: <listar ou Nenhuma>
-<!-- Aprovação real da revisão atual, sem bloqueios materiais no G3. Não confundir previsão com evidência. -->
+<!-- Registre resultado real da conferência estrutural, identidade verificada e limites; aprovação da revisão atual, sem bloqueios materiais no G3. Não confundir previsão com evidência. -->
