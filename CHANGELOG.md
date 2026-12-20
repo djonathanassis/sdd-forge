@@ -18,6 +18,8 @@
 
 - A07 (MEL-111, sétima etapa): pré-checagem de cobertura e qualidade por stack antes da revisão, reutilizando provas válidas; conferência de seleção, asserções, falhas e skips, sem confundir exit 0 com prova funcional. Preserva Standards/Spec, barreira de sincronização, verificação final tipada no alvo revisado, Docker, alternativas autorizadas e limites de integração. Sem novo relatório por tarefa, checker, schema ou gates; CI e validação real pendentes.
 
+- A08 (MEL-111, oitava etapa): snapshot canônico antes do close, conferência de alteração administrativa e condição de entrega, distinção entre G4 e entrega efetiva, inspeção de caminhos/bytes/modos staged e do commit real, retomada sem reconstruir evidências e encaminhamento da próxima tarefa elegível a G3. Reutiliza os comandos existentes; checagem semântica e de conteúdo é responsabilidade do executor/workflow, não nova trava mecânica. Sem mudança de checker, schema, gates, integrações ou nova skill. Validação integrada real e CI pendentes.
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional

@@ -1154,3 +1154,28 @@ Limite observado: em fixture sintética, o checker atual aceita registrar verify
 - GREEN: 11/11, incluindo dois ensaios CLI sintéticos e distribuição core-only em Claude Code/OpenCode.
 - Reaplicação limpa do delta: 259 testes focalizados (248 da seleção anterior + 11 A07), OK, exit 0, 77,667 s. Referências internas, golden normativo G2, versionamento, replay e controles de revisão/regressão incluídos. O snapshot normativo não precisou mudar.
 - Cópia local parcial dos arquivos históricos; não é a suíte integral. Sem ensaio real de comportamento dos agentes, commit, push ou CI do A07. Scripts, pins, snapshots, Version e checker idênticos à base. Após a execução, só se acrescentou este resultado ao VALIDATION.md.
+
+
+## v0.7.22 — A08, entrega e próxima tarefa (delta em desenvolvimento)
+
+Base: A07 `bcbd7ba234a41d21eee4f0665bc219b91679058e` (CI 50603100790 confirmado, 3/3). Cópia isolada: 158 arquivos, incluindo todos os ativos e as referências históricas necessárias à seleção focalizada, conferidos por blob Git/modo contra a árvore publicada. A08 aprovada pelo mantenedor, sem autorização de commit ou push. Preserva ba48b41, schema 3, checker, instalador, pins, 11 skills, perfis e gates.
+
+| CA | Cenário | Resultado esperado (contrato) |
+| --- | --- | --- |
+| CA01 | Handoff válido e registros canônicos a atualizar; fonte legada incompatível | Identificar condição de entrega e snapshot antes do close; não selar com close simples para contornar incompatibilidade. |
+| CA02 | G4 atendido e atualização administrativa | Conferir tarefa vinculada e aceitar somente status/CA comprovados/evidências da tarefa e linha pertinente da feature; check atual. |
+| CA03 | Merge ou outra condição de entrega pendente; Brownfield sem roadmap | G4 não equivale a entrega concluída; respeitar condição acordada, validação integrada e fonte local sem documento redundante. |
+| CA04 | Caminhos corretos, arquivo parcialmente staged, deleção/renomeação ou alteração alheia | Conferir conteúdo e modo, não só caminhos; pendência impede commit; autorização específica conforme política. |
+| CA05 | Commit autorizado, mas conteúdo efetivo diverge | Conferir delta real, modo e check atual antes de nova tarefa; preservar commit/journal; não reescrever histórico. |
+| CA06 | Interrupção, close sem snapshot ou delta recusado | Preservar histórico; resolver etapa faltante, sem reconstrução de snapshot ou aprovação e sem reopen de close selado. |
+| CA07 | Predecessora não entregue, próxima tarefa elegível ou final da feature | Avanço só após entrega, usando dependências e prioridade; plano apenas da selecionada, G3 antes de implementar. |
+| CA08 | Light, procedimento manual autorizado ou consulta histórica | Proporcionalidade, distinção entre check atual/histórico, sem novos documentos, gates, autorizações presumidas ou preflight obrigatório. |
+
+Os ensaios sintéticos do checker existente confirmam que close sem snapshot impede record-delivery e reopen, com histórico preservado; dois deltas administrativos sucessivos são aceitos dentro do snapshot; caminhos staged exatos e check atual/histórico bem-sucedidos não garantem bytes do commit (fixture com status anterior no índice/commit, status atualizado no worktree). Esses resultados motivam a conferência procedural de A08, não constituem prova de nova trava mecânica ou de cumprimento por agentes reais. As alterações do índice/commits são exclusivamente fixtures descartáveis dos testes.
+
+### Resultado offline A08
+
+- RED com os testes finais sobre A07: 12 casos executados, 41 falhas de asserção nos subtestes contratuais; os três controles do checker e o teste de distribuição já passaram.
+- GREEN focalizado: 12/12 testes aprovados. Uma primeira execução da seleção integral falhou por erro de PYTHONPATH antes dos testes; corrigido o contexto de execução. Na primeira regressão real, 270/271 passaram; o teste anterior A06 exigia a expressão literal “G4 e entrega exigida”. A redação foi ajustada para preservar essa expressão e explicitar entrega efetiva confirmada, sem alterar o teste anterior.
+- Reaplicação limpa da versão corrigida: 271/271 testes focalizados (259 da seleção A07 + 12 A08), exit 0, zero skips, 79,520 s. Inclui distribuição core-only, controles de aprovação e revisão, entrega, inventário, journals e regressões das etapas anteriores.
+- Versionamento consistente e diff sem erros de whitespace; apenas este registro de resultado foi acrescentado depois do ensaio. Nenhuma alteração no checker, scripts de instalação, dependências, VERSION ou snapshots históricos. A suíte integral no CI e a validação comportamental de ponta a ponta em agentes reais permanecem pendentes; não houve commit/push do A08.
