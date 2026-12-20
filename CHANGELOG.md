@@ -6,6 +6,8 @@
 
 - A02 (MEL-111, segunda etapa): requisitos gerais e arquitetura compartilhada antes do roadmap do produto novo, inclusive MVP único; HLD e LLD proporcionais, aprovação em sequência, reutilização de equivalentes e dispensa justificada em Brownfield/mudança local. Contrato centralizado no workflow; skills HLD/LLD/roadmap existentes, gates G0–G4, modos de instalação, journal e versão preservados. Testes offline de roteamento e distribuição; validação real pendente.
 
+- A03 (MEL-111, terceira etapa): roadmap obrigatório de produto novo, inclusive MVP único, após brief e arquitetura aprovados e antes de PRD/spec; Brownfield preserva planejamento vigente com dispensa justificada para mudanças locais. Roteamento e pré-requisitos da skill sdd-roadmap, validação instrucional de dependências, seleção de funcionalidade elegível, status com evidências e template compatível com a entrega canônica. Mecanismos anteriores da skill preservados; testes históricos permitem apenas seções alteradas autorizadas, sem alteração de snapshots. Sem mudança de gates, journal, instalador ou versão. Validação real pendente.
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional

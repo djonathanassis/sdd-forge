@@ -1016,3 +1016,27 @@ Matriz de validação comportamental **pendente** em projetos descartáveis:
 | CA09 | Retomada com brief equivalente ou atualização material | A01 e fontes aprovadas preservadas; reavaliar apenas decisões afetadas, sem duplicações. |
 
 A matriz é instrucional, não enforcement mecânico. Executar e registrar sessões reais em Claude Code/OpenCode, incluindo invocações efetivas, fontes, revisões, decisão do usuário, sequência e ausência de escritas indevidas. Não reclassificar cobertura offline como aprovação comportamental.
+
+
+## v0.7.22 — A03, roadmap de desenvolvimento (delta em desenvolvimento)
+
+Base: A01 5bc24a0a82be80206c0f2a986ac037332d650bf4 mais o patch A02 de SHA-256 2a14e89fa73a3d052c32f2fe078f806936aa0c0fa256666e14bfe5976defb4ab, reaplicado em cópia isolada e conferido contra a árvore validada. A02 ainda não tem commit/CI próprios. Recuperados 14 arquivos históricos originais dos módulos HLD, LLD e roadmap de v0.7.12, verificados pelo hash Git, para executar de fato o teste de preservação; os quatro arquivos históricos de v0.7.18 de A01/A02 foram mantidos. Nenhum snapshot é modificado. A03 preserva a estrutura e as seções não afetadas da skill de roadmap, mantém exatamente as regras anteriores de HLD/LLD e não inicia A04.
+
+Validação offline: dos 12 testes novos, nove casos contratuais com uma ou mais asserções falharam como esperado no A02, três já passaram (cobertura de MVP, distribuição e compatibilidade da tabela). Após implementação, 12/12 passaram (dez casos contratuais, compatibilidade de template com normalização real do journal e instalação core-only com CLIs simuladas). O teste histórico anterior passa com ajuste restrito às seções da skill de roadmap explicitamente alteradas; as demais permanecem comparadas integralmente. Os testes de A01, A02 e A03, regressões de política/workflow e distribuição/doctor/EGM, cinco casos de entrega de test_journal_0719 e quatro de test_inventory_baseline_0721 totalizam 99/99 testes focalizados aprovados, zero skips. Não houve sessão real de agente; validação semântica da seleção/grafo continua instrucional, não um novo parser ou garantia mecânica.
+
+Matriz comportamental **pendente**:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Produto novo, inclusive MVP único | Roadmap aprovado antecede PRD/spec, sem dispensá-lo pela quantidade de funcionalidades. |
+| CA02 | Brief ou arquitetura com bloqueio, inclusive pedido direto | Retorno ao workflow e nenhum início/avanço indevido. |
+| CA03 | MVP com múltiplas capacidades | Todos os itens aprovados representados, sem duplicar ou promover escopo externo. |
+| CA04 | Dependência inexistente, própria, circular ou incompatível com fase | Aprovação recusada até resolução; lacuna material bloqueia seleção. |
+| CA05 | Brownfield com fonte vigente ou pequena correção isolada | Reusar fonte ou justificar dispensa em G0; nenhuma geração global redundante. |
+| CA06 | Atualização de roadmap existente | IDs e prioridades preservados; mudança material explicitamente aprovada. |
+| CA07 | Primeira ou próxima feature com predecessor pendente | Selecionar somente feature elegível; respeitar ordem e bloqueios; sem trocar escopo automaticamente. |
+| CA08 | Tarefas completas sem validação integrada ou entrega | Feature não concluída; status canônico e snapshot/record-delivery quando aplicáveis. |
+| CA09 | Roadmap aprovado com funcionalidades futuras | Sem specs, tarefas ou planos antecipados. |
+| CA10 | Retomada após correção e core-only | Gates, A01/A02, fontes e journals anteriores preservados, sem instalar integrações. |
+
+Limites: a regressão de entrega executou o checker original e o formato da tabela, não comprova que o agente invoca o roadmap, rejeita grafos inválidos ou escolhe corretamente a próxima feature; requer ensaio real em Claude Code/OpenCode com alvos descartáveis. A suíte completa fica para CI depois de commit autorizado. Sem alterações no checker, schema, instalação, dependências ou versão.

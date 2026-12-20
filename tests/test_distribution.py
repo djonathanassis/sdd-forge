@@ -54,12 +54,26 @@ class Distribution(unittest.TestCase):
             self.assertIn('name: '+p.parent.name+'\n',s)
         for name in ('sdd-hld','sdd-lld','sdd-roadmap'):
             old=ROOT/'migration/v0.7.12'/name
+            self.assertTrue((old/'SKILL.md').is_file(), f'snapshot histórico ausente: {name}')
+            self.assertTrue((old/'templates'/f'{name[4:]}.md').is_file(), f'molde histórico ausente: {name}')
             for p in old.rglob('*'):
                 if p.is_file():
                     new=SKILLS/name/p.relative_to(old)
                     if p.name=='SKILL.md':
                         strip=lambda s: re.sub(r'\nv?<!-- Modular SDD release: .*? -->\n','',re.sub(r'v0\.7\.\d+','VERSION',s))
-                        self.assertEqual(strip(p.read_text()),strip(new.read_text()))
+                        if name == 'sdd-roadmap':
+                            # A03 authorizes only routing, prerequisites, dependency/status
+                            # checks, selection and approval. Other historical sections stay exact.
+                            changed = {'# Roadmap de produto por entrevista', '## Antes de começar',
+                                       '### Fases e priorização', '### Acompanhamento das funcionalidades',
+                                       '### Seleção da próxima funcionalidade', '## Validar e gravar'}
+                            def protected(text):
+                                sections = re.split(r'(?=^#{1,3} )', strip(text), flags=re.M)
+                                return [part for part in sections
+                                        if part and part.splitlines()[0] not in changed]
+                            self.assertEqual(protected(p.read_text()), protected(new.read_text()))
+                        else:
+                            self.assertEqual(strip(p.read_text()),strip(new.read_text()))
                     elif p.relative_to(old).as_posix() == {
                         'sdd-hld': 'templates/hld.md',
                         'sdd-lld': 'templates/lld.md',
@@ -71,7 +85,7 @@ class Distribution(unittest.TestCase):
 
     def test_every_needed_file_reaches_the_commit(self):
         """Scripts used by the entry points and the newest tests; checked here because this file is already tracked."""
-        needed = {'tests/test_egm_0721.py', 'tests/egm_normative_0721.txt'}
+        needed = {'tests/test_egm_0721.py', 'tests/egm_normative_0721.txt', 'tests/test_roadmap_0722.py'}
         for entry in ('install.sh', 'update.sh'):
             needed |= set(re.findall(r'\$ROOT/(scripts/[\w.-]+)', (ROOT/entry).read_text()))
         self.assertIn('scripts/migrations.sh', needed)
