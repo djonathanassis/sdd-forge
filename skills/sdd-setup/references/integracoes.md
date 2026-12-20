@@ -1,6 +1,6 @@
 # Configuração de integrações selecionadas
 
-Ponytail é uma integração opcional de simplificação. Quando já presente na sessão (inclusive via hook), preserve e aproveite suas instruções compatíveis com o workflow. Não presuma instalação ou execução, não altere hooks/configuração sem autorização e não torne sua ausência pendência de setup. A política SDD permanece canônica.
+Confirme o modo de integrações no arquivo canônico: instalação completa (padrão) ou core-only explicitamente escolhido. Na instalação completa, Ponytail é obrigatório na implementação e Untangle obrigatório em refatoração estrutural Brownfield autorizada. Verifique instalação e disponibilidade, sem acioná-los no setup. Reuse a origem compatível efetivamente carregada; a instalação padrão fornece a skill Ponytail por SHA fixado, sem hooks, e Untangle manual-only. Se faltarem, registre pendência da etapa dependente, informe a instrução de preparação e preserve etapas independentes. Não presuma execução, não altere hooks/configuração sem autorização. Core-only usa os procedimentos nativos; não desative integrações existentes nem mude o modo sem aprovação. A política SDD permanece canônica.
 
 ## 3. Configurar Matt Pocock, sem duplicar
 
@@ -36,7 +36,7 @@ Verifique a versão e escopo do plugin/adaptador e as skills egm-bootstrap, egm-
 
 Antes de decidir sobre capacidades externas, use o procedimento de evidência do sdd-doctor; consulte também a documentação distribuída com a versão instalada (para EGM, inclusive `docs/claude.md` no plugin, quando existente). Proponha `EGM artifact directory: docs` (ou diretório do brief existente) como configuração durável quando o suporte estiver confirmado. Se a evidência faltar, registre NÃO VERIFICADO, não “não suportado”; informe caminho consultado, versão e impacto. Não suponha que procurar apenas no SKILL.md esgota a documentação. Para revisão, workflow usa diretório temporário exclusivo fora da árvore de trabalho e o GoldfishContext real; consolida um único review.md por feature, preservando evidências. O diretório docs do brief não é destino padrão dos relatórios de revisão. Confirme a configuração e as restrições na sessão; não trate cache ou arquivo como execução comprovada. Para Matt, reutilize as respostas e o contrato da seção 3, sem duplicá-los. Não mude skills externas.
 
-Para Brownfield, informe untangle-codebase como integração preferencial de análise estrutural. Detecte por diagnóstico contextual; o instalador padrão já oferece Untangle, mas o setup não instala automaticamente; se indisponível, a capacidade será atendida pelo procedimento nativo do workflow. Não execute refatoração no setup.
+Para Brownfield, explique a distinção: G0 exige diagnóstico restrito somente leitura; a referência Untangle fixada é manual-only e não oferece diagnóstico isolado. Em modo completo, refatoração estrutural autorizada exige Untangle na implementação; em core-only, procedimento nativo. Não execute refatoração no setup.
 
 ## Context7 (opcional)
 

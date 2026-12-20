@@ -32,6 +32,7 @@ Crie artefatos somente quando necessários; reutilize equivalentes existentes. N
 
 <!-- Registre políticas e referências duráveis, não estado da sessão, de gates, commits ou revisão. Não copie tracker/triagem. Confirme disponibilidade real na sessão. -->
 
+- Modo de integrações: <completo padrão ou core-only explicitamente escolhido>. No completo, Ponytail obrigatório na implementação e Untangle obrigatório em refatoração estrutural Brownfield autorizada, conforme contratos SDD; no core-only, procedimento nativo.
 - Matt Pocock: <referência durável às instruções existentes ou política de uso condicional; não declarar configuração pronta sem evidência nem gravar pendência transitória>. Não duplicar trabalho SDD em `.scratch/` nem tratar `ready-for-agent` como autorização.
 - EGM: <política de uso e referência de configuração>. Sem revisão independente compatível, o Strict requer revisão humana registrada para G2.
 

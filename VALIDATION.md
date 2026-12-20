@@ -1086,3 +1086,17 @@ Matriz comportamental **pendente**:
 | CA10 | Primeira ou próxima tarefa elegível | Plano individual sob demanda, sem planos vazios, tarefas futuras ou implementação prematura. |
 
 Limites: nenhuma alteração no checker, journal, schema, instalador, dependências, snapshots históricos, sdd-plan-task ou gates. A06 não iniciado. A baseline ba48b41 permanece congelada. A suíte completa e a publicação do A05 dependem de autorização de commit; sessões reais Claude Code/OpenCode ainda pendentes.
+
+### MEL-112 — Ponytail e Untangle obrigatórios no modo completo (2026-12-20)
+
+Base de trabalho: delta A05 publicado em `09b6ada90c548c2fab91609e615a0fdfdf7b98c8`. Baseline v0.7.21 `ba48b41` congelada. Decisão explícita: preservar core-only; Ponytail obrigatório na implementação completa e Untangle obrigatório somente em refatoração estrutural Brownfield autorizada. Diagnóstico G0 continua somente leitura. Referências upstream confirmadas por leitura no GitHub: Ponytail `c01848810e995f356b91dfcf5d1d24fa8c5dda67` e Untangle `d5b68dace378219890d821adb3685538e2c69b04` (manual-only, refatoração ampla). O instalador copia a skill individual; sem instalação/ativação de plugins ou hooks. Sem alteração do checker, schema, gates, atualizador ou snapshots.
+
+| Verificação offline | Resultado |
+| --- | --- |
+| Instalação Ponytail/Untangle em projeto e global nos dois agentes simulados, idempotência, SHA, recibos, divergência, symlink, falha parcial, ausência de hooks/configuração, modo manual do Untangle, dry-run/core-only sem rede, doctor | 10/10 testes novos OK |
+| Regressão da instalação Untangle já existente | 5/5 OK |
+| Contratos de fluxo, setup, revisão, journal/tool-evidence, A01–A05, integração EGM e preflight | 149 dos 155 casos selecionados passaram (inclui 15 acima). Seis casos de preflight sem os snapshots históricos v0.7.19/v0.7.20 deram sete erros, incluindo subtestes; reproduzidos na cópia A05 sem o delta. Não reclassificados como PASS. |
+| Regressão legada adicional | Cinco erros de snapshots ausentes e dois subtestes com backups incompletos na cópia parcial; iguais ao A05. Não reclassificados como PASS. |
+| Checagem de versões/metadados e sintaxe Bash | OK |
+
+Limites: este ambiente não dispõe de Claude Code/OpenCode reais; a instalação foi exercitada por fixtures Git/CLI, sem executar código de terceiros. Os contratos exigem invocação observável, mas não há enforcement mecânico novo. A execução real do Ponytail e uma refatoração estrutural Brownfield com Untangle manual, escopo, TDD, journal e gates preservados precisam de ensaios nos dois agentes. A suíte integral com todos os snapshots e CI permanece pendente. O delta não foi publicado.

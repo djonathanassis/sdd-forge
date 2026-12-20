@@ -27,9 +27,13 @@
 
 - Inventário de projeto: Docker CLI, versão de Compose via `docker compose version --short`, arquivos Compose raiz e política canônica. Ausência de Docker antes de configurar o projeto é INFO; com política Docker obrigatória registrada no bloco padrão, WARN (execução pendente). Não impede instalar skills ou elaborar documentação. Não usa daemon, não executa includes, não inspeciona segredos e não comprova G4. Contexto/daemon, suporte efetivo a include e execução precisam ser verificados na sessão autorizada.
 
+## Ponytail e Untangle no modo completo
+
+Ponytail: o instalador padrão copia somente a skill upstream `ponytail` no SHA fixado em DEPENDENCIES, sem plugins, hooks, configurações ou outras skills. `--core-only` ou `--no-ponytail` pulam a cópia, sem desativar instalações existentes. O recibo informa a origem registrada, não a integridade ou execução atual. Confirme origem efetivamente carregada, revisão/contrato compatíveis e invocação nativa; não confunda hook com skill. Plugin existente pode ser reutilizado quando comprovado, sem reinstalação. No modo completo, uso real obrigatório para implementação; ausência é pendência dessa etapa. Core-only usa KISS/YAGNI nativo.
+
 ## Untangle Codebase v0.7.19
 
-- Instalado por padrão no escopo selecionado, com SHA fixado em DEPENDENCIES. `--no-untangle` ou `--core-only` dispensam instalação e aviso de ausência, sem remover cópias nem ocultar conflitos. O registro `modular-sdd-untangle-ref` indica a origem registrada, não a integridade atual. Doctor não executa a skill. Preserve `disable-model-invocation: true`; instalação não autoriza refatoração nem comprova modo somente leitura.
+- Instalado por padrão no escopo selecionado, com SHA fixado em DEPENDENCIES. `--no-untangle` ou `--core-only` dispensam instalação e aviso de ausência, sem remover cópias nem ocultar conflitos. O registro `modular-sdd-untangle-ref` indica a origem registrada, não a integridade atual. Doctor não executa a skill. Preserve `disable-model-invocation: true`; instalação não autoriza refatoração nem comprova modo somente leitura. No modo completo, Untangle é obrigatório em refatoração estrutural Brownfield autorizada, com invocação manual e escopo compatível com TDD/journal/gates; se não puder ser executado, a refatoração permanece pendente até decisão explícita. G0 sem escrita continua com procedimento nativo quando necessário. Core-only não exige Untangle.
 
 ## Diagnóstico de compatibilidade (ciclo v0.7.21)
 

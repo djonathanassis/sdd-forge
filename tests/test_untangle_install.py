@@ -41,7 +41,7 @@ fi
     def install(self, agent='claude-code', *extra, expected=0, global_scope=False):
         scope = ('--global',) if global_scope else ('--project', str(self.project))
         return self.run_cmd('bash', str(ROOT/'install.sh'), '--agent', agent, *scope,
-                            '--no-matt', '--no-egm', *extra, expected=expected)
+                            '--no-matt', '--no-egm', '--no-ponytail', *extra, expected=expected)
 
     def test_project_both_agents_and_idempotence(self):
         for agent in ('claude-code', 'opencode'):
