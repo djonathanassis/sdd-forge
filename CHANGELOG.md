@@ -16,6 +16,8 @@
 
 - A06 (MEL-111, sexta etapa): planejamento sob demanda da tarefa elegível com identidade canônica, conferência estrutural antes do G3 e após persistência, inclusive chamada direta; revisão vigente aprovada, preflight de implementação, baseline Brownfield e TDD na fatia. Sem novos artefatos obrigatórios, gates, alterações no checker, schema, instalador ou integrações. MEL-112 preservado. Validação comportamental pendente.
 
+- A07 (MEL-111, sétima etapa): pré-checagem de cobertura e qualidade por stack antes da revisão, reutilizando provas válidas; conferência de seleção, asserções, falhas e skips, sem confundir exit 0 com prova funcional. Preserva Standards/Spec, barreira de sincronização, verificação final tipada no alvo revisado, Docker, alternativas autorizadas e limites de integração. Sem novo relatório por tarefa, checker, schema ou gates; CI e validação real pendentes.
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional

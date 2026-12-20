@@ -1129,3 +1129,28 @@ Limites comprovados pelo ensaio do checker existente: título e critérios locai
 - Primeira regressão focalizada: 247/248; falha no snapshot textual de normas G2. O delta de três frases foi conferido, sem mudança da política EGM/G2; atualizado apenas o golden textual correspondente.
 - Reaplicação limpa do patch: 248/248 testes selecionados, exit 0, em 82,981 s. A seleção inclui os 15 casos A06 e regressões previamente aprovadas de A01–A05, MEL-112, distribuição, journals, autorização, revisão e demais controles relacionados.
 - Esta cópia local contém apenas parte dos snapshots históricos; a seleção não representa a suíte completa e não certifica migração integral. CI e ensaios comportamentais nos agentes reais continuam pendentes. Nenhuma ação Git remota foi realizada.
+
+
+## v0.7.22 — A07, testes, qualidade e revisão (delta em desenvolvimento)
+
+Base: `45586bcaddc2139af320f2e0eb9d0a783df11dd7` (MEL-112 `6d6d312` + A06, CI 50582102454 confirmado nos três ambientes). Baseline v0.7.21 congelada. Delta contratual em referências de implementação e roteamento do workflow; o checker, schema 3, gates, instalador, pins e 11 módulos são preservados.
+
+| CA | Cenário comportamental a validar nos agentes reais | Resultado requerido |
+| --- | --- | --- |
+| CA01 | Critério novo, regressão e evidência prevista apenas para fase final | Conferir cobertura exigível antes da revisão, não antecipar verify/bootstrap nem fabricar Red. |
+| CA02 | Stack única/múltipla e ferramenta opcional ausente | Selecionar comandos reais por serviço e risco; sem instalar ou inventar comandos. |
+| CA03 | SOLID, Clean Code, KISS/DRY/YAGNI, padrões e segurança | Aplicar conforme contexto; sem ampliar escopo ou impor métrica genérica. |
+| CA04 | Exit 0 com zero testes, skips obrigatórios, marcador ausente ou contagem variável | Não confundir execução com prova; preservar pendência e limites reais. |
+| CA05 | Dois eixos em modos compatíveis, atraso/cota ou parecer inválido | Manter barreira e independência; preservar interrupção, sem PASS parcial. |
+| CA06 | Bloqueio real e sugestões opcionais | Corrigir com provas e nova revisão do delta; preservar sugestões justificadamente não aplicadas. |
+| CA07 | Suite completa após revisão e alteração posterior | Capturar verify no alvo estável; sem reaproveitar preflight, sem fallback nativo. |
+| CA08 | Handoff e fontes canônicas nos três perfis | Evidências no registro existente e journal privado; workflow decide G4; sem novo relatório obrigatório, commit ou próxima tarefa por inferência. |
+
+Limite observado: em fixture sintética, o checker atual aceita registrar verify com exit 0 e texto "Ran 0 tests". O caso demonstra apenas a ausência de interpretação semântica dos resultados pelo checker, não aprovação de uma suíte; G4 permanece pendente sem close. Outra fixture confirma que verify durante revisão aberta é recusado sem modificar o journal. A07 exige conferência humana/agente dos fatos, preservando as restrições mecânicas existentes. Ensaios reais em Claude Code/OpenCode pendentes.
+
+### Resultado offline A07
+
+- RED: módulo novo test_quality_validation_0722 executado na cópia da base com os testes finais: 11 testes, 48 falhas de asserção de política em subtestes; o controle de verify durante revisão aberta já passava. O caso zero testes registrava verify, mas faltava a instrução explícita de conferência.
+- GREEN: 11/11, incluindo dois ensaios CLI sintéticos e distribuição core-only em Claude Code/OpenCode.
+- Reaplicação limpa do delta: 259 testes focalizados (248 da seleção anterior + 11 A07), OK, exit 0, 77,667 s. Referências internas, golden normativo G2, versionamento, replay e controles de revisão/regressão incluídos. O snapshot normativo não precisou mudar.
+- Cópia local parcial dos arquivos históricos; não é a suíte integral. Sem ensaio real de comportamento dos agentes, commit, push ou CI do A07. Scripts, pins, snapshots, Version e checker idênticos à base. Após a execução, só se acrescentou este resultado ao VALIDATION.md.

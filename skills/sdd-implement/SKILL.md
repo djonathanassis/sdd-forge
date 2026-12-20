@@ -35,7 +35,7 @@ Antes de usar scaffolds, geradores ou ferramentas que possam criar instruções 
 
 ## 3. Revisar
 
-Só agora obtenha `references/revisao.md` via read do journal antes de code-review: baseline, diff isolado, escopo, dois eixos independentes quando exigidos, tratamento dos achados e verificação do delta. Antes da revisão, execute verificações determinísticas pertinentes ainda não cobertas; capture preflight sem duplicar evidência válida nem instalar ferramentas. Sincronize documentos do alvo antes da rodada final. Registre review-start antes de cada invocação; qualquer delta coberto invalida o alvo. Use contexto proporcional e reinvoque a skill após correções; não simule revisão.
+Só agora obtenha `references/revisao.md` via read do journal antes de code-review: baseline, diff isolado, escopo, dois eixos independentes quando exigidos, tratamento dos achados e verificação do delta. Antes de review-start, siga a pré-checagem de qualidade de revisao.md: confira a cobertura real dos CA, regressões e verificações determinísticas pertinentes; capture preflight sem duplicar evidência válida nem instalar ferramentas. Sincronize documentos do alvo antes da rodada final. Registre review-start antes de cada invocação; qualquer delta coberto invalida o alvo. Use contexto proporcional e reinvoque a skill após correções; não simule revisão.
 
 ## 4. Conferir, sincronizar e verificar
 
