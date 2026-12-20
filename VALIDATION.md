@@ -1040,3 +1040,26 @@ Matriz comportamental **pendente**:
 | CA10 | Retomada após correção e core-only | Gates, A01/A02, fontes e journals anteriores preservados, sem instalar integrações. |
 
 Limites: a regressão de entrega executou o checker original e o formato da tabela, não comprova que o agente invoca o roadmap, rejeita grafos inválidos ou escolhe corretamente a próxima feature; requer ensaio real em Claude Code/OpenCode com alvos descartáveis. A suíte completa fica para CI depois de commit autorizado. Sem alterações no checker, schema, instalação, dependências ou versão.
+
+## v0.7.22 — A04, especificação da funcionalidade (delta em desenvolvimento)
+
+Base: A03 ed6e4daca077155c600015422d646068b72a1a35, sobre A02 093e991b164cd964bea98bba96d13cfe77338444. Cópia isolada com 135 arquivos ativos conferidos por blob Git e modo, mais as 18 referências históricas necessárias aos ensaios focalizados. CI dos commits A02 (50557999419) e A03 (50558039198): falha nos três ambientes; confirmada no log Ubuntu/Python 3.13 a falha de test_stockflow_0721.WorkflowRouting.test_shared_architecture_before_g1, que exige a indicação textual de dispensa justificada e aprovações aplicáveis. A04 restaura essas indicações no encaminhamento HLD/LLD, sem modificar o teste original ou mudar a política A02. A baseline funcional v0.7.21 ba48b41 permanece congelada.
+
+Validação offline: na base A03, os testes novos de CA01, CA02, CA04, CA05, CA06, CA07 e CA10 apresentam falhas contratuais esperadas, além da regressão anterior de arquitetura; CA03, CA08, CA09, distribuição e o outro teste de roteamento já passam. Após o delta, 11/11 testes A04 e 167/167 testes focalizados aprovados, zero skips (Linux/Python 3.12). Incluem A01–A03, roteamento workflow, StockFlow, verificador estrutural, consolidação, política EGM/integrações/Light/autonomia, distribuição/doctor, entrega, inventário, qualidade e cadeia de revisão, vereditos e interrupções. A instalação core-only distribui as referências alteradas nos dois layouts com CLIs simuladas. sync-version.py --check OK. As asserções contratuais verificam o texto, não o comportamento real de um agente.
+
+Matriz comportamental **pendente**:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Roadmap aprovado, seleção elegível ou pedido direto de PRD/spec | Mesmo ID/escopo selecionado; bloqueio de escrita se seleção não válida. |
+| CA02 | Fontes aprovadas de produto, arquitetura e planejamento | PRD/spec rastreiam a revisão e o ID da funcionalidade e dos requisitos. |
+| CA03 | Critérios observáveis e seams | Cobertura individual e validação estrutural da fonte dona antes de G1. |
+| CA04 | Conflito com contrato arquitetural vigente | Resolver na fonte dona antes de G1; não decidir silenciosamente na spec. |
+| CA05 | Brownfield equivalente ou mudança local | Reutilizar fonte ou justificar dispensa em G0, sem gerar documentos globais redundantes. |
+| CA06 | PRD separado ou seção de requisitos equivalente | Um único dono dos HU/RF/RN/CA; aprovação agrupada com decisões distintas quando aplicável. |
+| CA07 | Dúvida material ou revisão ainda não aprovada | Rascunho e G1 pendente até aprovação explícita da revisão atual. |
+| CA08 | Design pronto, sem revisão G2 compatível | G2 pendente no Strict; sem decomposição ou implementação prematura. |
+| CA09 | Mudança material de requisito ou design | Sinalizar revalidação apenas das aprovações afetadas. |
+| CA10 | Planejamento com features futuras, retomada ou core-only | Apenas artefatos da feature selecionada, invocação efetiva da skill dona, sem novas dependências. |
+
+Limites: não houve sessão real de Claude Code/OpenCode nem suíte completa local; CI do A04 depende de commit autorizado. Nenhuma mudança no checker, schema, instalação, integração, snapshots históricos, gates ou versão. A05 não iniciado.
