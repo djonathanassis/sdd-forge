@@ -10,6 +10,8 @@
 
 - A04 (MEL-111, quarta etapa): confirmação de funcionalidade elegível e respectivas fontes antes de PRD/spec, inclusive em pedidos diretos; preservação de IDs e aprovação da revisão atual, fonte única dos requisitos e resolução de conflitos com arquitetura vigente, sem documentos vazios ou futuros. Moldes e regressões de contrato/distribuição atualizados. Restabelecida a indicação explícita de aprovações aplicáveis e dispensa justificada no roteamento HLD/LLD, que faltava desde A02 e causava falha no CI. Sem mudança de gates, journal, instalador ou versão. Validação comportamental pendente.
 
+- A05 (MEL-111, quinta etapa): decomposição completa da funcionalidade selecionada após aprovação vigente das fontes e gates aplicáveis, incluindo pedidos diretos de sdd-tasks, cobertura na fonte dona, conferência estrutural antes da aprovação e após persistência, preservação de histórico e separação entre decomposição e planejamento individual sob demanda (opção B). Índice e tarefas individuais mantêm o formato anterior; sem planos antecipados, novos gates, alterações do checker, instalador ou integrações. Validação comportamental pendente.
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional

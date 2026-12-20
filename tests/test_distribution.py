@@ -85,7 +85,7 @@ class Distribution(unittest.TestCase):
 
     def test_every_needed_file_reaches_the_commit(self):
         """Scripts used by the entry points and the newest tests; checked here because this file is already tracked."""
-        needed = {'tests/test_egm_0721.py', 'tests/egm_normative_0721.txt', 'tests/test_roadmap_0722.py', 'tests/test_specification_0722.py'}
+        needed = {'tests/test_egm_0721.py', 'tests/egm_normative_0721.txt', 'tests/test_roadmap_0722.py', 'tests/test_specification_0722.py', 'tests/test_task_decomposition_0722.py'}
         for entry in ('install.sh', 'update.sh'):
             needed |= set(re.findall(r'\$ROOT/(scripts/[\w.-]+)', (ROOT/entry).read_text()))
         self.assertIn('scripts/migrations.sh', needed)

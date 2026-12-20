@@ -1063,3 +1063,26 @@ Matriz comportamental **pendente**:
 | CA10 | Planejamento com features futuras, retomada ou core-only | Apenas artefatos da feature selecionada, invocação efetiva da skill dona, sem novas dependências. |
 
 Limites: não houve sessão real de Claude Code/OpenCode nem suíte completa local; CI do A04 depende de commit autorizado. Nenhuma mudança no checker, schema, instalação, integração, snapshots históricos, gates ou versão. A05 não iniciado.
+
+## v0.7.22 — A05, criação e organização das tarefas (delta em desenvolvimento)
+
+Base: A04 91dc3c82918c477d7097410d6f165c35ffdda123, com CI 50559792144 confirmado 3/3 (529 testes em cada ambiente, inclusive a regressão HLD/LLD). Cópia isolada de 136 arquivos ativos e 18 arquivos históricos necessários aos ensaios, conferidos por blob Git e modo. Decisão do mantenedor: opção B, todas as tarefas da funcionalidade no A05 e plano individual sob demanda no A06, sem planos vazios ou futuros; preservada a possibilidade preexistente de rascunho condicional do primeiro plano elegível em interação agrupada, com aprovações separadas.
+
+Validação offline: oito dos dez testes contratuais novos falharam na base A04 por lacunas de roteamento, cobertura explícita, persistência e aprovação; CA04 e CA05, quatro ensaios do checker e distribuição já passaram. Depois do delta, 15/15 testes novos e 196/196 focalizados aprovados, zero skips, Linux/Python 3.12. Incluem A01–A04, políticas do workflow, StockFlow, estrutura, consolidação, EGM, integração, Light, autonomia, distribuição, entrega, inventário, revisão e trace de invocação. A fixture exercita o checker existente com três task.md, PRD como fonte dos CA, nenhuma antecipação de plano, e controles negativos de CA desconhecido/ausente, ciclo e predecessora inexistente. A instalação real core-only foi verificada nos dois layouts com CLIs simuladas. A correção editorial final e a fixture foram reconferidas na reaplicação do patch. Não houve sessão real de agente: verificações textuais não demonstram a decomposição correta em execução.
+
+Matriz comportamental **pendente**:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Pedido direto, spec não aprovada ou revisão desatualizada | Retorno ao workflow e nenhuma persistência indevida. |
+| CA02 | Feature selecionada com múltiplos comportamentos | Conjunto completo de tarefas da feature; não criar tarefas de outras features. |
+| CA03 | PRD separado ou requisitos na spec | Cobertura individual e semântica da fonte dona dos CA, sem requisito inventado. |
+| CA04 | Mudança de várias camadas ou prefactoring | Fatias verificáveis; exceções técnicas justificadas. |
+| CA05 | Grafo inválido, predecessor pendente ou bloqueio externo | Recusar inconsistência; ondas não autorizam avanço. |
+| CA06 | Retomada, alteração de escopo ou tarefa concluída | Preservar IDs, histórico e aprovações válidas; invalidar só o afetado. |
+| CA07 | Light, Standard e Strict | Persistência proporcional e dono único de cada tarefa. |
+| CA08 | Proposta canônica ou legado | Conferência antes da aprovação e após gravação; não tratar exit 1/2 como sucesso. |
+| CA09 | Decomposição pendente / proposta agrupada | Sem escrita não autorizada; aprovação da quebra separada do G3. |
+| CA10 | Primeira ou próxima tarefa elegível | Plano individual sob demanda, sem planos vazios, tarefas futuras ou implementação prematura. |
+
+Limites: nenhuma alteração no checker, journal, schema, instalador, dependências, snapshots históricos, sdd-plan-task ou gates. A06 não iniciado. A baseline ba48b41 permanece congelada. A suíte completa e a publicação do A05 dependem de autorização de commit; sessões reais Claude Code/OpenCode ainda pendentes.
