@@ -26,6 +26,8 @@
 
 - MEL-114: spec, tasks e plan-task: registram e leem o `AGENTS.md` das aplicações afetadas. HLD, LLD, roadmap e implement inalterados (testes de arquitetura/tamanho).
 
+- MEL-115 (MCPDoc, experimental): fontes `llms.txt` por projeto em `docs/agents/mcpdoc.json`; `mcpdoc.py check [--probe]` e `render` (sem escrita, preserva servidores, recusa conflito); servidor Docker `mcpdoc==0.0.10`; política de um provedor por pergunta com Context7; fora do instalador e do `--core-only`.
+
 - MEL-114: Agentes: carregamento hierárquico documentado para Claude Code, OpenCode e Codex a partir da documentação oficial; sem execução real ainda.
 
 

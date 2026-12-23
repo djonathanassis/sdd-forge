@@ -14,6 +14,8 @@ Use `--agent opencode --global` para OpenCode global. Agente e escopo são expl�
 
 O download usa o SHA do commit resolvido pela tag, com extração restrita a arquivos regulares e diretórios. Confere VERSION, os marcadores das 11 skills e arquivos necessários. Isso não é verificação criptográfica de assinatura de release. Execute somente releases de origem confiável. O pacote é temporário.
 
+O atualizador não cria nem altera a configuração MCPDoc (`.mcp.json`, `opencode.json`, `docs/agents/mcpdoc.json`); após atualizar, `mcpdoc.py check` aponta versão divergente e `render` gera a nova entrada para aprovação.
+
 O preflight compara o conteúdo completo de cada skill com a distribuição e snapshots anteriores. Conflitos, symlinks e downgrades bloqueiam o conjunto antes da instalação. Marcadores desconhecidos não são aceitos como prova de compatibilidade; snapshots conhecidos podem comprovar migração legada. O atualizador não remove `sdd-design` automaticamente. Não reinstala Matt ou EGM: chama `install.sh --core-only`, com diagnóstico habilitado. O instalador continua responsável por backups e migrações; não há rollback transacional nem proteção contra alterações concorrentes externas. Não execute instalações simultâneas.
 
 Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou diagnóstico pendente. Reinicie o agente após atualizar e confirme a versão realmente carregada, não só o conteúdo no disco.

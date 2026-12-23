@@ -79,6 +79,10 @@ EGM e Matt Pocock são especialistas complementares de descoberta, design e enge
 
 Greenfield organiza aplicações em `apps/<nome>/` com AGENTS.md próprio; AGENTS.md raiz mantém SDD, gates e regras compartilhadas. Brownfield é preservado, sem migração forçada. Contrato em `sdd-setup/references/apps.md`; validação estrutural no `sdd-doctor` (`check-apps.py`); HLD/LLD/roadmap permanecem inalterados (testes exigem arquitetura v0.7.12 intacta). Carregamento real em Claude Code, OpenCode e Codex ainda por validar; Codex apenas validação. Depende de MEL-102 (setup) e MEL-111 (fluxo).
 
+### MCPDoc opcional (MEL-115)
+
+Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/agents/mcpdoc.json`), Docker e versão fixada, configuração gerada sem escrita (`mcpdoc.py render`) e gravada pelo setup após aprovação. Coexiste com Context7 (um provedor por pergunta), fora do `--core-only` e do instalador. Upstream arquivado: avançar apenas com validação em sessão real de Claude Code e OpenCode; caso contrário, manter como opção documentada. Depende de MEL-114 (aplicações) e não altera G0–G4.
+
 ### Arquitetura e fronteiras
 
 - Núcleo: 11 skills atuais, G0–G4, Light/Standard/Strict, Docker, journal e fontes canônicas. Eventual sdd-observer é extensão opcional, não dependência do core. Preservar --core-only, Python 3.10 e compatibilidade de journals.

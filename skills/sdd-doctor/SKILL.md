@@ -24,6 +24,7 @@ Para Ponytail e untangle-codebase, inventarie candidatos, origem, versão e rest
 ## Documentação técnica (quando pertinente)
 
 Inventarie os MCPs Context7 realmente expostos na sessão pelo nome/namespace e origem (local, projeto, usuário, conector da conta, quando observável). Diferencie duplicidade potencial, conexão, autenticação confirmada por metadado seguro e consulta bem-sucedida; presença ou Connected não comprova cota nem chave válida. Não leia/imprima tokens, headers, arquivos de credenciais ou variáveis secretas; não faça consulta paga só para diagnosticar. Se o usuário confirmou a configuração autenticada, registre como declarada até evidência de funcionamento. Identifique a instância preferida e falhas já observadas na sessão, ou UNKNOWN quando a interface não expõe a origem. Duplicidade ou cota esgotada é WARN/INFO de integração opcional, não erro do núcleo. Encaminhe ao fallback do workflow; não instale, desconecte ou altere MCPs automaticamente.
+MCPDoc opcional: o script `scripts/mcpdoc.py check` valida `docs/agents/mcpdoc.json` e a entrada `sdd-mcpdoc`; `--probe` (rede) só quando o usuário pedir.
 
 ## Ambiente Docker
 

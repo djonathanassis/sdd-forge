@@ -1179,3 +1179,23 @@ Os ensaios sintéticos do checker existente confirmam que close sem snapshot imp
 - GREEN focalizado: 12/12 testes aprovados. Uma primeira execução da seleção integral falhou por erro de PYTHONPATH antes dos testes; corrigido o contexto de execução. Na primeira regressão real, 270/271 passaram; o teste anterior A06 exigia a expressão literal “G4 e entrega exigida”. A redação foi ajustada para preservar essa expressão e explicitar entrega efetiva confirmada, sem alterar o teste anterior.
 - Reaplicação limpa da versão corrigida: 271/271 testes focalizados (259 da seleção A07 + 12 A08), exit 0, zero skips, 79,520 s. Inclui distribuição core-only, controles de aprovação e revisão, entrega, inventário, journals e regressões das etapas anteriores.
 - Versionamento consistente e diff sem erros de whitespace; apenas este registro de resultado foi acrescentado depois do ensaio. Nenhuma alteração no checker, scripts de instalação, dependências, VERSION ou snapshots históricos. A suíte integral no CI e a validação comportamental de ponta a ponta em agentes reais permanecem pendentes; não houve commit/push do A08.
+
+## v0.7.22 — MEL-115, MCPDoc opcional (delta em desenvolvimento)
+
+Branch `feature/v0.7.22-mcpdoc`, empilhada sobre `feature/v0.7.22-apps-governance` (PR #7). Evidências separadas por tipo; nenhuma comprova uso pelo agente.
+
+### Estrutural (offline)
+
+- `tests/test_mcpdoc_0722.py`: RED com 6 e depois 2 falhas de asserção nos casos novos das revisões; GREEN 30/30, macOS. Cobre JSON inválido, https, chaves, duplicatas, valores malformados sem traceback, monorepo, ausência de configuração (INFO), versão divergente nos dois arquivos, render sem escrita, preservação de servidores, idempotência, conflito, upgrade da entrada gerada, `opencode.jsonc` recusado, caminho com `:`, ordem de argumentos, probe sem redirect e sem `file://`, instalação `--core-only` sem configuração MCP e integração no doctor.
+- Suíte completa após as correções das revisões Standards e Spec: 637/637 OK, exit 0, macOS, 2012 s; sem `__pycache__` residual em `skills/`.
+
+### Integração (Docker real, rede)
+
+- Projeto temporário com uma fonte oficial (`https://modelcontextprotocol.io/llms.txt`): `check --probe` OK. Comando gerado por `render --agent claude-code`, executado via `sh -c` com JSON-RPC por stdio: `initialize` → `llms-txt` (mcp 1.30.0); `tools/list` → `list_doc_sources`, `fetch_docs`; `list_doc_sources` → a fonte do JSON montado. Primeira subida aguardou cerca de 90 s (imagem e pacote). Resolução por `$PWD` (sem `CLAUDE_PROJECT_DIR`).
+- Dependências do mcpdoc 0.0.10 (pyproject): httpx, markdownify, mcp[cli], pyyaml; sem pacotes LangChain/LangGraph/LangSmith.
+
+### Não verificado
+
+- Conexão e consulta em sessão real de Claude Code e OpenCode, inclusive aprovação do `.mcp.json` e `CLAUDE_PROJECT_DIR`.
+- OpenCode v1 (`mcp.<nome>`) e `.opencode/opencode.json`; Linux e WSL; compatibilidade de versão da documentação servida (depende da fonte escolhida).
+- Upstream arquivado: sem correções futuras; dependências transitivas e `mcp<2` não fixadas; imagem fixada por tag.
