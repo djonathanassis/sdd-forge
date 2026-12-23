@@ -10,7 +10,7 @@ Módulo do Modular SDD v0.7.21, inspirado na skill to-tasks da Full Cycle. Invoc
 
 ## Modo e entradas
 
-Leia AGENTS.md e instruções locais, spec.md, PRD quando houver, GLOSSARY.md, ADRs, HLD/LLD pertinentes, review.md quando aplicável e contexto/código/testes afetados. Reutilize documentos equivalentes e caminhos existentes. G1 deve estar atendido e, no Strict, G2 concluído com revisão independente compatível ou humana registrada. Não invente evidências; se faltar requisito ou decisão bloqueante, devolva à etapa responsável. Uma conversa, plano ou issue pode complementar a spec, nunca substituir os pré-requisitos do perfil. Leia referências explicitamente fornecidas e comentários relevantes quando acessíveis; relate limitações.
+Leia AGENTS.md e instruções locais, spec.md, PRD quando houver, GLOSSARY.md, ADRs, HLD/LLD pertinentes, review.md quando aplicável e contexto/código/testes afetados. Reutilize documentos equivalentes e caminhos existentes. G1 deve estar atendido e, no Strict, G2 concluído com revisão independente compatível ou humana registrada. Não invente evidências; se faltar requisito ou decisão bloqueante, devolva à etapa responsável. Uma conversa, plano ou issue pode complementar a spec, nunca substituir os pré-requisitos do perfil. Leia referências explicitamente fornecidas e comentários relevantes quando acessíveis; relate limitações. Indique em cada tarefa as aplicações afetadas e leia o AGENTS.md de cada uma.
 
 | Modo | Quando | Leia |
 | --- | --- | --- |
