@@ -1,5 +1,12 @@
 # Changelog — SDD Forge
 
+## v0.7.22 — em desenvolvimento (MEL-114; versão não alterada)
+
+- Greenfield: aplicações em `apps/<nome>/` com `AGENTS.md` próprio, mesmo com uma só; raiz mantém SDD, gates e regras compartilhadas. Contrato em `sdd-setup/references/apps.md`; layout e Compose por app em `ambiente.md`. Brownfield preservado, sem migração forçada.
+- Doctor: `check-apps.py` valida layout e referências (erro/aviso); carregamento efetivo pelo agente permanece NÃO VERIFICADO.
+- spec, tasks e plan-task: registram e leem o `AGENTS.md` das aplicações afetadas. HLD, LLD, roadmap e implement inalterados (testes de arquitetura/tamanho).
+- Agentes: carregamento hierárquico documentado para Claude Code, OpenCode e Codex a partir da documentação oficial; sem execução real ainda.
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional
