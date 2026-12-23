@@ -105,6 +105,16 @@ Após instalação, reinicie o agente e confirme o modo em sdd-setup; o diagnós
 
 As opções `--no-ponytail` e `--no-untangle` pulam a cópia (por exemplo, se já instalada), não dispensam o uso obrigatório no modo completo. O atualizador de releases permanece core-only. Não há garantia mecânica de invocação/isolamento por estas regras; a validação em Claude Code/OpenCode permanece pendente.
 
+## MCPDoc (opcional, experimental — v0.7.22 em desenvolvimento)
+
+Servidor MCP ([langchain-ai/mcpdoc](https://github.com/langchain-ai/mcpdoc), MIT, **repositório arquivado**) que serve arquivos `llms.txt` oficiais escolhidos por projeto. Não é instalado pelo `install.sh` nem no `--core-only`. No modo completo, o `sdd-setup` propõe a configuração por padrão, com as fontes detectadas, no mesmo diff aprovado do setup; a recusa fica registrada e não é perguntada de novo.
+
+- Fontes: `docs/agents/mcpdoc.json` (lista `{name, llms_txt, description?}`), uma por dependência e aplicação, só com URL oficial comprovada.
+- Servidor: Docker com `mcpdoc==0.0.10` e a imagem uv fixados em `DEPENDENCIES` (`mcp<2` vem no comando gerado; transitivas não fixadas); entrada `sdd-mcpdoc` em `.mcp.json` (Claude Code) ou `opencode.json` (OpenCode v2, `mcp.servers`). `opencode.jsonc` exige edição manual.
+- Ferramentas: `python3 skills/sdd-doctor/scripts/mcpdoc.py check [--probe] PROJETO` valida e `render --agent claude-code|opencode PROJETO` imprime a configuração mesclada, sem gravar.
+- Política: um provedor por pergunta. Fonte declarada no MCPDoc primeiro; senão Context7; na falha, o outro uma vez e depois documentação oficial ou código instalado.
+- Limitações: upstream sem manutenção; `fetch_docs` devolve páginas inteiras; a imagem uv está fixada por tag, não por digest; primeira subida lenta (pré-aqueça). Validado em sessão real: Claude Code 2.1.356 (`list_doc_sources`/`fetch_docs`) e conexão no OpenCode v2.4.4 (consulta pelo modelo não executada); OpenCode v1 (`mcp.<nome>`) não é reconhecido.
+
 ## Atualização de versões
 
 O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM, Ponytail ou Untangle Codebase.
