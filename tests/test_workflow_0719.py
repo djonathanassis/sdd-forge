@@ -14,11 +14,11 @@ class WorkflowPolicy(unittest.TestCase):
 
     def test_ponytail_compatibility(self):
         workflow = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
-        implement = (SKILLS / 'sdd-implement/SKILL.md').read_text()
+        implement = (SKILLS / 'sdd-implement/SKILL.md').read_text() + (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
         setup = (SKILLS / 'sdd-setup/references/integracoes.md').read_text()
-        for phrase in ('Ponytail', 'inclusive por hook', 'Simplifique a solução, não os controles obrigatórios do SDD', 'ausência de Ponytail não bloqueia'):
+        for phrase in ('Ponytail é obrigatório para implementação', 'untangle-codebase para refatoração estrutural Brownfield autorizada', 'Simplifique a solução, não os controles obrigatórios do SDD', 'core-only explicitamente escolhido'):
             self.assertIn(phrase, workflow)
-        for phrase in ('Aplique Ponytail quando presente e compatível', 'Não use simplificação para omitir TDD aplicável', 'Não trate um hook como execução de skill'):
+        for phrase in ('invoque `ponytail` pelo mecanismo nativo', 'não use simplificação para omitir TDD aplicável', 'hook isolado ou leitura de SKILL.md não comprova invocação', 'pause a implementação', 'solicite invocação manual pelo operador', 'pause essa refatoração', 'Core-only usa o procedimento nativo'):
             self.assertIn(phrase, implement)
         self.assertIn('não altere hooks/configuração sem autorização', setup)
 

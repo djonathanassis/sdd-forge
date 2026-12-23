@@ -1,11 +1,33 @@
 # Changelog — SDD Forge
 
-## v0.7.22 — em desenvolvimento (MEL-114; versão não alterada)
+## v0.7.22 — em desenvolvimento, não publicada
 
-- Greenfield: aplicações em `apps/<nome>/` com `AGENTS.md` próprio, mesmo com uma só; raiz mantém SDD, gates e regras compartilhadas. Contrato em `sdd-setup/references/apps.md`; layout e Compose por app em `ambiente.md`. Brownfield preservado, sem migração forçada.
-- Doctor: `check-apps.py` valida layout e referências (erro/aviso); carregamento efetivo pelo agente permanece NÃO VERIFICADO.
-- spec, tasks e plan-task: registram e leem o `AGENTS.md` das aplicações afetadas. HLD, LLD, roadmap e implement inalterados (testes de arquitetura/tamanho).
-- Agentes: carregamento hierárquico documentado para Claude Code, OpenCode e Codex a partir da documentação oficial; sem execução real ainda.
+- MEL-112 (Ponytail/Untangle): instalação completa fixa e copia a skill oficial Ponytail, sem instalar plugins/hooks, e preserva Untangle manual-only, ambos no mesmo escopo do núcleo. Ponytail é obrigatório para implementar; Untangle para refatoração estrutural Brownfield autorizada. Core-only preservado; diagnóstico G0 somente leitura, nenhum gate/journal alterado. Doctor diferencia presença e invocação. Validação em agentes reais e CI pendentes.
+
+- A01 (MEL-111, primeira etapa): descoberta explícita do produto, brief global único aprovado antes das próximas etapas, reutilização de equivalente existente e descoberta local proporcional. EGM permanece primeira opção; Product Brief da Full Cycle em revisão fixada é fallback externo opcional, com Matt como aprofundamento complementar e procedimento nativo no core-only. Contrato, template e testes de distribuição/política; instalação externa pelo operador. Revisão comportamental pendente. Sem nova skill própria, novo gate, alteração do journal ou mudança de versão nesta etapa.
+
+- A02 (MEL-111, segunda etapa): requisitos gerais e arquitetura compartilhada antes do roadmap do produto novo, inclusive MVP único; HLD e LLD proporcionais, aprovação em sequência, reutilização de equivalentes e dispensa justificada em Brownfield/mudança local. Contrato centralizado no workflow; skills HLD/LLD/roadmap existentes, gates G0–G4, modos de instalação, journal e versão preservados. Testes offline de roteamento e distribuição; validação real pendente.
+
+- A03 (MEL-111, terceira etapa): roadmap obrigatório de produto novo, inclusive MVP único, após brief e arquitetura aprovados e antes de PRD/spec; Brownfield preserva planejamento vigente com dispensa justificada para mudanças locais. Roteamento e pré-requisitos da skill sdd-roadmap, validação instrucional de dependências, seleção de funcionalidade elegível, status com evidências e template compatível com a entrega canônica. Mecanismos anteriores da skill preservados; testes históricos permitem apenas seções alteradas autorizadas, sem alteração de snapshots. Sem mudança de gates, journal, instalador ou versão. Validação real pendente.
+
+- A04 (MEL-111, quarta etapa): confirmação de funcionalidade elegível e respectivas fontes antes de PRD/spec, inclusive em pedidos diretos; preservação de IDs e aprovação da revisão atual, fonte única dos requisitos e resolução de conflitos com arquitetura vigente, sem documentos vazios ou futuros. Moldes e regressões de contrato/distribuição atualizados. Restabelecida a indicação explícita de aprovações aplicáveis e dispensa justificada no roteamento HLD/LLD, que faltava desde A02 e causava falha no CI. Sem mudança de gates, journal, instalador ou versão. Validação comportamental pendente.
+
+- A05 (MEL-111, quinta etapa): decomposição completa da funcionalidade selecionada após aprovação vigente das fontes e gates aplicáveis, incluindo pedidos diretos de sdd-tasks, cobertura na fonte dona, conferência estrutural antes da aprovação e após persistência, preservação de histórico e separação entre decomposição e planejamento individual sob demanda (opção B). Índice e tarefas individuais mantêm o formato anterior; sem planos antecipados, novos gates, alterações do checker, instalador ou integrações. Validação comportamental pendente.
+
+- A06 (MEL-111, sexta etapa): planejamento sob demanda da tarefa elegível com identidade canônica, conferência estrutural antes do G3 e após persistência, inclusive chamada direta; revisão vigente aprovada, preflight de implementação, baseline Brownfield e TDD na fatia. Sem novos artefatos obrigatórios, gates, alterações no checker, schema, instalador ou integrações. MEL-112 preservado. Validação comportamental pendente.
+
+- A07 (MEL-111, sétima etapa): pré-checagem de cobertura e qualidade por stack antes da revisão, reutilizando provas válidas; conferência de seleção, asserções, falhas e skips, sem confundir exit 0 com prova funcional. Preserva Standards/Spec, barreira de sincronização, verificação final tipada no alvo revisado, Docker, alternativas autorizadas e limites de integração. Sem novo relatório por tarefa, checker, schema ou gates; CI e validação real pendentes.
+
+- A08 (MEL-111, oitava etapa): snapshot canônico antes do close, conferência de alteração administrativa e condição de entrega, distinção entre G4 e entrega efetiva, inspeção de caminhos/bytes/modos staged e do commit real, retomada sem reconstruir evidências e encaminhamento da próxima tarefa elegível a G3. Reutiliza os comandos existentes; checagem semântica e de conteúdo é responsabilidade do executor/workflow, não nova trava mecânica. Sem mudança de checker, schema, gates, integrações ou nova skill. Validação integrada real e CI pendentes.
+
+- MEL-114 (apps/): Greenfield: aplicações em `apps/<nome>/` com `AGENTS.md` próprio, mesmo com uma só; raiz mantém SDD, gates e regras compartilhadas. Contrato em `sdd-setup/references/apps.md`; layout e Compose por app em `ambiente.md`. Brownfield preservado, sem migração forçada.
+
+- MEL-114 (doctor): `check-apps.py` valida layout e referências (erro/aviso); carregamento efetivo pelo agente permanece NÃO VERIFICADO.
+
+- MEL-114: spec, tasks e plan-task: registram e leem o `AGENTS.md` das aplicações afetadas. HLD, LLD, roadmap e implement inalterados (testes de arquitetura/tamanho).
+
+- MEL-114: Agentes: carregamento hierárquico documentado para Claude Code, OpenCode e Codex a partir da documentação oficial; sem execução real ainda.
+
 
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 

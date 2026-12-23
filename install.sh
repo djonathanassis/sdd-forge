@@ -11,6 +11,7 @@ CORE=0
 NO_MATT=0
 NO_EGM=0
 NO_UNTANGLE=0
+NO_PONYTAIL=0
 EXPERIMENTAL=0
 DRY=0
 DOCTOR=1
@@ -20,18 +21,21 @@ EGM_REPO=google/elephant-goldfish-model
 EGM_DEFAULT_VERSION="$(sed -n 's/^EGM_DEFAULT_VERSION=//p' "$ROOT/DEPENDENCIES")"
 EGM_DEFAULT_REF="$(sed -n 's/^EGM_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 UNTANGLE_REF="$(sed -n 's/^UNTANGLE_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
+PONYTAIL_REF="$(sed -n 's/^PONYTAIL_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 usage() {
   printf 'SDD Forge v%s — instalador\n' "$RELEASE"
   cat <<'HELP'
   ./install.sh [--agent opencode|claude-code] [--global|--project PATH]
-               [--core-only] [--no-egm] [--no-matt] [--no-untangle] [--dry-run] [--no-doctor] [--matt-ref REF]
+               [--core-only] [--no-egm] [--no-matt] [--no-untangle] [--no-ponytail] [--dry-run] [--no-doctor] [--matt-ref REF]
                [--experimental-egm --egm-ref COMMIT]
 Padrão: OpenCode global. EGM OpenCode experimental exige versão 1.18.29
         e commit Git completo explicitamente selecionado.
 EGM no Claude Code é instalado e atualizado por você; o script só mostra os comandos.
 --core-only instala somente os módulos próprios, sem rede.
---no-egm / --no-matt / --no-untangle pulam a integração selecionada sem desinstalar cópias.
-Untangle Codebase é instalado por padrão a partir de SHA fixado; não é executado.
+--no-egm / --no-matt / --no-untangle / --no-ponytail pulam a integração selecionada sem desinstalar cópias.
+Untangle Codebase e Ponytail são instalados por padrão a partir de SHAs fixados; não são executados.
+Ponytail: somente a skill, sem plugins, hooks ou alteração de configurações.
+--no-ponytail pula a cópia (ex.: plugin existente); não dispensa uso onde obrigatório.
 Matt usa SHA fixado por padrão; --matt-ref permite selecionar outro ref.
 Diagnóstico automático após instalação (inclusive parcial); conflito no preflight não instala nem executa doctor. --no-doctor desativa.
 --dry-run informa ações por módulo próprio sem executar o diagnóstico.
@@ -50,6 +54,7 @@ while (($#)); do
     --no-matt) NO_MATT=1; shift;;
     --no-egm) NO_EGM=1; shift;;
     --no-untangle) NO_UNTANGLE=1; shift;;
+    --no-ponytail) NO_PONYTAIL=1; shift;;
     --dry-run) DRY=1; shift;;
     --no-doctor) DOCTOR=0; shift;;
     --experimental-egm) EXPERIMENTAL=1; shift;;
@@ -59,7 +64,8 @@ while (($#)); do
     *) fail "Argumento inválido: $1";;
   esac
 done
-if ((CORE)); then NO_MATT=1; NO_EGM=1; NO_UNTANGLE=1; fi
+if ((CORE)); then NO_MATT=1; NO_EGM=1; NO_UNTANGLE=1; NO_PONYTAIL=1; fi
+if ((!NO_PONYTAIL)); then [[ $PONYTAIL_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail 'PONYTAIL_DEFAULT_REF inválida'; fi
 if ((!NO_UNTANGLE)); then [[ $UNTANGLE_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail 'UNTANGLE_DEFAULT_REF inválida'; fi
 if ((!NO_EGM)); then [[ $EGM_DEFAULT_REF =~ ^[0-9a-f]{40}$ && $EGM_DEFAULT_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Referência EGM inválida em DEPENDENCIES'; fi
 if ((EXPERIMENTAL && NO_EGM)); then fail "--experimental-egm conflita com --no-egm/--core-only"; fi
@@ -162,11 +168,12 @@ if ((DRY)); then
   if ((!NO_MATT)); then printf 'Matt Pocock: %s (ref %s)\n' "${MATT[*]}" "$MATT_REF"; else printf 'Matt Pocock: ignorado por opção.\n'; fi
   if ((!NO_EGM)); then printf 'EGM: comandos para instalação pelo usuário (Claude Code) ou candidato experimental (OpenCode); referência v%s (%s)\n' "$EGM_DEFAULT_VERSION" "$EGM_DEFAULT_REF"; else printf 'EGM: ignorado por opção.\n'; fi
   if ((!NO_UNTANGLE)); then printf 'Untangle Codebase: untangle-codebase (ref %s)\n' "$UNTANGLE_REF"; else printf 'Untangle Codebase: ignorado por opção.\n'; fi
+  if ((!NO_PONYTAIL)); then printf 'Ponytail: skill (ref %s), sem hooks\n' "$PONYTAIL_REF"; else printf 'Ponytail: ignorado por opção.\n'; fi
   if ((DOCTOR)); then printf 'Doctor: seria executado após instalação (não executado em dry-run).\n'; else printf 'Doctor: desativado.\n'; fi
   exit 0
 fi
 need "$BIN"
-if ((!NO_MATT || !NO_UNTANGLE || EXPERIMENTAL)); then need git; fi
+if ((!NO_MATT || !NO_UNTANGLE || !NO_PONYTAIL || EXPERIMENTAL)); then need git; fi
 if ((EXPERIMENTAL)); then
   [[ $AGENT == opencode && $CORE == 0 ]] || fail 'EGM experimental é apenas para OpenCode sem --core-only'
   [[ $EGM_REF =~ ^[0-9a-fA-F]{40}$ ]] || fail "Informe --egm-ref com SHA Git completo de 40 caracteres (referência v$EGM_DEFAULT_VERSION: $EGM_DEFAULT_REF)"
@@ -233,7 +240,7 @@ if ((PENDING == 0)); then
 fi
 install_skill "$ROOT/skills/sdd-workflow" sdd-workflow
 if ((PENDING == 0)); then archive_legacy sdd-design; fi
-if ((!NO_MATT || !NO_UNTANGLE || EXPERIMENTAL)); then
+if ((!NO_MATT || !NO_UNTANGLE || !NO_PONYTAIL || EXPERIMENTAL)); then
   TMP="$(mktemp -d)"
   trap 'rm -rf -- "$TMP"' EXIT
 fi
@@ -262,34 +269,44 @@ if ((!NO_MATT)); then
     warn 'Matt Pocock: download ou checkout falhou; núcleo preservado.'; PENDING=1
   fi
 else printf 'Matt Pocock: instalação ignorada por opção.\n'; fi
-if ((!NO_UNTANGLE)); then
-  if git clone --quiet --no-checkout https://github.com/caldoai/skills.git "$TMP/untangle" &&
-     git -C "$TMP/untangle" checkout --quiet --detach "$UNTANGLE_REF" &&
-     UNTANGLE_ACTUAL="$(git -C "$TMP/untangle" rev-parse HEAD)" &&
-     [[ "$UNTANGLE_ACTUAL" == "$UNTANGLE_REF" ]]; then
-    src="$TMP/untangle/skills/untangle-codebase"
+# Same conservative copy and receipt protocol, without activating upstream code.
+install_pinned_skill(){
+  local repo="$1" ref="$2" name="$3" label="$4" receipt_name="$5"
+  local actual src target receipt
+  if git clone --quiet --no-checkout "https://github.com/$repo.git" "$TMP/$name" &&
+     git -C "$TMP/$name" checkout --quiet --detach "$ref" &&
+     actual="$(git -C "$TMP/$name" rev-parse HEAD)" &&
+     [[ "$actual" == "$ref" ]]; then
+    src="$TMP/$name/skills/$name"
     if [[ -d "$src" && ! -L "$src" && -f "$src/SKILL.md" ]] &&
        [[ -z "$(find "$src" -type l -print -quit)" ]] &&
-       grep -Eq '^name:[[:space:]]*untangle-codebase[[:space:]]*$' "$src/SKILL.md"; then
-      printf 'Untangle Codebase commit: %s\n' "$UNTANGLE_ACTUAL"
-      install_skill "$src" untangle-codebase
-      target="$DEST/untangle-codebase"
+       grep -Eq "^name:[[:space:]]*$name[[:space:]]*$" "$src/SKILL.md" &&
+       { [[ "$name" != untangle-codebase ]] || grep -Eq '^disable-model-invocation:[[:space:]]*true[[:space:]]*$' "$src/SKILL.md"; }; then
+      printf '%s commit: %s\n' "$label" "$actual"
+      install_skill "$src" "$name"
+      target="$DEST/$name"
       if [[ -d "$target" && ! -L "$target" ]] &&
          [[ -z "$(find "$target" -type l -print -quit)" ]] &&
          diff -qr "$src" "$target" >/dev/null 2>&1; then
-        receipt="$BASE/modular-sdd-untangle-ref"
+        receipt="$BASE/modular-sdd-$receipt_name-ref"
         if [[ ! -e "$receipt" && ! -L "$receipt" ]]; then
-          (set -o noclobber; printf '%s\n' "$UNTANGLE_ACTUAL" > "$receipt") || { warn 'Não foi possível registrar origem Untangle'; PENDING=1; }
-        elif [[ -f "$receipt" && ! -L "$receipt" && "$(cat "$receipt")" == "$UNTANGLE_ACTUAL" ]]; then :
-        else warn 'Registro Untangle existente preservado; confira origem manualmente'; PENDING=1; fi
+          (set -o noclobber; printf '%s\n' "$actual" > "$receipt") || { warn "Não foi possível registrar origem $label"; PENDING=1; }
+        elif [[ -f "$receipt" && ! -L "$receipt" && "$(cat "$receipt")" == "$actual" ]]; then :
+        else warn "Registro $label existente preservado; confira origem manualmente"; PENDING=1; fi
       fi
     else
-      warn 'Untangle Codebase: diretório ou metadado inválido; núcleo preservado.'; PENDING=1
+      warn "$label: diretório ou metadado inválido; núcleo preservado."; PENDING=1
     fi
   else
-    warn 'Untangle Codebase: download, checkout ou verificação de SHA falhou; núcleo preservado.'; PENDING=1
+    warn "$label: download, checkout ou verificação de SHA falhou; núcleo preservado."; PENDING=1
   fi
+}
+if ((!NO_UNTANGLE)); then
+  install_pinned_skill caldoai/skills "$UNTANGLE_REF" untangle-codebase 'Untangle Codebase' untangle
 else printf 'Untangle Codebase: instalação ignorada por opção.\n'; fi
+if ((!NO_PONYTAIL)); then
+  install_pinned_skill DietrichGebert/ponytail "$PONYTAIL_REF" ponytail Ponytail ponytail
+else printf 'Ponytail: instalação ignorada por opção.\n'; fi
 if ((!NO_EGM)); then
   if [[ $AGENT == claude-code ]]; then
     # Plugins belong to Claude Code: the installer never calls the CLI to change them.
@@ -326,6 +343,7 @@ if ((DOCTOR)); then
   if ((NO_MATT)); then args+=(--no-matt); fi
   if ((NO_EGM)); then args+=(--no-egm); fi
   if ((NO_UNTANGLE)); then args+=(--no-untangle); fi
+  if ((NO_PONYTAIL)); then args+=(--no-ponytail); fi
   DIAG=0
   bash "$ROOT/skills/sdd-doctor/scripts/doctor.sh" "${args[@]}" || DIAG=$?
   case "$DIAG" in

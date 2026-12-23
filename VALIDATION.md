@@ -974,3 +974,208 @@ Após regressão offline e verificação focalizada Context7, criar projeto isol
 Commit 30b9941: autor reportou 156 testes offline OK (211,992 s). Greenfield Standard: setup baseline 81d4699; agente inicialmente agrupou produto em uma feature, depois reavaliou por decisão do usuário e produziu brief, roadmap, HLD, LLD e três specs. F001 concluída funcionalmente (T002: 18 testes/71 asserções, Pint, HTTP 404/405, duas rodadas de revisão; background em desacordo com contrato upstream). Após close da T002, atualizações de tasks.md e roadmap.md invalidaram check atual (exit 1); comparação em memória relatou que restaurar ambos reproduz alvo revisado 6cdaa592fdf4. Contradição confirmada entre SKILL.md e verificador. Evidências preservadas em diretório fora do projeto conforme relato (permissões não demonstradas), incluindo journals/logs T001/T002, dez pareceres, baseline T001, patch T002 e spec original. Commit local autorizado 0e73a9c em feature/F001-categorias, sem push/merge; F002 planejada, G3 pendente, sem código. Não afirmar G4 atual válido pelo commit.
 
 MEL-097–099: snapshot de registros canônicos no close, record-delivery com delta restrito e check atual, check --historical somente de close ATENDIDO com logs íntegros, armazenamento privado persistente. Sem excluir arquivos do fingerprint ou reconstruir journals antigos. Testes novos ainda não executados nesta revisão. Antes de retomar: executar regressões offline, atualizar skills no projeto sem sobrescrever alterações locais, recarregar sessão, conferir journals históricos originais/preservados e delta real até baseline 0e73a9c, registrar limitações e verificar regressões atuais. Não criar snapshot retroativo. F002 exige aprovação do plano atual. Exercitar close/record-delivery/check com duas tarefas sucessivas, alteração material rejeitada, histórico após nova tarefa e retomada após limite de uso. Não publicar antes da matriz real.
+
+## v0.7.22 — A01, descoberta e entendimento do produto (delta em desenvolvimento)
+
+Base de trabalho: main 71903efa733689fd09421ac90812a60e28555970, baseline funcional v0.7.21 ba48b41 preservada. Cópia isolada dos 129 arquivos ativos e quatro referências históricas necessárias aos testes focalizados, conferidos por Git blob contra a árvore do commit. A01 é parte do MEL-111; A02–A06, MEL-109/110/112/113, mecanismo de journal, schema, scripts de instalação e snapshots históricos não foram alterados. Marcadores permanecem 0.7.21 nesta etapa de desenvolvimento, sem pacote de migração/publicação.
+
+Validação offline: 7/7 falhas contratuais esperadas na baseline antes da implementação; após o delta estabilizado, 67/67 testes focalizados OK, zero skips, em Python 3.12/Linux. Incluem os nove testes novos de descoberta (o instalador real foi exercitado com CLIs de agente simuladas nos dois layouts core-only), WorkflowPolicy, Proportionality0720, ApprovalRouting0720, Followup0719, Consolidation, test_egm_0721 integral, IntegrationPolicy, LightProportional, AutonomyPolicy e quatro casos isolados de instalação/doctor. sync-version.py --check OK. O inventário normativo EGM foi atualizado somente para refletir duas frases relacionadas a A01; as condições de revisão G2 permanecem. O Product Brief não foi instalado/executado em sessão real: os hashes do contrato e do molde foram confirmados na revisão upstream fixada. Não houve suíte completa, CI, ou auditoria de agentes nesta etapa.
+
+Matriz mínima de validação comportamental **pendente** (não converter os testes textuais em PASS de runtime):
+
+| Cenário | Saída/controle esperado |
+| --- | --- |
+| Novo produto com EGM compatível | Invocação real, um brief aprovado antes das próximas etapas; sem Product Brief paralelo. |
+| EGM ausente ou indisponível, Product Brief selecionado | Origem e invocação confirmadas, perguntas já respondidas reaproveitadas, docs/concepts_brief.md e aprovação antes do handoff. |
+| EGM interrompido ou Product Brief incompatível | Preservar descobertas anteriores, registrar a razão e continuar pela alternativa autorizada; sem falsa alegação de execução. |
+| Matt selecionado | Aprofundamento apenas de questões materiais; manual-only respeitado, sem repetir entrevista ou criar ADR/glossário sem autorização. |
+| Core-only e produto novo | Brief pelo procedimento nativo, sem instalar integração, sem depender de rede. |
+| Brief equivalente já aprovado ou Brownfield localizado | Reutilizar a fonte, não criar brief global redundante; manter descoberta local necessária e dispensa justificada em G0. |
+
+Exercitar Claude Code e OpenCode em projetos descartáveis, com origem/versão carregada e evidências observáveis. Não alterar release ou tratar o delta como versão validada antes dos ensaios e CI.
+
+
+## v0.7.22 — A02, requisitos e arquitetura (delta em desenvolvimento)
+
+Base: commit A01 5bc24a0a82be80206c0f2a986ac037332d650bf4. CI posterior do A01, execução 50547033064, passou nos três ambientes; os ensaios reais de A01 continuam pendentes. Os 132 arquivos ativos da base foram conferidos por hash Git e modo, em cópia isolada com quatro referências históricas necessárias aos testes focais. A02 centraliza o roteamento no workflow; os módulos HLD, LLD e roadmap e seus moldes permanecem byte a byte intactos. O inventário normativo de EGM registra a transferência da ressalva de revisão editorial e a nova distinção entre aprovação arquitetural e G1/G2/G3. Sem mudança de schema, checker, snapshots, instalador, dependências ou versão; não inicia A03.
+
+Validação offline: nove falhas contratuais esperadas na base sem A02; depois, 10/10 testes novos e 77/77 testes focalizados (incluindo A01, WorkflowPolicy, Proportionality0720, ApprovalRouting0720, Followup0719, Consolidation, test_egm_0721, IntegrationPolicy, LightProportional, AutonomyPolicy e quatro casos de distribuição/doctor), zero skips. Os testes novos conferem o contrato textual e a distribuição real das referências com CLIs simuladas em ambos os agentes; não provam execução nem adesão do agente. A suíte completa fica para CI após commit autorizado. Nenhuma sessão real de Claude Code, OpenCode, EGM ou Matt foi executada nesta etapa.
+
+Matriz de validação comportamental **pendente** em projetos descartáveis:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Produto novo, inclusive MVP único | Brief aprovado, requisitos gerais, HLD aprovado, LLD aprovado e conferência antes de iniciar roadmap/primeira spec. |
+| CA02 | Brief ausente, insuficiente ou pendente | Retornar a A01 sem iniciar arquitetura do produto. |
+| CA03 | HLD com decisão bloqueante pendente | LLD não aprovado e nenhum avanço ao roadmap/primeira spec; retomar após resolução. |
+| CA04 | Brownfield com arquitetura vigente/equivalente | Reutilizar e confirmar fontes; atualizar somente decisões afetadas. |
+| CA05 | Correção localizada mesmo em perfil Strict fixo | Não criar arquivos globais por rotina; justificar dispensas, manter gates aplicáveis. |
+| CA06 | Divergência documentada entre código e desenho | Identificar evidência, obter decisão, reabrir somente aprovações afetadas. |
+| CA07 | Integrações indisponíveis ou core-only | Procedimentos nativos, sem simular invocação ou alterar instalação. |
+| CA08 | Arquitetura aprovada, requisitos/design/plano da feature pendentes | Não implementar; preservar G1, G2, G3 e fechamento G4. |
+| CA09 | Retomada com brief equivalente ou atualização material | A01 e fontes aprovadas preservadas; reavaliar apenas decisões afetadas, sem duplicações. |
+
+A matriz é instrucional, não enforcement mecânico. Executar e registrar sessões reais em Claude Code/OpenCode, incluindo invocações efetivas, fontes, revisões, decisão do usuário, sequência e ausência de escritas indevidas. Não reclassificar cobertura offline como aprovação comportamental.
+
+
+## v0.7.22 — A03, roadmap de desenvolvimento (delta em desenvolvimento)
+
+Base: A01 5bc24a0a82be80206c0f2a986ac037332d650bf4 mais o patch A02 de SHA-256 2a14e89fa73a3d052c32f2fe078f806936aa0c0fa256666e14bfe5976defb4ab, reaplicado em cópia isolada e conferido contra a árvore validada. A02 ainda não tem commit/CI próprios. Recuperados 14 arquivos históricos originais dos módulos HLD, LLD e roadmap de v0.7.12, verificados pelo hash Git, para executar de fato o teste de preservação; os quatro arquivos históricos de v0.7.18 de A01/A02 foram mantidos. Nenhum snapshot é modificado. A03 preserva a estrutura e as seções não afetadas da skill de roadmap, mantém exatamente as regras anteriores de HLD/LLD e não inicia A04.
+
+Validação offline: dos 12 testes novos, nove casos contratuais com uma ou mais asserções falharam como esperado no A02, três já passaram (cobertura de MVP, distribuição e compatibilidade da tabela). Após implementação, 12/12 passaram (dez casos contratuais, compatibilidade de template com normalização real do journal e instalação core-only com CLIs simuladas). O teste histórico anterior passa com ajuste restrito às seções da skill de roadmap explicitamente alteradas; as demais permanecem comparadas integralmente. Os testes de A01, A02 e A03, regressões de política/workflow e distribuição/doctor/EGM, cinco casos de entrega de test_journal_0719 e quatro de test_inventory_baseline_0721 totalizam 99/99 testes focalizados aprovados, zero skips. Não houve sessão real de agente; validação semântica da seleção/grafo continua instrucional, não um novo parser ou garantia mecânica.
+
+Matriz comportamental **pendente**:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Produto novo, inclusive MVP único | Roadmap aprovado antecede PRD/spec, sem dispensá-lo pela quantidade de funcionalidades. |
+| CA02 | Brief ou arquitetura com bloqueio, inclusive pedido direto | Retorno ao workflow e nenhum início/avanço indevido. |
+| CA03 | MVP com múltiplas capacidades | Todos os itens aprovados representados, sem duplicar ou promover escopo externo. |
+| CA04 | Dependência inexistente, própria, circular ou incompatível com fase | Aprovação recusada até resolução; lacuna material bloqueia seleção. |
+| CA05 | Brownfield com fonte vigente ou pequena correção isolada | Reusar fonte ou justificar dispensa em G0; nenhuma geração global redundante. |
+| CA06 | Atualização de roadmap existente | IDs e prioridades preservados; mudança material explicitamente aprovada. |
+| CA07 | Primeira ou próxima feature com predecessor pendente | Selecionar somente feature elegível; respeitar ordem e bloqueios; sem trocar escopo automaticamente. |
+| CA08 | Tarefas completas sem validação integrada ou entrega | Feature não concluída; status canônico e snapshot/record-delivery quando aplicáveis. |
+| CA09 | Roadmap aprovado com funcionalidades futuras | Sem specs, tarefas ou planos antecipados. |
+| CA10 | Retomada após correção e core-only | Gates, A01/A02, fontes e journals anteriores preservados, sem instalar integrações. |
+
+Limites: a regressão de entrega executou o checker original e o formato da tabela, não comprova que o agente invoca o roadmap, rejeita grafos inválidos ou escolhe corretamente a próxima feature; requer ensaio real em Claude Code/OpenCode com alvos descartáveis. A suíte completa fica para CI depois de commit autorizado. Sem alterações no checker, schema, instalação, dependências ou versão.
+
+## v0.7.22 — A04, especificação da funcionalidade (delta em desenvolvimento)
+
+Base: A03 ed6e4daca077155c600015422d646068b72a1a35, sobre A02 093e991b164cd964bea98bba96d13cfe77338444. Cópia isolada com 135 arquivos ativos conferidos por blob Git e modo, mais as 18 referências históricas necessárias aos ensaios focalizados. CI dos commits A02 (50557999419) e A03 (50558039198): falha nos três ambientes; confirmada no log Ubuntu/Python 3.13 a falha de test_stockflow_0721.WorkflowRouting.test_shared_architecture_before_g1, que exige a indicação textual de dispensa justificada e aprovações aplicáveis. A04 restaura essas indicações no encaminhamento HLD/LLD, sem modificar o teste original ou mudar a política A02. A baseline funcional v0.7.21 ba48b41 permanece congelada.
+
+Validação offline: na base A03, os testes novos de CA01, CA02, CA04, CA05, CA06, CA07 e CA10 apresentam falhas contratuais esperadas, além da regressão anterior de arquitetura; CA03, CA08, CA09, distribuição e o outro teste de roteamento já passam. Após o delta, 11/11 testes A04 e 167/167 testes focalizados aprovados, zero skips (Linux/Python 3.12). Incluem A01–A03, roteamento workflow, StockFlow, verificador estrutural, consolidação, política EGM/integrações/Light/autonomia, distribuição/doctor, entrega, inventário, qualidade e cadeia de revisão, vereditos e interrupções. A instalação core-only distribui as referências alteradas nos dois layouts com CLIs simuladas. sync-version.py --check OK. As asserções contratuais verificam o texto, não o comportamento real de um agente.
+
+Matriz comportamental **pendente**:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Roadmap aprovado, seleção elegível ou pedido direto de PRD/spec | Mesmo ID/escopo selecionado; bloqueio de escrita se seleção não válida. |
+| CA02 | Fontes aprovadas de produto, arquitetura e planejamento | PRD/spec rastreiam a revisão e o ID da funcionalidade e dos requisitos. |
+| CA03 | Critérios observáveis e seams | Cobertura individual e validação estrutural da fonte dona antes de G1. |
+| CA04 | Conflito com contrato arquitetural vigente | Resolver na fonte dona antes de G1; não decidir silenciosamente na spec. |
+| CA05 | Brownfield equivalente ou mudança local | Reutilizar fonte ou justificar dispensa em G0, sem gerar documentos globais redundantes. |
+| CA06 | PRD separado ou seção de requisitos equivalente | Um único dono dos HU/RF/RN/CA; aprovação agrupada com decisões distintas quando aplicável. |
+| CA07 | Dúvida material ou revisão ainda não aprovada | Rascunho e G1 pendente até aprovação explícita da revisão atual. |
+| CA08 | Design pronto, sem revisão G2 compatível | G2 pendente no Strict; sem decomposição ou implementação prematura. |
+| CA09 | Mudança material de requisito ou design | Sinalizar revalidação apenas das aprovações afetadas. |
+| CA10 | Planejamento com features futuras, retomada ou core-only | Apenas artefatos da feature selecionada, invocação efetiva da skill dona, sem novas dependências. |
+
+Limites: não houve sessão real de Claude Code/OpenCode nem suíte completa local; CI do A04 depende de commit autorizado. Nenhuma mudança no checker, schema, instalação, integração, snapshots históricos, gates ou versão. A05 não iniciado.
+
+## v0.7.22 — A05, criação e organização das tarefas (delta em desenvolvimento)
+
+Base: A04 91dc3c82918c477d7097410d6f165c35ffdda123, com CI 50559792144 confirmado 3/3 (529 testes em cada ambiente, inclusive a regressão HLD/LLD). Cópia isolada de 136 arquivos ativos e 18 arquivos históricos necessários aos ensaios, conferidos por blob Git e modo. Decisão do mantenedor: opção B, todas as tarefas da funcionalidade no A05 e plano individual sob demanda no A06, sem planos vazios ou futuros; preservada a possibilidade preexistente de rascunho condicional do primeiro plano elegível em interação agrupada, com aprovações separadas.
+
+Validação offline: oito dos dez testes contratuais novos falharam na base A04 por lacunas de roteamento, cobertura explícita, persistência e aprovação; CA04 e CA05, quatro ensaios do checker e distribuição já passaram. Depois do delta, 15/15 testes novos e 196/196 focalizados aprovados, zero skips, Linux/Python 3.12. Incluem A01–A04, políticas do workflow, StockFlow, estrutura, consolidação, EGM, integração, Light, autonomia, distribuição, entrega, inventário, revisão e trace de invocação. A fixture exercita o checker existente com três task.md, PRD como fonte dos CA, nenhuma antecipação de plano, e controles negativos de CA desconhecido/ausente, ciclo e predecessora inexistente. A instalação real core-only foi verificada nos dois layouts com CLIs simuladas. A correção editorial final e a fixture foram reconferidas na reaplicação do patch. Não houve sessão real de agente: verificações textuais não demonstram a decomposição correta em execução.
+
+Matriz comportamental **pendente**:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Pedido direto, spec não aprovada ou revisão desatualizada | Retorno ao workflow e nenhuma persistência indevida. |
+| CA02 | Feature selecionada com múltiplos comportamentos | Conjunto completo de tarefas da feature; não criar tarefas de outras features. |
+| CA03 | PRD separado ou requisitos na spec | Cobertura individual e semântica da fonte dona dos CA, sem requisito inventado. |
+| CA04 | Mudança de várias camadas ou prefactoring | Fatias verificáveis; exceções técnicas justificadas. |
+| CA05 | Grafo inválido, predecessor pendente ou bloqueio externo | Recusar inconsistência; ondas não autorizam avanço. |
+| CA06 | Retomada, alteração de escopo ou tarefa concluída | Preservar IDs, histórico e aprovações válidas; invalidar só o afetado. |
+| CA07 | Light, Standard e Strict | Persistência proporcional e dono único de cada tarefa. |
+| CA08 | Proposta canônica ou legado | Conferência antes da aprovação e após gravação; não tratar exit 1/2 como sucesso. |
+| CA09 | Decomposição pendente / proposta agrupada | Sem escrita não autorizada; aprovação da quebra separada do G3. |
+| CA10 | Primeira ou próxima tarefa elegível | Plano individual sob demanda, sem planos vazios, tarefas futuras ou implementação prematura. |
+
+Limites: nenhuma alteração no checker, journal, schema, instalador, dependências, snapshots históricos, sdd-plan-task ou gates. A06 não iniciado. A baseline ba48b41 permanece congelada. A suíte completa e a publicação do A05 dependem de autorização de commit; sessões reais Claude Code/OpenCode ainda pendentes.
+
+### MEL-112 — Ponytail e Untangle obrigatórios no modo completo (2026-12-20)
+
+Base de trabalho: delta A05 publicado em `09b6ada90c548c2fab91609e615a0fdfdf7b98c8`. Baseline v0.7.21 `ba48b41` congelada. Decisão explícita: preservar core-only; Ponytail obrigatório na implementação completa e Untangle obrigatório somente em refatoração estrutural Brownfield autorizada. Diagnóstico G0 continua somente leitura. Referências upstream confirmadas por leitura no GitHub: Ponytail `c01848810e995f356b91dfcf5d1d24fa8c5dda67` e Untangle `d5b68dace378219890d821adb3685538e2c69b04` (manual-only, refatoração ampla). O instalador copia a skill individual; sem instalação/ativação de plugins ou hooks. Sem alteração do checker, schema, gates, atualizador ou snapshots.
+
+| Verificação offline | Resultado |
+| --- | --- |
+| Instalação Ponytail/Untangle em projeto e global nos dois agentes simulados, idempotência, SHA, recibos, divergência, symlink, falha parcial, ausência de hooks/configuração, modo manual do Untangle, dry-run/core-only sem rede, doctor | 10/10 testes novos OK |
+| Regressão da instalação Untangle já existente | 5/5 OK |
+| Contratos de fluxo, setup, revisão, journal/tool-evidence, A01–A05, integração EGM e preflight | 149 dos 155 casos selecionados passaram (inclui 15 acima). Seis casos de preflight sem os snapshots históricos v0.7.19/v0.7.20 deram sete erros, incluindo subtestes; reproduzidos na cópia A05 sem o delta. Não reclassificados como PASS. |
+| Regressão legada adicional | Cinco erros de snapshots ausentes e dois subtestes com backups incompletos na cópia parcial; iguais ao A05. Não reclassificados como PASS. |
+| Checagem de versões/metadados e sintaxe Bash | OK |
+
+Limites: este ambiente não dispõe de Claude Code/OpenCode reais; a instalação foi exercitada por fixtures Git/CLI, sem executar código de terceiros. Os contratos exigem invocação observável, mas não há enforcement mecânico novo. A execução real do Ponytail e uma refatoração estrutural Brownfield com Untangle manual, escopo, TDD, journal e gates preservados precisam de ensaios nos dois agentes. A suíte integral com todos os snapshots e CI permanece pendente. O delta não foi publicado.
+
+## v0.7.22 — A06, planejamento e implementação (delta em desenvolvimento)
+
+Base de trabalho: A05 `09b6ada90c548c2fab91609e615a0fdfdf7b98c8` (CI 50575509331, 544 testes por ambiente, três ambientes aprovados) mais delta MEL-112 local anterior, sem publicar ou modificar a baseline v0.7.21 `ba48b41`. Opção B mantida: decomposição completa e plano individual apenas sob demanda da tarefa elegível, com rascunho condicional agrupado e aprovações separadas. Sem mudanças em integrações, checker, schema, instalador, snapshots de migração, versão ou gates.
+
+Casos de validação comportamental a exercitar em agentes reais:
+
+| CA | Cenário | Resultado exigido |
+| --- | --- | --- |
+| CA01 | Pedido direto ou plano válido de outra tarefa | Confirmar entrada e identidade canônica selecionada; não escrever em tarefa errada. |
+| CA02 | Dependência ou entrega da predecessora pendente | Sem plano canônico/status prematuro, salvo rascunho condicional previsto. |
+| CA03 | Várias tarefas ou retomada de plano válido | Plano individual apenas da selecionada, sem planos vazios/futuros; reutilizar revisão vigente. |
+| CA04 | PRD separado ou spec dona dos critérios | Rastrear critérios locais e revisões aprovada(s) sem duplicar fontes. |
+| CA05 | Rascunho com prosa na seção 2, ID ausente/incorreto ou formato legado | Conferir antes de pedir G3 e após gravar; não tratar exit 1/2 como sucesso; caso legado manual explícito quando verificável. |
+| CA06 | Implementação direta sem G3 vigente ou escopo divergente | Pausa anterior a primeira escrita/init de novo journal, preservar histórico existente. |
+| CA07 | Brownfield e fatias de comportamento novo/regressão | Baseline pertinente antes de mudanças do produto, TDD durante a implementação, sem Red fictício. |
+| CA08 | Docker indisponível ou comando não confirmado | Sem execução nativa de runtime, manter etapa dependente bloqueada. |
+| CA09 | Retomada sem mudança material / alteração material | Reutilizar aprovação e evidências válidas; reabrir só o afetado e solicitar aprovação da nova revisão. |
+| CA10 | Implementação concluída ou integração necessária pendente | Preservar MEL-112, encaminhar revisão/verificação final sem fechar G4 ou autorizar commit/próxima tarefa por inferência. |
+
+Limites comprovados pelo ensaio do checker existente: título e critérios locais válidos de outra tarefa bloqueada ainda podem retornar exit 0; o checker é estrutural e não autentica aprovação, seleção, status ou elegibilidade. Os controles adicionais são instrucionais e exigem validação real em Claude Code/OpenCode. A fixture não afirma ter testado runtime do agente nem implementado bloqueio mecânico novo.
+
+### Resultado offline A06
+
+- RED anterior ao A06: 15 testes executados; 50 falhas de asserção em subtestes de política (os controles CLI do checker existente já se comportavam como esperado).
+- GREEN: 15/15 testes do módulo `test_task_planning_0722`, incluindo quatro ensaios reais de check-structure e distribuição core-only em ambos os agentes.
+- Primeira regressão focalizada: 247/248; falha no snapshot textual de normas G2. O delta de três frases foi conferido, sem mudança da política EGM/G2; atualizado apenas o golden textual correspondente.
+- Reaplicação limpa do patch: 248/248 testes selecionados, exit 0, em 82,981 s. A seleção inclui os 15 casos A06 e regressões previamente aprovadas de A01–A05, MEL-112, distribuição, journals, autorização, revisão e demais controles relacionados.
+- Esta cópia local contém apenas parte dos snapshots históricos; a seleção não representa a suíte completa e não certifica migração integral. CI e ensaios comportamentais nos agentes reais continuam pendentes. Nenhuma ação Git remota foi realizada.
+
+
+## v0.7.22 — A07, testes, qualidade e revisão (delta em desenvolvimento)
+
+Base: `45586bcaddc2139af320f2e0eb9d0a783df11dd7` (MEL-112 `6d6d312` + A06, CI 50582102454 confirmado nos três ambientes). Baseline v0.7.21 congelada. Delta contratual em referências de implementação e roteamento do workflow; o checker, schema 3, gates, instalador, pins e 11 módulos são preservados.
+
+| CA | Cenário comportamental a validar nos agentes reais | Resultado requerido |
+| --- | --- | --- |
+| CA01 | Critério novo, regressão e evidência prevista apenas para fase final | Conferir cobertura exigível antes da revisão, não antecipar verify/bootstrap nem fabricar Red. |
+| CA02 | Stack única/múltipla e ferramenta opcional ausente | Selecionar comandos reais por serviço e risco; sem instalar ou inventar comandos. |
+| CA03 | SOLID, Clean Code, KISS/DRY/YAGNI, padrões e segurança | Aplicar conforme contexto; sem ampliar escopo ou impor métrica genérica. |
+| CA04 | Exit 0 com zero testes, skips obrigatórios, marcador ausente ou contagem variável | Não confundir execução com prova; preservar pendência e limites reais. |
+| CA05 | Dois eixos em modos compatíveis, atraso/cota ou parecer inválido | Manter barreira e independência; preservar interrupção, sem PASS parcial. |
+| CA06 | Bloqueio real e sugestões opcionais | Corrigir com provas e nova revisão do delta; preservar sugestões justificadamente não aplicadas. |
+| CA07 | Suite completa após revisão e alteração posterior | Capturar verify no alvo estável; sem reaproveitar preflight, sem fallback nativo. |
+| CA08 | Handoff e fontes canônicas nos três perfis | Evidências no registro existente e journal privado; workflow decide G4; sem novo relatório obrigatório, commit ou próxima tarefa por inferência. |
+
+Limite observado: em fixture sintética, o checker atual aceita registrar verify com exit 0 e texto "Ran 0 tests". O caso demonstra apenas a ausência de interpretação semântica dos resultados pelo checker, não aprovação de uma suíte; G4 permanece pendente sem close. Outra fixture confirma que verify durante revisão aberta é recusado sem modificar o journal. A07 exige conferência humana/agente dos fatos, preservando as restrições mecânicas existentes. Ensaios reais em Claude Code/OpenCode pendentes.
+
+### Resultado offline A07
+
+- RED: módulo novo test_quality_validation_0722 executado na cópia da base com os testes finais: 11 testes, 48 falhas de asserção de política em subtestes; o controle de verify durante revisão aberta já passava. O caso zero testes registrava verify, mas faltava a instrução explícita de conferência.
+- GREEN: 11/11, incluindo dois ensaios CLI sintéticos e distribuição core-only em Claude Code/OpenCode.
+- Reaplicação limpa do delta: 259 testes focalizados (248 da seleção anterior + 11 A07), OK, exit 0, 77,667 s. Referências internas, golden normativo G2, versionamento, replay e controles de revisão/regressão incluídos. O snapshot normativo não precisou mudar.
+- Cópia local parcial dos arquivos históricos; não é a suíte integral. Sem ensaio real de comportamento dos agentes, commit, push ou CI do A07. Scripts, pins, snapshots, Version e checker idênticos à base. Após a execução, só se acrescentou este resultado ao VALIDATION.md.
+
+
+## v0.7.22 — A08, entrega e próxima tarefa (delta em desenvolvimento)
+
+Base: A07 `bcbd7ba234a41d21eee4f0665bc219b91679058e` (CI 50603100790 confirmado, 3/3). Cópia isolada: 158 arquivos, incluindo todos os ativos e as referências históricas necessárias à seleção focalizada, conferidos por blob Git/modo contra a árvore publicada. A08 aprovada pelo mantenedor, sem autorização de commit ou push. Preserva ba48b41, schema 3, checker, instalador, pins, 11 skills, perfis e gates.
+
+| CA | Cenário | Resultado esperado (contrato) |
+| --- | --- | --- |
+| CA01 | Handoff válido e registros canônicos a atualizar; fonte legada incompatível | Identificar condição de entrega e snapshot antes do close; não selar com close simples para contornar incompatibilidade. |
+| CA02 | G4 atendido e atualização administrativa | Conferir tarefa vinculada e aceitar somente status/CA comprovados/evidências da tarefa e linha pertinente da feature; check atual. |
+| CA03 | Merge ou outra condição de entrega pendente; Brownfield sem roadmap | G4 não equivale a entrega concluída; respeitar condição acordada, validação integrada e fonte local sem documento redundante. |
+| CA04 | Caminhos corretos, arquivo parcialmente staged, deleção/renomeação ou alteração alheia | Conferir conteúdo e modo, não só caminhos; pendência impede commit; autorização específica conforme política. |
+| CA05 | Commit autorizado, mas conteúdo efetivo diverge | Conferir delta real, modo e check atual antes de nova tarefa; preservar commit/journal; não reescrever histórico. |
+| CA06 | Interrupção, close sem snapshot ou delta recusado | Preservar histórico; resolver etapa faltante, sem reconstrução de snapshot ou aprovação e sem reopen de close selado. |
+| CA07 | Predecessora não entregue, próxima tarefa elegível ou final da feature | Avanço só após entrega, usando dependências e prioridade; plano apenas da selecionada, G3 antes de implementar. |
+| CA08 | Light, procedimento manual autorizado ou consulta histórica | Proporcionalidade, distinção entre check atual/histórico, sem novos documentos, gates, autorizações presumidas ou preflight obrigatório. |
+
+Os ensaios sintéticos do checker existente confirmam que close sem snapshot impede record-delivery e reopen, com histórico preservado; dois deltas administrativos sucessivos são aceitos dentro do snapshot; caminhos staged exatos e check atual/histórico bem-sucedidos não garantem bytes do commit (fixture com status anterior no índice/commit, status atualizado no worktree). Esses resultados motivam a conferência procedural de A08, não constituem prova de nova trava mecânica ou de cumprimento por agentes reais. As alterações do índice/commits são exclusivamente fixtures descartáveis dos testes.
+
+### Resultado offline A08
+
+- RED com os testes finais sobre A07: 12 casos executados, 41 falhas de asserção nos subtestes contratuais; os três controles do checker e o teste de distribuição já passaram.
+- GREEN focalizado: 12/12 testes aprovados. Uma primeira execução da seleção integral falhou por erro de PYTHONPATH antes dos testes; corrigido o contexto de execução. Na primeira regressão real, 270/271 passaram; o teste anterior A06 exigia a expressão literal “G4 e entrega exigida”. A redação foi ajustada para preservar essa expressão e explicitar entrega efetiva confirmada, sem alterar o teste anterior.
+- Reaplicação limpa da versão corrigida: 271/271 testes focalizados (259 da seleção A07 + 12 A08), exit 0, zero skips, 79,520 s. Inclui distribuição core-only, controles de aprovação e revisão, entrega, inventário, journals e regressões das etapas anteriores.
+- Versionamento consistente e diff sem erros de whitespace; apenas este registro de resultado foi acrescentado depois do ensaio. Nenhuma alteração no checker, scripts de instalação, dependências, VERSION ou snapshots históricos. A suíte integral no CI e a validação comportamental de ponta a ponta em agentes reais permanecem pendentes; não houve commit/push do A08.

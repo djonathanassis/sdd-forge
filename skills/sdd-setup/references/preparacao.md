@@ -22,6 +22,7 @@ Interprete o exit de cada comando conforme sua finalidade: `git rev-parse` fora 
 | Ambiente | Política Docker e organização aprovadas; Docker/Compose e daemon verificados ou pendência explícita antes da execução; sem provisionamento no setup |
 | Matt | Tracker e domínio verificados ou dispensa/pendência registrada |
 | EGM | Plugin/adaptador e comandos reconhecidos quando possível; isolamento não presumido |
+| Ponytail e Untangle | Modo completo ou core-only confirmado; origem/disponibilidade inventariadas ou pendência da implementação/refatoração registrada, sem afirmar invocação |
 | Git | Baseline válido ou pendência explícita, sem mudanças não autorizadas |
 | Verificação | Arquivos relidos, sem contradições, placeholders ou artefatos de produto vazios |
 

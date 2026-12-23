@@ -23,6 +23,61 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 
 `--core-only` instala apenas sdd-workflow e dez módulos próprios, sem rede. A instalação padrão baixa as skills selecionadas de Matt Pocock (incluindo dependências e setup) com Git. A referência padrão é o SHA `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; use `--matt-ref REF` para selecionar outra revisão. O commit é mostrado no terminal. Os módulos sdd-hld, sdd-lld, sdd-roadmap, sdd-prd, sdd-spec, sdd-tasks e sdd-plan-task são próprios e inspirados na Full Cycle; substituem sdd-design, sem instalar as skills originais. sdd-implement coordena a execução de uma tarefa autorizada. Preserve a configuração do agente e reinicie a sessão para descobrir os módulos.
 
+## v0.7.22 — A01: descoberta (em desenvolvimento)
+
+Para produto novo, o workflow conduz a descoberta e submete o Concepts Brief à aprovação do usuário antes da arquitetura, do roadmap e da primeira spec. Um brief equivalente aprovado é reutilizado. Para mudança localizada, a descoberta é proporcional e permanece na fonte de requisitos existente.
+
+EGM Brainstorm continua a primeira opção compatível. O fallback é a skill externa Product Brief da Full Cycle, com aprofundamento Matt (`grill-me`/`grill-with-docs` manuais ou primitivas invocáveis `grilling`/`domain-modeling`). Nenhuma entrevista é repetida por rotina. Se as integrações não estiverem selecionadas ou disponíveis, o workflow usa seu template nativo e o núcleo continua sem dependência de rede.
+
+**Instalação opcional do Product Brief:** a integração não altera o instalador nem o doctor. Se quiser usá-la, prepare a cópia externa no escopo autorizado:
+1. Consulte o commit fixado e os hashes dos arquivos no [contrato de descoberta](skills/sdd-workflow/references/descoberta.md).
+2. Faça checkout da revisão fixada de devfullcycle/imersao-ia1 em um diretório temporário. Confira os blobs de SKILL.md e assets/product-brief.md com `git hash-object`.
+3. Copie a pasta completa .claude/skills/product-brief para .claude/skills/product-brief (Claude Code) ou .opencode/skills/product-brief (OpenCode) do projeto, **somente se o destino não existir e não for symlink**. Preserve a licença MIT do repositório junto da cópia. Se houver conflito ou origem divergente, preserve os arquivos e use fallback nativo até resolução autorizada.
+4. Abra uma sessão nova se necessário e confirme a origem efetivamente carregada pela invocação nativa. Configure a seleção local da skill apenas com autorização; core-only não a aciona. Passe o caminho docs/concepts_brief.md à entrevista, sem criar product-brief.md paralelo.
+
+O commit funcional da v0.7.21 permanece a referência de migração; este delta de desenvolvimento não é um pacote de atualização para a mesma versão. A validação comportamental em Claude Code e OpenCode está pendente.
+
+## v0.7.22 — A02: requisitos e arquitetura (em desenvolvimento)
+
+O workflow encadeia **Concepts Brief aprovado → requisitos gerais → HLD → LLD → revisão/aprovação da arquitetura → roadmap**. Para produto novo, mesmo com um único MVP, HLD e LLD proporcionais (ou equivalentes suficientes e aprovados) precedem o roadmap e a primeira spec. Os requisitos gerais permanecem no brief; requisitos e design detalhados de funcionalidades ficam em PRD/spec. HLD organiza o sistema; LLD explicita mecanismos e contratos compartilhados; ADRs registram apenas decisões significativas.
+
+Em Brownfield, o workflow investiga a arquitetura real, reutiliza as fontes existentes e propõe apenas decisões compartilhadas afetadas. Dispensas são justificadas separadamente; uma correção localizada não força documentação global. A aprovação da arquitetura não libera G1–G4 nem implementação. Matt e Context7 continuam auxiliares conforme suas políticas. No modo completo, Ponytail é obrigatório na implementação e Untangle em refatoração estrutural Brownfield autorizada; o core-only continua funcional. Consulte o [contrato de arquitetura](skills/sdd-workflow/references/arquitetura.md). A validação comportamental permanece pendente.
+
+## v0.7.22 — A03: roadmap de desenvolvimento (em desenvolvimento)
+
+Depois do brief e da arquitetura aprovados, a entrada por sdd-workflow encaminha para sdd-roadmap todo produto novo, inclusive MVP único. Use docs/roadmap.md ou um backlog equivalente suficiente, com fases, IDs de funcionalidades, prioridades, dependências, fonte e status. Em Brownfield, preserve o planejamento existente; organize evoluções relevantes quando necessário e justifique dispensas em mudanças localizadas. Não crie specs, tarefas ou planos futuros para preencher o roadmap.
+
+A skill valida a coerência do planejamento, mantém pendências bloqueantes e exige aprovação da revisão atual antes do handoff. O workflow seleciona a funcionalidade elegível respeitando prioridades, dependências comprovadas e condições de avanço. A seleção não autoriza implementação. Status da funcionalidade pertence ao roadmap/backlog e os estados das tarefas às fontes próprias. A tabela canônica de seis colunas continua compatível com o registro de entrega existente. Sem novo gate, checker ou dependência; a validação comportamental ainda está pendente.
+
+## v0.7.22 — A04: especificação da funcionalidade (em desenvolvimento)
+
+Com o brief, a arquitetura e o planejamento aplicáveis aprovados, o workflow confirma uma funcionalidade elegível, seu ID e escopo antes de acionar sdd-prd e sdd-spec. Pedido direto de criação/atualização também respeita essa entrada; uma consulta somente leitura não precisa reabrir gates. Se a feature não estiver no roadmap aplicável ou estiver bloqueada, retorne ao planejamento antes de gravar os documentos. Mudanças locais preservam a dispensa justificada em G0.
+
+O PRD define requisitos de negócio; a spec registra o design e a estratégia de verificação da mesma funcionalidade. Requisitos possuem uma única fonte dona (PRD ou seção equivalente na spec), com rastreabilidade HU/RF/RN/CA. Reutilize fontes aprovadas, registre suas revisões e resolva conflitos de arquitetura na fonte dona antes de G1. Não crie pastas, specs ou tarefas antecipadas. G1 exige aprovação dos requisitos e design atuais; G2, G3 e G4 conservam suas regras. A validação comportamental permanece pendente.
+
+## v0.7.22 — A05: criação e organização das tarefas (em desenvolvimento)
+
+Depois de G1 e da revisão de design exigida no perfil, o workflow confirma a funcionalidade selecionada e a revisão vigente da spec. sdd-tasks propõe o conjunto completo de tarefas daquela funcionalidade, rastreando os critérios da fonte dona, dependências, decisões compartilhadas e fatias verticais verificáveis. Verifique a estrutura da proposta antes da aprovação em cópia isolada e repita a conferência após gravar; a cobertura por ID não substitui a análise semântica.
+
+No Strict, a decomposição aprovada gera tasks.md como índice e um task.md para cada tarefa, sem duplicar status, requisitos ou evidências. Standard e Light mantêm a proporcionalidade existente. O plan.md individual é elaborado por sdd-plan-task sob demanda, somente para a tarefa selecionada e elegível; a aprovação da quebra não equivale a G3. Preserve histórico e aprovações ainda válidas; não crie planos vazios nem tarefas de funcionalidades futuras. A validação comportamental permanece pendente.
+
+
+## v0.7.22 — A06: planejamento e implementação (em desenvolvimento)
+
+O workflow seleciona uma única tarefa elegível da decomposição aprovada. sdd-plan-task confirma o ID, o caminho e as fontes vigentes, cria ou reutiliza seu plano individual (no Strict, plan.md ao lado de task.md), verifica cada critério e a estrutura antes do G3 e após gravar. A seção 2 contém apenas a tabela canônica; um resultado estrutural válido não comprova a seleção, dependências ou aprovação. Invocação direta respeita a entrada pelo workflow. Mudança material exige reaprovação apenas do afetado; retomada sem mudança material reutiliza a autorização válida.
+
+sdd-implement confere novamente identidade, escopo e aprovações antes da primeira escrita, executa o trabalho autorizado com baseline Brownfield pertinente, Docker, TDD e journal existentes. O modo completo mantém os contratos de Ponytail e Untangle (MEL-112); core-only mantém o procedimento nativo. Testes de implementação ocorrem durante Red/Green/regressão; qualidade e revisão final continuam no G4, não substituem TDD. Sem alterar checker, schema ou gates. Validação comportamental em agentes reais pendente.
+
+## v0.7.22 — A07: testes, qualidade e revisão (em desenvolvimento)
+
+Na tarefa autorizada, sdd-implement confere cobertura e regressões antes de abrir revisão, selecionando verificações de qualidade conforme a stack, o risco e comandos já previstos pelo projeto. TDD continua durante a implementação; asserções, cenários, logs e resultados efetivos são conferidos, sem converter exit 0, zero testes ou skips obrigatórios em prova. Standards e Spec preservam independência e alvo estável; correções exigem evidência renovada e nova revisão quando o alvo mudar. Após revisão aprovada, a verificação completa em Docker permanece obrigatória, sem reutilizar preflight como verify. Evidências no task.md (ou equivalente) e journal privado, sem relatório permanente novo; workflow decide G4. Entrega e próxima tarefa são A08. O checker, as 11 skills e o modo core-only permanecem inalterados estruturalmente; validação real pendente.
+
+## v0.7.22 — A08: entrega e próxima tarefa (em desenvolvimento)
+
+O workflow decide G4 e confere, antes do close, quais registros canônicos terão status/evidências atualizados. Use o snapshot de entrega com --task e --delivery-file, altere apenas os metadados permitidos e confira record-delivery e check atual; no Strict, task.md é a fonte do status e plan.md aprovado permanece intacto. G4 atendido não significa entrega concluída se a condição acordada ainda falta. O roadmap só recebe a conclusão da feature após validação integrada e entrega de todas as tarefas necessárias. Mudanças locais sem roadmap preservam a fonte existente.
+
+Git permanece sujeito a autorização: compare caminhos e conteúdo staged e, após commit autorizado, confira o commit real contra o alvo de entrega e o check atual. Se houver divergência, preserve evidências e mantenha a entrega pendente. Só depois da entrega aplicável, selecione a próxima tarefa elegível e acione sdd-plan-task para G3, sem implementação antecipada. Retome pela pendência real, sem repetir aprovações válidas. Sem novo gate, checker ou documento obrigatório.
+
 ## v0.7.21 — escopo candidato
 
 As correções da candidata incluem origem/versão de integrações, Red focalizado por critério, evidência executável de ambiente, recuperação de referências, plano Light rastreável, retomada, deltas desde init e bootstrap em cópia vinculada. O Light não exige documentação formal nem testes artificiais de infraestrutura. As correções pós-R2 abrangem preparação manual capturada, diagnóstico de rejeições/retentativas, integridade focalizada da skill de implementação, cobertura e revisão neutra, fidelidade do handoff e trace híbrido. As skills coordenam as opções do journal; registros anteriores permanecem legíveis, sem reconstrução de provas. O mecanismo não intercepta escrita, não autentica o agente nem comprova semântica ou isolamento Docker. Veja VALIDATION.md para CI por SHA, limitações e matriz real. Instale o checkout fixado com install.sh em projeto descartável para validar, sem usar update.sh contra uma tag inexistente.
@@ -35,22 +90,24 @@ A distribuição contém o snapshot de migração da v0.7.19, a interface tipada
 
 Após instalar ou atualizar, abra uma nova sessão no projeto e use `/sdd-setup` para aprovar ou atualizar a configuração canônica (inclusive entrada obrigatória por workflow e política de delegação de revisores). Não sobrescreva AGENTS.md/CLAUDE.md nem permissões; preserve o diff aprovado. A instalação não ativa a metodologia automaticamente. Em projeto preparado, pedidos naturais de mudança devem invocar sdd-workflow; a escolha automática é do agente e pode falhar. Para entrada previsível, use `/sdd-workflow <objetivo>` quando o comando estiver exposto. Se a skill não for invocada, interrompa antes de editar e use a entrada explícita. Revisores obrigatórios integram a execução autorizada quando a política e ferramenta permitem; restrições reais exigem ação explícita, não bypass. Não há hooks de enforcement ou autenticação de aprovadores.
 
-## Untangle Codebase
+## Ponytail e Untangle (v0.7.22 em desenvolvimento)
 
-A instalação padrão também baixa automaticamente a skill externa `untangle-codebase` de caldoai/skills, no commit fixado em `DEPENDENCIES` (`d5b68dace378219890d821adb3685538e2c69b04`), para o mesmo escopo e agente do núcleo. Não executa a skill, não altera seu metadado manual-only e não sobrescreve cópias existentes diferentes ou symlinks. Falhas de download/checkout retornam instalação parcial (2), preservando o núcleo.
+A instalação completa copia as skills oficiais `ponytail` (DietrichGebert/ponytail, SHA `c01848810e995f356b91dfcf5d1d24fa8c5dda67`) e `untangle-codebase` (caldoai/skills, SHA `d5b68dace378219890d821adb3685538e2c69b04`) no escopo e agente escolhidos; referências em DEPENDENCIES. Não instala ou ativa plugins/hooks do Ponytail, não executa código upstream e não altera o metadado manual-only do Untangle. Cópias locais divergentes e symlinks são preservados; download ou checkout inválido retorna instalação parcial (2). Um plugin Ponytail já ativo e compatível pode ser reutilizado, omitindo a cópia com `--no-ponytail`.
 
 ```bash
-# Núcleo + Untangle, sem instalar Matt ou EGM:
+# Núcleo + Ponytail + Untangle, sem instalar Matt ou EGM:
 ./install.sh --agent claude-code --project /caminho/projeto --no-matt --no-egm
-# Instalação padrão sem Untangle:
-./install.sh --agent opencode --global --no-untangle
+# Instalação somente do núcleo, sem rede:
+./install.sh --agent opencode --project /caminho/projeto --core-only
 ```
 
-`--core-only` continua sem rede; equivale a `--no-matt --no-egm --no-untangle`. O atualizador de releases permanece core-only. Reinicie o agente após instalar. O doctor inventaria arquivos e origem registrada, não comprova invocação. A análise Brownfield obrigatória usa fallback nativo quando não houver modo externo compatível de diagnóstico somente leitura.
+Após instalação, reinicie o agente e confirme o modo em sdd-setup; o diagnóstico de arquivos do doctor não comprova invocação. **Modo completo:** Ponytail precisa ser efetivamente invocado na implementação, com origem compatível e sem reduzir TDD/revisão/gates. Untangle é obrigatório em refatoração estrutural Brownfield autorizada: planeje escopo, testes de preservação e aprovação antes da invocação manual. Se a integração exigida estiver indisponível ou não respeitar o escopo/controles, pause a etapa dependente. Em G0, análise somente leitura permanece obrigatória; use diagnóstico nativo se não houver interface externa compatível. **Core-only:** ambos dispensados e procedimentos nativos preservados, sem mudar perfis ou gates.
+
+As opções `--no-ponytail` e `--no-untangle` pulam a cópia (por exemplo, se já instalada), não dispensam o uso obrigatório no modo completo. O atualizador de releases permanece core-only. Não há garantia mecânica de invocação/isolamento por estas regras; a validação em Claude Code/OpenCode permanece pendente.
 
 ## Atualização de versões
 
-O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM ou Untangle Codebase.
+O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM, Ponytail ou Untangle Codebase.
 
 ```bash
 gh auth status
@@ -220,7 +277,7 @@ Também pode pedir ao agente: "Utilize sdd-doctor para diagnosticar este projeto
 ./install.sh --agent opencode --project "$HOME/code/sdd-test" --no-egm --no-matt
 ```
 
-`--no-egm`, `--no-matt` e `--no-untangle` pulam somente a instalação selecionada; não removem skills/plugins existentes. `--core-only` equivale às três opções e não usa rede. Doctor continua padrão; `--no-doctor` desativa. As opções de exclusão tornam ausência de integrações informativa no doctor; avisos de preparação e origem namespaced continuam visíveis sem impedir instalação íntegra; conflitos e outros avisos podem retornar código 2. `--experimental-egm` é incompatível com `--no-egm`/`--core-only`. A revisão Matt fixada acima foi identificada em https://github.com/mattpocock/skills/commit/1fffdf0c54d934d4cde43044cdf7477ec5284dfd. Falha no clone/checkout Matt é parcial e preserva o núcleo.
+`--no-egm`, `--no-matt`, `--no-untangle` e `--no-ponytail` pulam somente a instalação selecionada; não removem skills/plugins existentes. Para a instalação de arquivos, `--core-only` equivale às quatro opções e não usa rede. O modo durável é escolhido no setup. Doctor continua padrão; `--no-doctor` desativa. As opções de exclusão tornam ausência de integrações informativa no doctor; avisos de preparação e origem namespaced continuam visíveis sem impedir instalação íntegra; conflitos e outros avisos podem retornar código 2. `--experimental-egm` é incompatível com `--no-egm`/`--core-only`. A revisão Matt fixada acima foi identificada em https://github.com/mattpocock/skills/commit/1fffdf0c54d934d4cde43044cdf7477ec5284dfd. Falha no clone/checkout Matt é parcial e preserva o núcleo.
 
 No agente, execute `sdd-setup`; quando solicitado, invoque explicitamente `setup-matt-pocock-skills` e escolha tracker Other/personalizado para `docs/features/`. Preserve CONTEXT.md e GLOSSARY.md. A integração exige validação em sessão, incluindo TDD com seams confirmados e code-review com spec canônica, baseline e dois subagentes. `sdd-doctor` não aprova gates. Não faça downgrade do OpenCode. Suporte EGM V2 permanece não validado (https://github.com/google/elephant-goldfish-model/issues/282). Sem EGM compatível, G2 Strict exige revisão humana documentada. Migração reconhece as quatro skills alteradas da v0.7.10 e preserva alterações locais.
 
@@ -287,7 +344,7 @@ Migração v0.7.14: snapshots integrais das 11 skills; apenas cópias idênticas
 
 ## Desenvolvimento da v0.7.19
 
-Distribuída como pre-release. O workflow carrega referências por etapa; análise estrutural Brownfield é obrigatória, com preferência por Untangle Codebase somente em modo compatível e seguro. G2 usa um registro permanente por feature e relatórios temporários quando suportados. Automação não substitui aprovações humanas. Ponytail é uma integração opcional: quando já ativo (inclusive via hook), ajuda a reduzir complexidade de código, dependências e documentação sem dispensar plano proporcional, delegação a `sdd-implement`, revisão aplicável ou G4. Não é instalado pelo SDD Forge. Consulte o roadmap e backlog para pendências; não considere integrações comprovadas apenas por estas regras.
+Distribuída como pre-release. O workflow carrega referências por etapa; análise estrutural Brownfield é obrigatória, com diagnóstico somente leitura. G2 usa um registro permanente por feature e relatórios temporários quando suportados. Automação não substitui aprovações humanas. Na instalação completa, Ponytail e Untangle seguem a política da seção de integrações acima; core-only mantém os procedimentos nativos. Consulte roadmap e backlog; não considere integrações comprovadas apenas por estas regras.
 
 ### Setup integrado Matt Pocock (MEL-042)
 
