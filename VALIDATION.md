@@ -1186,16 +1186,24 @@ Branch `feature/v0.7.22-mcpdoc`, empilhada sobre `feature/v0.7.22-apps-governanc
 
 ### Estrutural (offline)
 
-- `tests/test_mcpdoc_0722.py`: RED com 6 e depois 2 falhas de asserção nos casos novos das revisões; GREEN 30/30, macOS. Cobre JSON inválido, https, chaves, duplicatas, valores malformados sem traceback, monorepo, ausência de configuração (INFO), versão divergente nos dois arquivos, render sem escrita, preservação de servidores, idempotência, conflito, upgrade da entrada gerada, `opencode.jsonc` recusado, caminho com `:`, ordem de argumentos, probe sem redirect e sem `file://`, instalação `--core-only` sem configuração MCP e integração no doctor.
+- `tests/test_mcpdoc_0722.py`: RED com 6 e depois 2 falhas de asserção nos casos novos das revisões; GREEN 34/34, macOS (inclui lançamento do comando com stub do docker). Cobre JSON inválido, https, chaves, duplicatas, valores malformados sem traceback, monorepo, ausência de configuração (INFO), versão divergente nos dois arquivos, render sem escrita, preservação de servidores, idempotência, conflito, upgrade da entrada gerada, `opencode.jsonc` recusado, caminho com `:`, ordem de argumentos, probe sem redirect e sem `file://`, instalação `--core-only` sem configuração MCP e integração no doctor.
 - Suíte completa após as correções das revisões Standards e Spec: 637/637 OK, exit 0, macOS, 2012 s; sem `__pycache__` residual em `skills/`.
+- Suíte completa após a correção do caminho em subdiretório e a proposta por padrão no setup: 642/642 OK, exit 0, macOS, 1488 s; sem `__pycache__` residual. CI do commit anterior (d462ec6): 7/7 checks aprovados (Ubuntu 3.10/3.13, macOS 3.13, GitGuardian).
 
 ### Integração (Docker real, rede)
 
 - Projeto temporário com uma fonte oficial (`https://modelcontextprotocol.io/llms.txt`): `check --probe` OK. Comando gerado por `render --agent claude-code`, executado via `sh -c` com JSON-RPC por stdio: `initialize` → `llms-txt` (mcp 1.30.0); `tools/list` → `list_doc_sources`, `fetch_docs`; `list_doc_sources` → a fonte do JSON montado. Primeira subida aguardou cerca de 90 s (imagem e pacote). Resolução por `$PWD` (sem `CLAUDE_PROJECT_DIR`).
 - Dependências do mcpdoc 0.0.10 (pyproject): httpx, markdownify, mcp[cli], pyyaml; sem pacotes LangChain/LangGraph/LangSmith.
 
+### Agentes reais (2026-12-23, macOS, projeto temporário)
+
+- Claude Code 2.1.356, `claude -p --mcp-config .mcp.json --strict-mcp-config`: na raiz, `list_doc_sources` e `fetch_docs` devolveram a fonte e o conteúdo real (o `llms.txt` tinha 50,5 KB, custo de contexto relevante); a partir de um subdiretório, `list_doc_sources` OK (US$ 0,16, 3 turnos). Aprovação interativa do `.mcp.json` não exercida (`--mcp-config` explícito).
+- OpenCode v2.4.4: `opencode mcp list` mostra `sdd-mcpdoc connected` na raiz e em subdiretório (logo após mudança pode aparecer `pending` durante a subida do container). Consulta pelo modelo não executada: saldo da conta OpenCode vazio. Formato v1 (`mcp.<nome>`) testado: não reconhecido nesta versão.
+- Defeito encontrado e corrigido: sem `CLAUDE_PROJECT_DIR` (OpenCode) e iniciado em subdiretório, o comando usava `$PWD` errado e `docker -v` criava um diretório espúrio `docs/agents/mcpdoc.json/` no host. Agora sobe até encontrar o arquivo, aborta antes do Docker se não houver e usa `--mount` (não cria origem). Testes com stub do docker: 4 casos (subdiretório, `CLAUDE_PROJECT_DIR`, subida a partir dele, ausência).
+- Armadilha de uso documentada: `render > .mcp.json` trunca o destino antes da leitura; gravar em arquivo temporário.
+
 ### Não verificado
 
-- Conexão e consulta em sessão real de Claude Code e OpenCode, inclusive aprovação do `.mcp.json` e `CLAUDE_PROJECT_DIR`.
-- OpenCode v1 (`mcp.<nome>`) e `.opencode/opencode.json`; Linux e WSL; compatibilidade de versão da documentação servida (depende da fonte escolhida).
+- Consulta pelo modelo no OpenCode e aprovação interativa do `.mcp.json` no Claude Code.
+- `.opencode/opencode.json`; Linux e WSL; compatibilidade de versão da documentação servida (depende da fonte escolhida).
 - Upstream arquivado: sem correções futuras; dependências transitivas e `mcp<2` não fixadas; imagem fixada por tag.

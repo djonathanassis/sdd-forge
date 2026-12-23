@@ -19,9 +19,14 @@ NAME = "sdd-mcpdoc"
 SOURCES = "docs/agents/mcpdoc.json"
 KEYS = {"name", "llms_txt", "description"}
 # $VAR without braces: Claude Code expands ${...} in .mcp.json; sh must resolve these at launch.
+# OpenCode sets no project variable and either agent may start in a subdirectory: walk up to the sources file.
+# --mount (not -v) so a missing source is an error instead of a directory created on the host.
 SCRIPT = (
     'd="$CLAUDE_PROJECT_DIR"; [ -n "$d" ] || d="$PWD"; '
-    f'exec docker run --rm -i -v "$d/{SOURCES}:/cfg/mcpdoc.json:ro" -v sdd-mcpdoc-uv-cache:/root/.cache/uv '
+    f'while [ "$d" != / ] && [ ! -f "$d/{SOURCES}" ]; do d=$(dirname "$d"); done; '
+    f'[ -f "$d/{SOURCES}" ] || {{ echo "sdd-mcpdoc: {SOURCES} não encontrado" >&2; exit 1; }}; '
+    f'exec docker run --rm -i --mount "type=bind,src=$d/{SOURCES},dst=/cfg/mcpdoc.json,readonly" '
+    '-v sdd-mcpdoc-uv-cache:/root/.cache/uv '
     f"{IMAGE} uvx --from mcpdoc=={VERSION} --with 'mcp<2' mcpdoc --json /cfg/mcpdoc.json --transport stdio"
 )
 CMD = ["sh", "-c", SCRIPT]
@@ -122,8 +127,8 @@ def render(root, agent):
             return 1
         path, server = root / "opencode.json", {"type": "local", "command": CMD}
         servers = lambda d: d.setdefault("mcp", {}).setdefault("servers", {})
-    if ":" in str(root.resolve()):
-        say("ERROR", "Caminho do projeto contém ':', incompatível com o volume do Docker")
+    if "," in str(root.resolve()):
+        say("ERROR", "Caminho do projeto contém ',', incompatível com --mount do Docker")
         return 1
     data = load_json(path) if path.is_file() else {}
     if not isinstance(data, dict):
