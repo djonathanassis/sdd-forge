@@ -20,6 +20,15 @@
 
 - A08 (MEL-111, oitava etapa): snapshot canônico antes do close, conferência de alteração administrativa e condição de entrega, distinção entre G4 e entrega efetiva, inspeção de caminhos/bytes/modos staged e do commit real, retomada sem reconstruir evidências e encaminhamento da próxima tarefa elegível a G3. Reutiliza os comandos existentes; checagem semântica e de conteúdo é responsabilidade do executor/workflow, não nova trava mecânica. Sem mudança de checker, schema, gates, integrações ou nova skill. Validação integrada real e CI pendentes.
 
+- MEL-114 (apps/): Greenfield: aplicações em `apps/<nome>/` com `AGENTS.md` próprio, mesmo com uma só; raiz mantém SDD, gates e regras compartilhadas. Contrato em `sdd-setup/references/apps.md`; layout e Compose por app em `ambiente.md`. Brownfield preservado, sem migração forçada.
+
+- MEL-114 (doctor): `check-apps.py` valida layout e referências (erro/aviso); carregamento efetivo pelo agente permanece NÃO VERIFICADO.
+
+- MEL-114: spec, tasks e plan-task: registram e leem o `AGENTS.md` das aplicações afetadas. HLD, LLD, roadmap e implement inalterados (testes de arquitetura/tamanho).
+
+- MEL-114: Agentes: carregamento hierárquico documentado para Claude Code, OpenCode e Codex a partir da documentação oficial; sem execução real ainda.
+
+
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
 ### Confiabilidade operacional

@@ -75,6 +75,10 @@ Verificar se as fontes canônicas existentes (Concepts Brief, requisitos, HLD/LL
 
 EGM e Matt Pocock são especialistas complementares de descoberta, design e engenharia conforme seus contratos; Ponytail e Untangle: instalação completa fixa ambas as skills; uso obrigatório na implementação (Ponytail) e em refatoração estrutural Brownfield autorizada (Untangle). Core-only preservado; validação real pendente. Context7 é consulta opcional com fallback oficial/código instalado; RTK é auxiliar de eficiência, sem substituir evidência ou alterar o significado de comandos. Preservar core-only e os contratos atuais até aprovação do novo desenho. Tratar MEL-109/110 e o restante do backlog por impacto demonstrado, não como condição para reabrir indefinidamente a v0.7.21. O marco de setup inteligente (MEL-102) fica subordinado à priorização desse desenho. Nenhuma implementação v0.7.22 foi autorizada por este registro.
 
+### Apps e AGENTS.md hierárquico (MEL-114)
+
+Greenfield organiza aplicações em `apps/<nome>/` com AGENTS.md próprio; AGENTS.md raiz mantém SDD, gates e regras compartilhadas. Brownfield é preservado, sem migração forçada. Contrato em `sdd-setup/references/apps.md`; validação estrutural no `sdd-doctor` (`check-apps.py`); HLD/LLD/roadmap permanecem inalterados (testes exigem arquitetura v0.7.12 intacta). Carregamento real em Claude Code, OpenCode e Codex ainda por validar; Codex apenas validação. Depende de MEL-102 (setup) e MEL-111 (fluxo).
+
 ### Arquitetura e fronteiras
 
 - Núcleo: 11 skills atuais, G0–G4, Light/Standard/Strict, Docker, journal e fontes canônicas. Eventual sdd-observer é extensão opcional, não dependência do core. Preservar --core-only, Python 3.10 e compatibilidade de journals.
