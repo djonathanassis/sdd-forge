@@ -17,7 +17,7 @@ Use templates/plan.md; carregue templates/contract.md apenas para os tipos de co
 
 ## Pré-requisitos
 
-- Localize por ID estável (ex. F001-T001), caminho ou referência inequívoca. Leia AGENTS.md e instruções locais, task.md ou entrada canônica de tasks.md, spec.md, PRD quando houver, GLOSSARY.md, CONTEXT.md, HLD, LLD, ADRs e review.md pertinentes; inspecione código e testes afetados. Reutilize caminhos/documentos equivalentes existentes. Não repita descoberta. Resolva as aplicações afetadas e leia o AGENTS.md raiz e o de cada aplicação afetada; o plano cita os comandos e restrições locais aplicáveis.
+- Localize por ID estável (ex. F001-T001), caminho ou referência inequívoca. Leia AGENTS.md e instruções locais, task.md ou entrada canônica de tasks.md, spec.md, PRD quando houver, GLOSSARY.md, CONTEXT.md, HLD, LLD, ADRs e review.md pertinentes; inspecione código e testes afetados. Reutilize caminhos/documentos equivalentes existentes. Não repita descoberta.
 - Confirme G1 e, no Strict, G2 registrado, decomposição aprovada (ou rascunho condicional agrupado pelo workflow; sem aprovação efetiva nem G3 até a quebra aprovada), predecessoras concluídas com evidências e bloqueios externos resolvidos. Confirme decisões compartilhadas disponíveis nas fontes proprietárias. Sem spec aprovada ou com conflito material, interrompa e encaminhe ao workflow; no Light não imponha uma spec formal, use requisitos verificáveis existentes. Não invente testes ou aprovações.
 - Inspecione plano existente e histórico Git quando houver. Commit não equivale a aprovação; preserve planos aprovados, não altere sem revisão explícita. Se o rascunho não foi aprovado, revise-o em vez de criar duplicata. Não exija Git ou commit em projeto sem repositório.
 
