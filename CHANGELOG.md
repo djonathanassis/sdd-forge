@@ -28,7 +28,7 @@
 
 - MEL-115 (MCPDoc, experimental): fontes `llms.txt` por projeto em `docs/agents/mcpdoc.json`; `mcpdoc.py check [--probe]` e `render` (sem escrita, preserva servidores, recusa conflito); servidor Docker `mcpdoc==0.0.10`; política de um provedor por pergunta com Context7; proposto por padrão pelo `sdd-setup` no modo completo (uma aprovação, recusa registrada); fora do instalador e do `--core-only`.
 
-- MEL-114: Agentes: carregamento hierárquico documentado para Claude Code, OpenCode e Codex a partir da documentação oficial; sem execução real ainda.
+- MEL-114: Agentes: no Claude Code 2.1.356 (execução real) `AGENTS.md` só carrega via `CLAUDE.md` com `@AGENTS.md`; o contrato passa a exigir esse ponteiro na raiz e em cada `apps/<nome>/` e o `check-apps.py` avisa quando falta. OpenCode e Codex seguem pela documentação oficial, sem execução real.
 
 
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)

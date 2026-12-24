@@ -265,6 +265,7 @@ if [[ "$SCOPE" == project ]]; then
   while IFS= read -r line; do
    case "$line" in
     '[ERROR] '*) report ERROR "${line#\[ERROR\] }";;
+    '[WARN] '*'CLAUDE.md sem linha @AGENTS.md'*) if [[ $AGENT == claude-code ]]; then report WARN "${line#\[WARN\] }"; else report INFO "${line#\[WARN\] } (só afeta Claude Code)"; fi;;
     '[WARN] '*) report WARN "${line#\[WARN\] }";;
     '[INFO] '*) report INFO "${line#\[INFO\] }";;
    esac

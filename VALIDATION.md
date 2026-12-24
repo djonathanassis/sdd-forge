@@ -1207,3 +1207,20 @@ Branch `feature/v0.7.22-mcpdoc`, empilhada sobre `feature/v0.7.22-apps-governanc
 - Consulta pelo modelo no OpenCode e aprovação interativa do `.mcp.json` no Claude Code.
 - `.opencode/opencode.json`; Linux e WSL; compatibilidade de versão da documentação servida (depende da fonte escolhida).
 - Upstream arquivado: sem correções futuras; dependências transitivas e `mcp<2` não fixadas; imagem fixada por tag.
+
+## v0.7.22 — MEL-114, carregamento hierárquico em agente real (delta em desenvolvimento)
+
+Claude Code 2.1.356, macOS, 2026-12-23. `claude -p --setting-sources project,local --strict-mcp-config`, só `Read` liberado, fixture temporária e não rastreada dentro de uma pasta confiável (removida depois). Palavras-código: `RAIZ-OK` no `AGENTS.md` da raiz e `WEB-ZEBRA-42` em `apps/web/AGENTS.md`. Pedido: ler `apps/web/index.ts`, e depois citar as instruções de projeto presentes no contexto.
+
+| Cenário | Raiz carregada | `apps/web/AGENTS.md` carregado |
+| --- | --- | --- |
+| A: só `AGENTS.md` (raiz e app), sem `CLAUDE.md` | Não | Não |
+| B: `CLAUDE.md` raiz com `@AGENTS.md` | Sim | Não |
+| C: B + `apps/web/CLAUDE.md` com `@AGENTS.md` | Sim | Sim (injetado ao ler o arquivo, fora do resultado da ferramenta) |
+
+- Pasta não confiável (scratchpad em `/private/tmp`): nenhum arquivo de projeto foi carregado, nem mesmo `CLAUDE.md`. Em sessão filha, também é preciso remover as variáveis de ambiente herdadas.
+- Divergência com o contrato atual (`sdd-setup/references/apps.md`): o contrato diz que o Claude Code lê `AGENTS.md` sem `CLAUDE.md` e proíbe `CLAUDE.md` por aplicação. Nesta versão, sem `CLAUDE.md` nada é lido, e o `AGENTS.md` da aplicação só entra por um `CLAUDE.md` local com `@AGENTS.md`. Corrigido após aprovação: o contrato exige `CLAUDE.md` com `@AGENTS.md` na raiz e em cada aplicação, e o `check-apps.py` avisa quando falta (WARN, sem falhar). `tests/test_apps_0722.py`: RED com 4 falhas de asserção, GREEN 20/20. Revisão Standards/Spec: o aviso fazia o doctor sair 2 também com `--agent opencode` (agente padrão); agora vira INFO fora do Claude Code; ponteiro por link simbólico e `@./AGENTS.md` aceitos, `CLAUDE.md` ilegível não derruba o relatório. RED 2, GREEN 22/22. Segunda rodada: aviso passa a dizer "CLAUDE.md sem linha @AGENTS.md" (formato reconhecido) e `CLAUDE.md` ilegível vira WARN explícito em vez de cair no aviso de ponteiro ausente; RED 5, GREEN 23/23. O doctor aceita só `opencode` e `claude-code`, por isso não há caso de Codex. Suíte completa: 650/650 OK, exit 0 do `unittest`, macOS, 3030 s; sem `__pycache__` em `skills/`. Nova revisão Standards/Spec sobre esse diff: APROVADO, 4 menores; aplicados `encoding="utf-8"`, comentário e redação da observação de pasta confiável (GREEN 23/23 após); WARN de `CLAUDE.md` ilegível mantido em qualquer agente. Suíte completa sobre o diff final: 650/650 OK, exit 0 do `unittest`, macOS, 1268 s; SHA-256 de `git diff HEAD -- skills tests` igual antes e depois da execução: `6b6eca846152c8d61fe5d10db9149c0751c0d69a86bf3be39466214d72d1edc0`.
+
+### Não verificado
+
+- OpenCode e Codex em sessão real (OpenCode sem saldo para chamar o modelo); modo interativo do Claude Code; outras versões.

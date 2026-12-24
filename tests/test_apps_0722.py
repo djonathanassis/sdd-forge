@@ -97,6 +97,71 @@ class Apps(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("[INFO]", out)
 
+    def wire_claude(self, *dirs):
+        for d in ("", *dirs):
+            self.w(f"{d}/CLAUDE.md".lstrip("/"), "@AGENTS.md\n")
+
+    def test_claude_shims_present_no_warning(self):
+        self.w("AGENTS.md", root_md("Greenfield", "apps/api"))
+        self.w("apps/api/AGENTS.md")
+        self.wire_claude("apps/api")
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("[WARN]", out)
+
+    def test_app_without_claude_shim_is_warning(self):
+        # Claude Code 2.1.356 só carrega o AGENTS.md da app via CLAUDE.md local (VALIDATION.md, MEL-114).
+        self.w("AGENTS.md", root_md("Greenfield", "apps/api"))
+        self.w("apps/api/AGENTS.md")
+        self.wire_claude()
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("[WARN] apps/api: CLAUDE.md sem linha @AGENTS.md", out)
+
+    def test_root_without_claude_shim_is_warning(self):
+        self.w("AGENTS.md", root_md("Greenfield", "apps/api"))
+        self.w("apps/api/AGENTS.md")
+        self.wire_claude("apps/api")
+        (self.root / "CLAUDE.md").unlink()
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("[WARN] raiz: CLAUDE.md sem linha @AGENTS.md", out)
+
+    def test_claude_without_agents_import_is_warning(self):
+        self.w("AGENTS.md", root_md("Brownfield", "legacy"))
+        self.w("legacy/AGENTS.md")
+        self.wire_claude()
+        self.w("legacy/CLAUDE.md", "# regras próprias\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("[WARN] legacy: CLAUDE.md sem linha @AGENTS.md", out)
+
+    def test_claude_shim_variants_accepted(self):
+        self.w("AGENTS.md", root_md("Greenfield", "apps/api", "apps/web"))
+        self.wire_claude()
+        self.w("apps/api/AGENTS.md")
+        self.w("apps/api/CLAUDE.md", "@./AGENTS.md\n")
+        self.w("apps/web/AGENTS.md")
+        (self.root / "apps/web/CLAUDE.md").symlink_to("AGENTS.md")
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("[WARN]", out)
+
+    def test_unreadable_claude_is_explicit_warning(self):
+        self.w("AGENTS.md", root_md("Greenfield", "apps/api"))
+        self.wire_claude()
+        self.w("apps/api/AGENTS.md")
+        (self.root / "apps/api/CLAUDE.md").write_bytes(b"\xff\xfe@AGENTS.md\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("[WARN] apps/api: CLAUDE.md ilegível", out)
+        self.assertNotIn("sem linha", out)
+
+    def test_contract_requires_claude_shim_per_app(self):
+        text = (SCRIPT.parents[2] / "sdd-setup/references/apps.md").read_text()
+        self.assertNotIn("Não crie `CLAUDE.md` por aplicação", text)
+        self.assertIn("`apps/<nome>/CLAUDE.md` com `@AGENTS.md`", text)
+
     def test_does_not_modify_and_is_idempotent(self):
         self.w("AGENTS.md", root_md("Greenfield", "apps/api"))
         self.w("apps/api/AGENTS.md")
@@ -141,6 +206,18 @@ class Packaging(unittest.TestCase):
                            "--project", str(self.project), "--core-only", expected=0)
         self.assertIn("verificação de apps/ não aplicável", out)
         self.assertNotIn("[ERROR]", out)
+
+    def test_doctor_claude_shim_warning_only_for_claude_code(self):
+        self.install()
+        agents = self.project / "AGENTS.md"
+        agents.write_text(agents.read_text() + "\n" + root_md("Greenfield", "apps/api").split("\n", 2)[2])
+        (self.project / "apps/api").mkdir(parents=True)
+        (self.project / "apps/api/AGENTS.md").write_text("x\n")
+        doctor = ("bash", str(SKILLS / "sdd-doctor/scripts/doctor.sh"), "--project", str(self.project), "--core-only")
+        out = self.run_cmd(*doctor, "--agent", "opencode", expected=0)
+        self.assertIn("CLAUDE.md sem linha @AGENTS.md", out)
+        out = self.run_cmd(*doctor, "--agent", "claude-code", expected=2)
+        self.assertIn("CLAUDE.md sem linha @AGENTS.md", out)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,19 @@ def declared(text):
     return (mode.group(1) if mode else None), re.findall(r"^- `([^`]+)`", body, re.M)
 
 
+def imports_agents(d):
+    f, target = d / "CLAUDE.md", (d / "AGENTS.md").resolve()
+    if not f.is_file():
+        return False
+    if f.resolve() == target:
+        return True
+    try:
+        text = f.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    return any((d / r).resolve() == target for r in re.findall(r"^@(\S+)\s*$", text, re.M))
+
+
 def main(root):
     root = Path(root)
     g = root / "AGENTS.md"
@@ -38,6 +51,13 @@ def main(root):
         if not (root / a / "AGENTS.md").is_file():
             level = "ERROR" if mode == "Greenfield" else "WARN"
             say(level, f"Aplicação declarada sem AGENTS.md: {a}")
+    # Claude Code ignora AGENTS.md sem CLAUDE.md que o importe (2.1.356, VALIDATION.md MEL-114).
+    for name, d in ([("raiz", root)] if apps else []) + [(a.strip("/"), root / a.strip("/")) for a in apps]:
+        ok = imports_agents(d) if (d / "AGENTS.md").is_file() else True
+        if ok is None:
+            say("WARN", f"{name}: CLAUDE.md ilegível; ponteiro @AGENTS.md não verificado")
+        elif not ok:
+            say("WARN", f"{name}: CLAUDE.md sem linha @AGENTS.md; Claude Code não carrega este AGENTS.md")
     known = {a.strip("/") for a in apps}
     if apps:
         for f in sorted((root / "apps").glob("*/AGENTS.md")):
@@ -45,8 +65,12 @@ def main(root):
             if rel not in known:
                 say("WARN", f"AGENTS.md em aplicação não declarada: {rel}")
     for f in [g, root / "CLAUDE.md", *root.glob("apps/*/AGENTS.md"), *root.glob("apps/*/CLAUDE.md")]:
-        if f.is_file():
-            for ref in re.findall(r"^@(\S+)\s*$", f.read_text(), re.M):
+        try:
+            text = f.read_text(encoding="utf-8") if f.is_file() else ""
+        except (OSError, UnicodeDecodeError):
+            continue  # ilegível: referências não verificadas (ponteiros declarados já avisados acima)
+        if text:
+            for ref in re.findall(r"^@(\S+)\s*$", text, re.M):
                 if not (f.parent / ref).exists():
                     say("ERROR", f"Referência inválida em {f.relative_to(root)}: @{ref}")
     say("INFO", "Evidência estrutural apenas; carregamento efetivo pelo agente: NÃO VERIFICADO")

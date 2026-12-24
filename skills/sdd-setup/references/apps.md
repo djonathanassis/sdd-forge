@@ -31,12 +31,12 @@ O HLD é a fonte da lista; atualize a seção quando decisão arquitetural aprov
 
 ## Carregamento por agente
 
-Fonte: documentação oficial (Context7, 2026-12-22), não execução. Confirme na versão instalada; comportamento por versão pode mudar.
+Fonte: documentação oficial (Context7, 2026-12-22); Claude Code observado em execução real (2.1.356, VALIDATION.md, MEL-114). Confirme na versão instalada; comportamento por versão pode mudar.
 
-- Claude Code: lê `AGENTS.md` da raiz e acima na partida; o de subdiretório é carregado ao ler arquivo ali, se esse subdiretório não tiver `CLAUDE.md`. Se existir `CLAUDE.md` na raiz ou acima, o `AGENTS.md` deixa de ser lido: use `CLAUDE.md` com `@AGENTS.md` na raiz. Não crie `CLAUDE.md` por aplicação (impediria o carregamento do `AGENTS.md` dela).
-- OpenCode (v2): `AGENTS.md` aninhado é carregado quando a área é lida; sem `AGENTS.md` no diretório, usa `CLAUDE.md`. Versões v1 podem parar no primeiro arquivo encontrado.
+- Claude Code: não lê `AGENTS.md` por conta própria, nem na raiz nem em subdiretório. Use `CLAUDE.md` com `@AGENTS.md` na raiz e `apps/<nome>/CLAUDE.md` com `@AGENTS.md` em cada aplicação; o local é carregado ao ler arquivo da aplicação. O ponteiro contém só a importação; conteúdo fica no `AGENTS.md`. Em Brownfield com `CLAUDE.md` próprio, proponha acrescentar a linha `@AGENTS.md` por diff aprovado. Observado em 2.1.356: pasta não confiável não carregou instruções de projeto.
+- OpenCode (v2): `AGENTS.md` aninhado é carregado quando a área é lida; sem `AGENTS.md` no diretório, usa `CLAUDE.md`, logo o ponteiro não duplica conteúdo. Versões v1 podem parar no primeiro arquivo encontrado.
 - Codex: carrega `AGENTS.md` da raiz do repositório até o diretório de trabalho; apps abaixo dele não são garantidos. Por isso `sdd-plan-task` e a implementação leem explicitamente o `AGENTS.md` de cada aplicação afetada.
-- O doctor comprova apenas layout e referências. Carregamento efetivo é NÃO VERIFICADO até observação na sessão.
+- O doctor comprova apenas layout e referências e avisa quando falta o ponteiro `CLAUDE.md` da raiz ou de uma aplicação. Carregamento efetivo é NÃO VERIFICADO até observação na sessão.
 
 ## Tarefas
 
