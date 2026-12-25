@@ -3,10 +3,13 @@
 
 check  [--probe] PROJECT                          validate docs/agents/mcpdoc.json and the server entry
 render --agent claude-code|opencode PROJECT       print the merged .mcp.json / opencode.json to stdout
+detect PROJECT                                    list each app's direct dependencies: declared and lockfile versions
 Exit: 0 ok (INFO/WARN), 1 error, 2 name conflict on render.
 """
 import argparse
 import json
+import re
+import runpy
 import sys
 import urllib.request
 from pathlib import Path
@@ -152,6 +155,133 @@ def render(root, agent):
     return 0
 
 
+def _toml(text):
+    import tomllib  # Python 3.11+; ImportError becomes a WARN in _read
+    return tomllib.loads(text)
+
+
+def _pep503(name):
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _mapping(data, key):
+    d = data.get(key, {}) if isinstance(data, dict) else None
+    if not isinstance(d, dict) or not all(isinstance(v, str) for v in d.values()):
+        raise ValueError(f"'{key}' deve ser um objeto de textos")
+    return d
+
+
+def _pyproject(text):
+    project = _toml(text).get("project", {})
+    deps = project.get("dependencies", []) if isinstance(project, dict) else None
+    if not isinstance(deps, list) or not all(isinstance(x, str) for x in deps):
+        raise ValueError("project.dependencies deve ser uma lista de textos")
+    out = {}
+    for x in deps:
+        m = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)(.*)", x)
+        if not m:
+            raise ValueError(f"dependência inválida: {x}")
+        c = "".join(m.group(2).split()) or "*"
+        out[m.group(1)] = f"{out[m.group(1)]}|{c}" if m.group(1) in out else c  # repeated name (markers): keep all
+    return out
+
+
+def _versions(items, key=lambda n: n):
+    out = {}
+    for p in items:
+        if isinstance(p, dict) and isinstance(p.get("name"), str) and isinstance(p.get("version"), str):
+            out.setdefault(key(p["name"]), set()).add(p["version"])
+    return out
+
+
+def _npm_lock(text):
+    d = json.loads(text)
+    if not isinstance(d, dict):
+        raise ValueError("estrutura inesperada")
+    pk = d.get("packages")
+    if isinstance(pk, dict):  # lockfileVersion 2/3; nested node_modules are transitive
+        return _versions({**v, "name": k[13:]} for k, v in pk.items()
+                         if k.startswith("node_modules/") and "/node_modules/" not in k and isinstance(v, dict))
+    dep = d.get("dependencies")  # lockfileVersion 1
+    return _versions({**v, "name": k} for k, v in dep.items() if isinstance(v, dict)) if isinstance(dep, dict) else {}
+
+
+def _composer_lock(text):
+    d = json.loads(text)
+    if not isinstance(d, dict):
+        raise ValueError("estrutura inesperada")
+    return _versions((p for k in ("packages", "packages-dev") if isinstance(d.get(k), list) for p in d[k]), str.lower)
+
+
+def _toml_lock(text):
+    pk = _toml(text).get("package", [])
+    return _versions(pk if isinstance(pk, list) else [], _pep503)
+
+
+# (manifest, declared deps, name key for lock lookup, lockfiles)
+ECOSYSTEMS = (
+    ("composer.json", lambda t: _mapping(json.loads(t), "require"), str.lower, (("composer.lock", _composer_lock),)),
+    ("package.json", lambda t: _mapping(json.loads(t), "dependencies"), lambda n: n, (("package-lock.json", _npm_lock),)),
+    ("pyproject.toml", _pyproject, _pep503, (("uv.lock", _toml_lock), ("poetry.lock", _toml_lock))),
+)
+
+
+def _unsafe(root, p):
+    """Why p must not be read (outside the root or symlink loop), or None."""
+    try:
+        return None if p.resolve().is_relative_to(root) else "fora da raiz do projeto"
+    except (OSError, RuntimeError):  # symlink loop: RuntimeError on Python < 3.13
+        return "loop de links simbólicos"
+
+
+def _read(root, app, name, parse):
+    """Parsed file, or None when absent, outside the project root, unreadable or invalid (the last three warn)."""
+    f = root / app / name
+    label = name if app == "." else f"{app}/{name}"
+    if not (f.exists() or f.is_symlink()):
+        return None
+    if why := _unsafe(root, f):
+        say("WARN", f"{label}: {why}; não lido")
+        return None
+    try:
+        return parse(f.read_text(encoding="utf-8"))
+    except ImportError:
+        say("WARN", f"{label}: tomllib indisponível (Python < 3.11); não lido")
+    except (OSError, ValueError) as e:
+        say("WARN", f"{label}: inválido ({e})")
+    return None
+
+
+def detect(root):
+    root = root.resolve()
+    declared = runpy.run_path(str(Path(__file__).with_name("check-apps.py")))["declared"]  # same '## Aplicações' parser
+    apps = sorted({a.strip("/") or "." for a in declared(_read(root, ".", "AGENTS.md", str) or "")[1]}) or ["."]
+    for app in apps:
+        if why := _unsafe(root, root / app):
+            say("WARN", f"{app}: {why}; não lido")
+            continue
+        found = False
+        for manifest, parse, key, locks in ECOSYSTEMS:
+            found |= (root / app / manifest).exists() or (root / app / manifest).is_symlink()
+            deps = _read(root, app, manifest, parse)
+            if deps is None:
+                continue
+            if not deps:  # e.g. only devDependencies or [tool.poetry.dependencies]: never omit silently
+                say("INFO", f"{manifest if app == '.' else f'{app}/{manifest}'}: nenhuma dependência direta lida; leia o manifest manualmente")
+                continue
+            resolved = {}
+            for lock, lparse in locks:
+                for n, vs in (_read(root, app, lock, lparse) or {}).items():
+                    resolved.setdefault(n, set()).update(vs)
+            for name in sorted(deps, key=lambda n: (n.lower(), n)):
+                vs = sorted(resolved.get(key(name), ()))
+                lock = f" lock={vs[0]}" if len(vs) == 1 else f" lock=ambígua({'|'.join(vs)})" if vs else ""
+                print(f"{app}: {name} {deps[name]}{lock} ({manifest})")
+        if not found:
+            say("INFO", f"{app}: nenhum manifest suportado; leia os manifests manualmente")
+    say("INFO", "Versão declarada no manifest; lock= é a resolvida no lockfile, não prova instalação")
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -161,10 +291,14 @@ def main(argv):
     r = sub.add_parser("render")
     r.add_argument("--agent", required=True, choices=("claude-code", "opencode"))
     r.add_argument("project", type=Path)
+    sub.add_parser("detect").add_argument("project", type=Path)
     a = ap.parse_args(argv)
     if not a.project.is_dir():
         say("ERROR", f"Projeto inexistente: {a.project}")
         return 1
+    if a.cmd == "detect":
+        detect(a.project)
+        return 0
     if a.cmd == "check":
         check(a.project, a.probe)
         return 1 if errors else 0

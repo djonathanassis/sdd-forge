@@ -306,6 +306,242 @@ class MCPDoc(unittest.TestCase):
         self.assertIn("[WARN] Fonte indisponível", missing)
 
 
+try:
+    import tomllib  # noqa: F401
+    HAS_TOML = True
+except ImportError:  # Python 3.10 on CI
+    HAS_TOML = False
+
+
+class Detect(unittest.TestCase):
+    """mcpdoc.py detect: declared vs lockfile versions per app, offline and read-only."""
+    setUp, w, run_s, snapshot = MCPDoc.setUp, MCPDoc.w, MCPDoc.run_s, MCPDoc.snapshot
+
+    def apps(self, mode, *paths):
+        body = "\n".join(f"- `{p}` — x" for p in paths)
+        self.w("AGENTS.md", f"# P\n\n## Aplicações\n\nModo: {mode}\n\n{body}\n")
+
+    def lines(self, out):
+        return [l for l in out.splitlines() if not l.startswith("[INFO] Versão declarada")]
+
+    def test_greenfield_npm_and_composer_with_locks(self):
+        self.apps("Greenfield", "apps/web", "apps/shop")
+        self.w("apps/web/package.json", {"dependencies": {"react": "^19.0.0", "next": "^16.0.1", "@scope/ui": "^1"}, "devDependencies": {"jest": "^30"}})
+        self.w("apps/web/package-lock.json", {"packages": {"node_modules/next": {"version": "16.0.3"}, "node_modules/react": {"version": "19.1.0"},
+                                                           "node_modules/@scope/ui": {"version": "1.2.0"}, "node_modules/next/node_modules/@scope/ui": {"version": "9.9.9"}}})
+        self.w("apps/shop/composer.json", {"require": {"php": "^8.3", "Laravel/Framework": "^12.0"}})
+        self.w("apps/shop/composer.lock", {"packages": [{"name": "laravel/framework", "version": "v12.4.1"}]})
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lines(out), [
+            "apps/shop: Laravel/Framework ^12.0 lock=v12.4.1 (composer.json)",
+            "apps/shop: php ^8.3 (composer.json)",
+            "apps/web: @scope/ui ^1 lock=1.2.0 (package.json)",
+            "apps/web: next ^16.0.1 lock=16.0.3 (package.json)",
+            "apps/web: react ^19.0.0 lock=19.1.0 (package.json)",
+        ])
+        self.assertIn("[INFO] Versão declarada no manifest; lock= é a resolvida no lockfile, não prova instalação", out)
+
+    @unittest.skipUnless(HAS_TOML, "tomllib requires Python 3.11+")
+    def test_pyproject_with_uv_lock_normalizes_names(self):
+        self.apps("Greenfield", "apps/api")
+        self.w("apps/api/pyproject.toml", '[project]\nname = "api"\ndependencies = ["Django[argon2] >= 5.0, <6 ; python_version >= \'3.10\'", "httpx"]\n')
+        self.w("apps/api/uv.lock", '[[package]]\nname = "django"\nversion = "5.2.1"\n\n[[package]]\nname = "httpx"\nversion = "0.28.1"\n')
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lines(out), [
+            "apps/api: Django [argon2]>=5.0,<6;python_version>='3.10' lock=5.2.1 (pyproject.toml)",
+            "apps/api: httpx * lock=0.28.1 (pyproject.toml)",
+        ])
+
+    @unittest.skipUnless(HAS_TOML, "tomllib requires Python 3.11+")
+    def test_conflicting_locks_are_reported_not_chosen(self):
+        self.apps("Greenfield", "apps/api")
+        self.w("apps/api/pyproject.toml", '[project]\ndependencies = ["fastapi>=0.115"]\n')
+        self.w("apps/api/uv.lock", '[[package]]\nname = "fastapi"\nversion = "0.115.2"\n')
+        self.w("apps/api/poetry.lock", '[[package]]\nname = "fastapi"\nversion = "0.116.0"\n')
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertIn("apps/api: fastapi >=0.115 lock=ambígua(0.115.2|0.116.0) (pyproject.toml)", out)
+
+    @unittest.skipUnless(HAS_TOML, "tomllib requires Python 3.11+")
+    def test_repeated_pyproject_name_keeps_every_constraint(self):
+        self.w("pyproject.toml", '[project]\ndependencies = ["numpy>=1.24; python_version<\'3.12\'", "numpy>=1.26; python_version>=\'3.12\'"]\n')
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lines(out), [".: numpy >=1.24;python_version<'3.12'|>=1.26;python_version>='3.12' (pyproject.toml)"])
+
+    def test_brownfield_app_outside_apps(self):
+        self.apps("Brownfield", "legacy")
+        self.w("legacy/composer.json", {"require": {"symfony/console": "^6.4"}})
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lines(out), ["legacy: symfony/console ^6.4 (composer.json)"])
+
+    def test_without_declaration_uses_root(self):
+        self.w("package.json", {"dependencies": {"express": "^5.1.0"}})
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lines(out), [".: express ^5.1.0 (package.json)"])
+
+    def test_app_without_manifest_is_info(self):
+        self.apps("Greenfield", "apps/docs")
+        (self.root / "apps/docs").mkdir(parents=True)
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertIn("[INFO] apps/docs: nenhum manifest suportado; leia os manifests manualmente", out)
+
+    def test_unsupported_stack_points_to_manual_reading(self):
+        self.apps("Greenfield", "apps/go")
+        self.w("apps/go/go.mod", "module x\nrequire github.com/gin-gonic/gin v1.10.0\n")
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertIn("[INFO] apps/go: nenhum manifest suportado; leia os manifests manualmente", out)
+
+    def test_manifest_without_direct_deps_is_info_not_silent(self):
+        self.apps("Greenfield", "apps/web", "apps/shop")
+        self.w("apps/web/package.json", {"devDependencies": {"jest": "^30"}})
+        self.w("apps/shop/composer.json", {"name": "x/shop"})
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertIn("[INFO] apps/web/package.json: nenhuma dependência direta lida; leia o manifest manualmente", out)
+        self.assertIn("[INFO] apps/shop/composer.json: nenhuma dependência direta lida; leia o manifest manualmente", out)
+
+    @unittest.skipUnless(HAS_TOML, "tomllib requires Python 3.11+")
+    def test_poetry_classic_pyproject_is_info_not_silent(self):
+        self.apps("Greenfield", "apps/api")
+        self.w("apps/api/pyproject.toml", '[tool.poetry.dependencies]\npython = "^3.11"\ndjango = "^5.0"\n')
+        self.w("apps/api/package.json", {"dependencies": {"vite": "^7"}})
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertIn("apps/api: vite ^7 (package.json)", out)
+        self.assertIn("[INFO] apps/api/pyproject.toml: nenhuma dependência direta lida; leia o manifest manualmente", out)
+
+    def test_invalid_manifest_and_lock_are_warnings(self):
+        self.apps("Greenfield", "apps/web", "apps/shop")
+        self.w("apps/web/package.json", "{")
+        self.w("apps/shop/composer.json", {"require": {"php": "^8.3"}})
+        self.w("apps/shop/composer.lock", "[")
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("[WARN] apps/web/package.json: inválido", out)
+        self.assertIn("[WARN] apps/shop/composer.lock: inválido", out)
+        self.assertIn("apps/shop: php ^8.3 (composer.json)", out)
+
+    def test_wrong_shapes_are_warnings_not_crashes(self):
+        self.apps("Greenfield", "apps/web", "apps/shop")
+        self.w("apps/web/package.json", {"dependencies": ["next"]})
+        self.w("apps/shop/composer.json", [])
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("[WARN] apps/web/package.json: inválido", out)
+        self.assertIn("[WARN] apps/shop/composer.json: inválido", out)
+
+    def test_never_reads_outside_project_root(self):
+        outside = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(outside))
+        (outside / "package.json").write_text(json.dumps({"dependencies": {"secret": "1.0.0"}}))
+        self.apps("Brownfield", f"../{outside.name}", "apps/web")
+        self.root.joinpath("apps/web").mkdir(parents=True)
+        (self.root / "apps/web/package.json").symlink_to(outside / "package.json")
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("secret", out)
+        self.assertIn(f"[WARN] ../{outside.name}: fora da raiz do projeto; não lido", out)
+        self.assertIn("[WARN] apps/web/package.json: fora da raiz do projeto; não lido", out)
+
+    def test_output_is_sorted_deterministic_and_read_only(self):
+        self.apps("Greenfield", "apps/web", "apps/api")
+        self.w("apps/web/package.json", {"dependencies": {"zod": "^4", "axios": "^1"}})
+        self.w("apps/api/package.json", {"dependencies": {"hono": "^4"}})
+        before = self.snapshot()
+        first, second = self.run_s("detect"), self.run_s("detect")
+        self.assertEqual(first, second)
+        self.assertEqual(self.lines(first[1]), [
+            "apps/api: hono ^4 (package.json)",
+            "apps/web: axios ^1 (package.json)",
+            "apps/web: zod ^4 (package.json)",
+        ])
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(list(SCRIPT.parent.rglob("__pycache__")), [])
+
+    def in_process(self, **patches):
+        """Run detect inside this process so sockets or tomllib can be blocked."""
+        import contextlib, importlib.util, io
+        from unittest import mock
+        spec = importlib.util.spec_from_file_location("mcpdoc_detect_test", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        buf = io.StringIO()
+        with contextlib.ExitStack() as st:
+            for target, value in patches.items():
+                st.enter_context(mock.patch(target.replace("__", "."), value) if "__" in target else mock.patch.dict(sys.modules, value))
+            st.enter_context(contextlib.redirect_stdout(buf))
+            code = mod.main(["detect", str(self.root)])
+        return code, buf.getvalue()
+
+    def test_detect_never_opens_network(self):
+        self.apps("Greenfield", "apps/web")
+        self.w("apps/web/package.json", {"dependencies": {"next": "^16"}})
+        def boom(*a, **k):
+            raise AssertionError("rede usada pelo detect")
+        code, out = self.in_process(socket__socket=boom)
+        self.assertEqual(code, 0, out)
+        self.assertIn("apps/web: next ^16 (package.json)", out)
+
+    def test_setup_flow_uses_detect_and_documents_domain_limit(self):
+        ref = (SKILLS / "sdd-setup/references/integracoes.md").read_text()
+        for phrase in ("mcpdoc.py detect PROJETO", "Lock não prova instalação", "só as dependências relevantes", "URL not allowed",
+                       "leia manifests e lockfiles manualmente", "qualquer outra linguagem ou framework",
+                       "Quando o `detect` não rodar", "manifests ou lockfiles que ele não lê"):
+            self.assertIn(phrase, ref)
+
+    def test_root_manifest_without_deps_info_has_no_app_prefix(self):
+        self.w("package.json", {"devDependencies": {"jest": "^30"}})
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertIn("[INFO] package.json: nenhuma dependência direta lida; leia o manifest manualmente", out)
+
+    def loops(self):
+        self.apps("Brownfield", "apps/loopdir", "apps/loopfile", "apps/web")
+        (self.root / "apps/loopfile").mkdir(parents=True)
+        (self.root / "apps/loopdir").symlink_to(self.root / "apps/loopdir")
+        (self.root / "apps/loopfile/package.json").symlink_to(self.root / "apps/loopfile/package.json")
+        self.w("apps/web/package.json", {"dependencies": {"next": "^16"}})
+
+    def test_real_symlink_loops_warn_and_continue(self):
+        self.loops()
+        code, out = self.run_s("detect")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("[WARN] apps/loopfile/package.json:", out)
+        self.assertIn("apps/web: next ^16 (package.json)", out)
+
+    def test_symlink_loop_runtime_error_is_warning(self):
+        """Python 3.10-3.12: Path.resolve() raises RuntimeError on a symlink loop."""
+        self.loops()
+        orig, root = Path.resolve, self.root.resolve()  # detect works on the resolved root (/private/var on macOS)
+        links = {root / "apps/loopdir", root / "apps/loopfile/package.json"}
+        def resolve(p, strict=False):
+            if p in links:
+                raise RuntimeError(f"Symlink loop from '{p}'")
+            return orig(p, strict)
+        code, out = self.in_process(pathlib__Path__resolve=resolve)
+        self.assertEqual(code, 0, out)
+        self.assertIn("[WARN] apps/loopdir: loop de links simbólicos; não lido", out)
+        self.assertIn("[WARN] apps/loopfile/package.json: loop de links simbólicos; não lido", out)
+        self.assertIn("apps/web: next ^16 (package.json)", out)
+
+    def test_toml_without_tomllib_is_warning(self):
+        self.apps("Greenfield", "apps/api")
+        self.w("apps/api/pyproject.toml", '[project]\ndependencies = ["httpx"]\n')
+        code, out = self.in_process(modules={"tomllib": None})
+        self.assertEqual(code, 0, out)
+        self.assertIn("[WARN] apps/api/pyproject.toml: tomllib indisponível (Python < 3.11); não lido", out)
+
+
 class Integration(unittest.TestCase):
     setUp = baseline.Distribution.setUp
     run_cmd = baseline.Distribution.run_cmd

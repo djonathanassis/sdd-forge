@@ -30,6 +30,8 @@
 
 - MEL-114: Agentes: no Claude Code 2.1.356 (execução real) `AGENTS.md` só carrega via `CLAUDE.md` com `@AGENTS.md`; o contrato passa a exigir esse ponteiro na raiz e em cada `apps/<nome>/` e o `check-apps.py` avisa quando falta. OpenCode e Codex seguem pela documentação oficial, sem execução real.
 
+- MEL-116 (MCPDoc): `mcpdoc.py detect PROJETO` lista, por aplicação de `## Aplicações` (ou a raiz), as dependências diretas de `composer.json`, `package.json` e `pyproject.toml` com a restrição declarada e a versão do lockfile (`lock=`, `lock=ambígua(...)` quando os locks divergem); offline, sem escrita, recusa caminhos fora da raiz. Passa a ser o passo 1 do setup MCPDoc; limite de domínios do mcpdoc 0.0.10 documentado.
+
 
 ## v0.7.21 — candidata funcional congelada (publicação a confirmar)
 
