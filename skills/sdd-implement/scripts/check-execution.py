@@ -509,6 +509,34 @@ def canonical_task(root, record):
     return task, found[0] if found else None, bool(documents)
 
 
+def require_ready(root, record):
+    """Refuse a round the reviewers could only block: record format and one evidence entry per criterion."""
+    task, name, documented = canonical_task(root, record)
+    if name is None:
+        if "no_task" in record or not (task or documented):
+            return
+        text = "journal sem vínculo com a tarefa canônica; status e evidências por CA não conferidos"
+        need("integrations" not in record, text + "; abra novo journal com IDs como F001-T001-CA01 ou --no-task")
+        print("AVISO: " + text + " (journal sem --integrations)")
+        return
+    raw = (root / name).read_bytes()
+    delivery_normalized(raw, task, Path(name).name)
+    text = "\n".join(raw.decode("utf-8").splitlines())
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    text = re.sub(r"(?ms)^ *(`{3,}|~{3,})[^\n]*\n.*?^ *\1 *$", "", text)  # "# comment" is not a heading
+    level = 4 if name.endswith("tasks.md") else 2
+    for heading in (r"(?m)^#{1,3} " + re.escape(task) + r"(?:\s|$)",
+                    r"(?m)^" + "#" * level + r" Evidências e bloqueios[ ]*$"):
+        parts = re.split(heading, text, maxsplit=1)
+        need(len(parts) == 2, f"tarefa ou seção Evidências e bloqueios só em comentário ou bloco de código: {name}")
+        text = parts[1]
+    text = re.split(r"(?m)^ {0,3}#{1," + str(level) + r"}(?:\s|$)", text, maxsplit=1)[0]
+    missing = [c["id"] for c in record["criteria"] if not re.search(
+        r"(?<![\w-])(?:" + re.escape(c["id"]) + "|" + re.escape(c["id"].removeprefix(task + "-")) + r")(?!\w)", text)]
+    need(not missing, f"sem evidência registrada em {name}, seção Evidências e bloqueios: "
+         + ", ".join(missing) + "; registre cada CA pelo ID antes de abrir a revisão")
+
+
 def waivers(record):
     """Checks this journal waived or never had; check and report always show them."""
     result = []
@@ -518,6 +546,10 @@ def waivers(record):
         result.append("critérios sem ID de uma única tarefa: vínculo e registro da tarefa não conferidos")
     if "no_delivery" in record:
         result.append("sem snapshot de entrega (--no-delivery): " + record["no_delivery"])
+    if "integrations" not in record:
+        result.append("integrações não declaradas no init: Ponytail não conferido")
+    elif record["integrations"]["mode"] == "complete" and record["integrations"]["ponytail"] != "declared":
+        result.append("modo complete sem evento ponytail")
     return result
 
 
@@ -993,6 +1025,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
     if "no_task" in header:
         need(nonempty(header["no_task"]), "--no-task exige motivo real")
         record["no_task"] = header["no_task"]
+    if "integrations" in header:
+        need(header["integrations"] in ("complete", "core-only"), "modo de integrações inválido")
+        record["integrations"] = {"mode": header["integrations"], "ponytail": "not-declared",
+                                  "limit": "Declaração do executor; não prova invocação nem ordem real. Confira check-skill-trace.py."}
     if "review_verdicts" in header:
         need(header["review_verdicts"] is True, "modo de veredito inválido")
         record["review_verdicts"] = True
@@ -1270,6 +1306,18 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                  "snapshot reservado ao início de revisão causal")
             if record.get("review_chain") and last_review_target is not None:
                 need(k != "scaffold", "após iniciar revisão use change, não scaffold")
+            complete = record.get("integrations", {}).get("mode") == "complete"
+            if k == "ponytail":
+                need(complete and nonempty(e.get("ref")), "ponytail exige init --integrations complete e referência real")
+                record["integrations"]["ponytail"] = "declared"
+                continue
+            administrative = k == "change" and not (e.get("ids") or e.get("material") or e.get("environment"))
+            if "integrations" in record and administrative:  # observed paths decide, not the declaration
+                need(all(name.startswith("docs/") and name.endswith(".md") for name in e.get("write_delta") or [""]),
+                     "change sem CA, material ou ambiente só para docs/**/*.md; nos demais arquivos declare --ca e a classificação real")
+            if complete and record["integrations"]["ponytail"] != "declared":
+                need(k not in ("scaffold", "test-write") and (k != "change" or administrative),
+                     "invoque a skill ponytail e registre o evento ponytail antes da primeira escrita de implementação")
             replay_write(record, e)
             if "report_files" in e:
                 need(k in ("review", "review-blocked"), "arquivos de parecer somente em revisão")
@@ -1666,7 +1714,7 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
         "last_decision": record["last_decision"], "last_event": events[-1]["kind"],
         "read_references": sorted(refs),
         "reference_access": reference_summary(record, refs),
-        "preparation": preparation_summary(record), "waivers": waivers(record),
+        "preparation": preparation_summary(record), "integrations": record.get("integrations"), "waivers": waivers(record),
         "rejections": diagnostics, "attempts": attempt_summary(record),
         "tool_integrity": tools,
         "criteria_without_recorded_evidence": missing, "failed_steps": failures,
@@ -1751,7 +1799,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
                          "reviewed_target": reviewed, "verified_target": verified},
               "delivery_target": record.get("delivery_target"),
               "reference_access": reference_summary(record, refs),
-              "preparation": preparation_summary(record), "waivers": waivers(record),
+              "preparation": preparation_summary(record), "integrations": record.get("integrations"), "waivers": waivers(record),
               "rejections": diagnostics, "attempts": attempt_summary(record),
               "tool_integrity": tools,
               "verification": [
@@ -1798,7 +1846,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
 
 # Typed declarations are only an input adapter. The existing replay engine
 # remains responsible for transitions, receipts and fingerprints.
-MARK_EVENTS = ("read", "scaffold", "tdd", "test-write", "change", "red-reject",
+MARK_EVENTS = ("read", "ponytail", "scaffold", "tdd", "test-write", "change", "red-reject",
                "manual", "reclassify", "review-start", "handoff")
 
 
@@ -1880,6 +1928,8 @@ def journal_main():
                            help="Vincule retentativas e confira diagnóstico privado antes do handoff.")
             p.add_argument("--tool-evidence", action="store_true",
                            help="Fixe bytes do verificador e da skill de implementação fora do inventário Git.")
+            p.add_argument("--integrations", choices=("complete", "core-only"),
+                           help="Modo do projeto; complete exige ponytail antes de teste, scaffold ou implementação.")
             p.add_argument("--no-task", help="Motivo real para trabalho sem tarefa canônica em projeto que tem tarefas documentadas.")
             p.add_argument("--criterion", action="append", help="ID:new, ID:regression, ID:manual ou ID:environment; repita por CA")
             p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
@@ -1984,6 +2034,11 @@ def run_action(args, path, command):
                 header["no_task"] = args.no_task
             need(document or not documented or args.no_task is not None,
                  "projeto com tarefas documentadas: use o ID da tarefa existente nos critérios (F001-T001-CA01) ou --no-task com motivo")
+            if args.integrations:
+                need(args.target_evidence, "--integrations exige --target-evidence, que recusa escrita não declarada")
+                need(document or not task or args.no_task is not None,
+                     f"documento da tarefa {task} não localizado em docs/features; crie-o antes, ou use --no-task com motivo")
+                header["integrations"] = args.integrations
             if args.observe_writes:
                 header["write_baseline"] = write_snapshot(root, scoped=args.target_evidence)
             if args.target_evidence:
@@ -2243,6 +2298,8 @@ def run_action(args, path, command):
                 need(args.ack_rejections is None, "--ack-rejections exige --attempt-evidence")
             if needs_target(event["kind"], record):
                 event["target"] = target_fingerprint(root, record)
+            if event["kind"] == "review-start":
+                require_ready(root, record)
             if record.get("review_chain") and event["kind"] == "review-start":
                 event["review_snapshot"] = write_snapshot(root, scoped)
                 need(target_fingerprint(root, record) == event["target"], "alvo mudou durante snapshot de revisão")

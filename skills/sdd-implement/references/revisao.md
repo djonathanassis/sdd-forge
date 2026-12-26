@@ -33,6 +33,8 @@ Garantias obrigatórias em qualquer modalidade:
 - retornos originais integrais, identificáveis por eixo;
 - veredito SDD-REVIEW emitido pelo próprio revisor.
 
+Antes de despachar, registre em task.md/tasks.md a evidência de cada CA pelo ID e confira o status canônico: review-start recusa a rodada se faltar, sem gastar revisores. Isso não avalia o mérito da evidência; os eixos continuam responsáveis por ela.
+
 Se a interface não permitir cumprir uma garantia, não declare a rodada independente: com rodada aberta registre review-interrupted e siga alternativa autorizada. O que a interface não expõe (isolamento efetivo de contexto ou ferramentas, ausência de troca entre subagentes) fica NÃO VERIFICADO, nunca comprovado.
 
 Barreira de sincronização: review-start → invocação real de code-review → despacho dos dois eixos → aguardar ambos → conferir alvo e retornos → review-result. Conferir significa fingerprint inalterado e dois retornos distintos, integrais, com veredito. Enquanto qualquer eixo estiver pendente: nenhuma edição do alvo, nenhuma correção antecipada, nenhuma agregação final, nenhum avanço para verify, handoff ou G4. A espera pode atravessar notificações e retomadas nativas da sessão; lançamento do subagente, notificação ou retorno sem parecer válido não equivale a conclusão, e um eixo concluído não autoriza agir sobre seus achados. Falha, cota, cancelamento, perda de independência, alvo alterado ou retorno inválido: review-interrupted (evidencias.md); depois, nova rodada completa com ambos os eixos, sem reciclar pareceres da rodada interrompida.
