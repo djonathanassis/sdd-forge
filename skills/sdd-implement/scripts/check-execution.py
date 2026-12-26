@@ -2,6 +2,7 @@
 """Check execution journal and captured commands, not agent compliance or authorization."""
 import argparse
 from datetime import datetime, timezone
+import fcntl
 import stat
 import hashlib
 import json
@@ -486,6 +487,40 @@ def delivery_snapshot(root, task, files):
     return {"task": task, "files": result}
 
 
+def journal_tasks(record):
+    """Tasks named by the criterion IDs; None stands for a short ID such as CA1."""
+    return {match[1] if match else None for match in
+            (re.match(r"(F[0-9]+-T[0-9]+)-", c["id"]) for c in record["criteria"])}
+
+
+def canonical_task(root, record):
+    """(task, its document, whether the project documents any task); absent parts are None."""
+    documents = {}
+    for name, level in (("task.md", 1), ("tasks.md", 3)):
+        for path in sorted((root / "docs/features").glob("**/" + name)):
+            if path.is_file():
+                for task in set(re.findall(r"(?m)^#{" + str(level) + r"} (F[0-9]+-T[0-9]+)(?:\s|$)",
+                                           path.read_text(encoding="utf-8", errors="replace"))):
+                    documents.setdefault(task, []).append(path.relative_to(root).as_posix())
+    tasks = journal_tasks(record) - {None}
+    task = tasks.pop() if len(tasks) == 1 else None
+    found = documents.get(task, [])
+    need(len(found) < 2, "tarefa em mais de uma fonte canônica: " + ", ".join(found))
+    return task, found[0] if found else None, bool(documents)
+
+
+def waivers(record):
+    """Checks this journal waived or never had; check and report always show them."""
+    result = []
+    if "no_task" in record:
+        result.append("sem tarefa canônica (--no-task): " + record["no_task"])
+    elif None in journal_tasks(record) or len(journal_tasks(record)) > 1:
+        result.append("critérios sem ID de uma única tarefa: vínculo e registro da tarefa não conferidos")
+    if "no_delivery" in record:
+        result.append("sem snapshot de entrega (--no-delivery): " + record["no_delivery"])
+    return result
+
+
 def valid_delivery(value):
     return (isinstance(value, dict) and isinstance(value.get("task"), str)
             and re.fullmatch(r"F[0-9]+-T[0-9]+", value["task"])
@@ -955,6 +990,9 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
     if "inventory" in header:
         need(header["inventory"] == "present", "modo de inventário inválido")
         record["inventory"] = "present"
+    if "no_task" in header:
+        need(nonempty(header["no_task"]), "--no-task exige motivo real")
+        record["no_task"] = header["no_task"]
     if "review_verdicts" in header:
         need(header["review_verdicts"] is True, "modo de veredito inválido")
         record["review_verdicts"] = True
@@ -1071,6 +1109,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         if typ == "close":
             need(active is None and not pending and not check(record)
                  and nonempty(row.get("ref")) and row.get("target") == verified, "encerramento sem handoff consistente")
+            need("no_delivery" not in row or (nonempty(row["no_delivery"]) and "delivery" not in row),
+                 "dispensa de snapshot exige motivo e exclui a entrega")
+            if "no_delivery" in row:
+                record["no_delivery"] = row["no_delivery"]
             if "delivery" in row:
                 need(valid_delivery(row["delivery"]), "snapshot de entrega inválido")
                 record["delivery"] = row["delivery"]
@@ -1624,7 +1666,7 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
         "last_decision": record["last_decision"], "last_event": events[-1]["kind"],
         "read_references": sorted(refs),
         "reference_access": reference_summary(record, refs),
-        "preparation": preparation_summary(record),
+        "preparation": preparation_summary(record), "waivers": waivers(record),
         "rejections": diagnostics, "attempts": attempt_summary(record),
         "tool_integrity": tools,
         "criteria_without_recorded_evidence": missing, "failed_steps": failures,
@@ -1709,7 +1751,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
                          "reviewed_target": reviewed, "verified_target": verified},
               "delivery_target": record.get("delivery_target"),
               "reference_access": reference_summary(record, refs),
-              "preparation": preparation_summary(record),
+              "preparation": preparation_summary(record), "waivers": waivers(record),
               "rejections": diagnostics, "attempts": attempt_summary(record),
               "tool_integrity": tools,
               "verification": [
@@ -1838,6 +1880,7 @@ def journal_main():
                            help="Vincule retentativas e confira diagnóstico privado antes do handoff.")
             p.add_argument("--tool-evidence", action="store_true",
                            help="Fixe bytes do verificador e da skill de implementação fora do inventário Git.")
+            p.add_argument("--no-task", help="Motivo real para trabalho sem tarefa canônica em projeto que tem tarefas documentadas.")
             p.add_argument("--criterion", action="append", help="ID:new, ID:regression, ID:manual ou ID:environment; repita por CA")
             p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
         if action in MARK_EVENTS:
@@ -1901,8 +1944,25 @@ def journal_main():
             p.add_argument("ref")
             p.add_argument("--task", help="ID da tarefa canônica para registro posterior")
             p.add_argument("--delivery-file", action="append", default=[], help="registro canônico existente; repita para roadmap")
+            p.add_argument("--no-delivery", help="motivo real para fechar tarefa documentada sem snapshot de entrega")
     args = parser.parse_args(cli)
     path = args.journal.absolute()
+    if args.action in ("init", "check", "report") or not path.is_file():
+        return run_action(args, path, command)
+    try:
+        lock = path.open("r+b")  # NFS only grants an exclusive lock on a writable descriptor
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("ENTRADA INVÁLIDA: outro comando está usando este journal; aguarde e repita, um por vez. Nada foi gravado.")
+        return 2
+    except OSError as exc:
+        print(f"ENTRADA INVÁLIDA: não foi possível travar o journal ({exc.strerror}); use diretório local gravável. Nada foi gravado.")
+        return 2
+    with lock:  # held during the captured command; the kernel drops it if we die
+        return run_action(args, path, command)
+
+
+def run_action(args, path, command):
     try:
         need(path.parent.is_dir() and not (path.parent.stat().st_mode & 0o077)
              and not path.is_symlink(), "use journal em diretório privado (mktemp -d em armazenamento persistente)")
@@ -1917,6 +1977,13 @@ def journal_main():
                       "criteria": data["criteria"], "ref": data["ref"],
                       # Index-independent target; journals without it keep the original fingerprint.
                       "inventory": "present"}
+            need(len(journal_tasks(data)) == 1, "todos os critérios devem ter o ID da mesma tarefa (F001-T001-CA01); um journal por tarefa")
+            task, document, documented = canonical_task(root, data)
+            if args.no_task is not None:
+                need(nonempty(args.no_task) and document is None, "--no-task exige motivo real e tarefa sem documento canônico")
+                header["no_task"] = args.no_task
+            need(document or not documented or args.no_task is not None,
+                 "projeto com tarefas documentadas: use o ID da tarefa existente nos critérios (F001-T001-CA01) ou --no-task com motivo")
             if args.observe_writes:
                 header["write_baseline"] = write_snapshot(root, scoped=args.target_evidence)
             if args.target_evidence:
@@ -1964,6 +2031,8 @@ def journal_main():
             diagnostics = rejection_summary(path, record)
             if diagnostics["status"] != "not-recorded" or diagnostics["matches_ack"] is False:
                 print("DIAGNÓSTICO DE REJEIÇÕES: " + diagnostics["status"] + "; consulte report --historical.")
+            for item in waivers(record):
+                print("DISPENSA OU LIMITE: " + item)
             errors = journal_errors(state, root, historical=True)
             if errors:
                 print("G4 PENDENTE: " + "; ".join(errors))
@@ -1978,6 +2047,8 @@ def journal_main():
             diagnostics = rejection_summary(path, record)
             if diagnostics["status"] != "not-recorded" or diagnostics["matches_ack"] is False:
                 print("DIAGNÓSTICO DE REJEIÇÕES: " + diagnostics["status"] + "; consulte report.")
+            for item in waivers(record):
+                print("DISPENSA OU LIMITE: " + item)
             errors = journal_errors(state, root, diagnostics=diagnostics)
             if errors:
                 print("G4 PENDENTE: " + "; ".join(errors))
@@ -2212,6 +2283,9 @@ def journal_main():
             need(bool(args.task) == bool(args.delivery_file) and
                  (args.state == "ATENDIDO" or not args.delivery_file),
                  "snapshot de entrega somente no close ATENDIDO, com --task e --delivery-file")
+            need(args.no_delivery is None or (args.state == "ATENDIDO" and not args.delivery_file
+                                              and nonempty(args.no_delivery)),
+                 "--no-delivery exige motivo, close ATENDIDO e ausência de --delivery-file")
             if args.state != "ATENDIDO":
                 entry = {"type": "decision", "state": args.state, "ref": args.ref}
                 replay(path, entry)
@@ -2223,7 +2297,19 @@ def journal_main():
                 reject(path, "close", "; ".join(errors), "PendingEvidence")
                 print("G4 PENDENTE: " + "; ".join(errors))
                 return 1
+            task, document, documented = canonical_task(root, record)
+            if args.delivery_file:
+                tasks = journal_tasks(record) - {None}
+                need("no_task" not in record and (not tasks or args.task in tasks) and
+                     (document is None or document in args.delivery_file),
+                     f"entrega não corresponde à tarefa deste journal: {', '.join(sorted(tasks)) or 'nenhuma'}; registro: {document or 'não localizado'}")
+            elif args.no_delivery is None:
+                need(document is None and ("no_task" in record or not documented),
+                     f"projeto com registro canônico: feche com --task {task or '<ID>'} --delivery-file {document or '<registro>'} (e o "
+                     "roadmap, se for atualizar) ou justifique com --no-delivery; o close não pode ser reaberto")
             entry = {"type": "close", "ref": args.ref, "target": target_fingerprint(root, record)}
+            if args.no_delivery is not None:
+                entry["no_delivery"] = args.no_delivery
             if "tool_manifest" in record:
                 require_tool_match(record)
                 entry["tool_close"] = manifest_hash(record["tool_manifest"])

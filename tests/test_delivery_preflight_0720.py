@@ -41,15 +41,15 @@ class DeliveryPreflight(unittest.TestCase):
         self.journal = self.private / 'journal.jsonl'
         task = self.root / 'docs/features/F001-demo/task.md'
         task.parent.mkdir(parents=True)
-        task.write_text('# F001-T001 — Demo\n\n- Status: Em andamento\n\n## Critérios de aceite\n- [ ] CA1 — demo\n\n## Evidências e bloqueios\nNenhuma ainda.\n')
+        task.write_text('# F001-T001 — Demo\n\n- Status: Em andamento\n\n## Critérios de aceite\n- [ ] F001-T001-CA01 — demo\n\n## Evidências e bloqueios\nCA01: prova manual do teste.\n')
         self.git('add', task.relative_to(self.root).as_posix())
         self.git('commit', '-qm', 'task fixture')
         self.approve('commit', ('src.php',))
-        self.journal_cmd('init', '--criterion', 'CA1:manual', '--ref', 'plan')
+        self.journal_cmd('init', '--criterion', 'F001-T001-CA01:manual', '--ref', 'plan')
         (self.root / 'src.php').write_text('reviewed')
         if extra:
             (self.root / extra).write_text('reviewed but not staged')
-        self.journal_cmd('manual', '--ca', 'CA1', '--ref', 'fixture evidence')
+        self.journal_cmd('manual', '--ca', 'F001-T001-CA01', '--ref', 'fixture evidence')
         self.journal_cmd('read', '--name', 'revisao', '--ref', 'read')
         self.journal_cmd('review-start', '--ref', 'start')
         self.journal_cmd('review-pass', '--standards', 'a', '--spec', 'b', '--ref', 'checked')
@@ -57,7 +57,7 @@ class DeliveryPreflight(unittest.TestCase):
         self.journal_cmd('verify', '--ref', 'fixture', '--', sys.executable, '-c', 'pass')
         self.journal_cmd('handoff', '--ref', 'handoff')
         if close:
-            extra = ('--task', 'F001-T001', '--delivery-file', task.relative_to(self.root).as_posix()) if bound else ()
+            extra = ('--task', 'F001-T001', '--delivery-file', task.relative_to(self.root).as_posix()) if bound else ('--no-delivery', 'fixture')
             self.journal_cmd('close', 'ATENDIDO', 'checked', *extra)
         self.git('add', 'src.php')
 
@@ -78,7 +78,7 @@ class DeliveryPreflight(unittest.TestCase):
     def test_pending_or_unbound_cannot_deliver(self):
         self.prepare(close=False)
         self.assertIn('journal-not-closed-attended', self.check(2))
-        self.journal_cmd('close', 'ATENDIDO', 'unbound')
+        self.journal_cmd('close', 'ATENDIDO', 'unbound', '--no-delivery', 'fixture')
         self.assertIn('journal-task-mismatch-or-unbound', self.check(2))
 
     def test_stale_worktree_cannot_deliver(self):

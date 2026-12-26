@@ -1,6 +1,6 @@
 # Journal privado de execução (schema 3)
 
-Leia antes da primeira escrita/scaffold. Python 3.10+ da metodologia, não runtime da aplicação. Um journal por tarefa, um escritor, fora do worktree em diretório privado persistente. Prefira um diretório de estado do usuário (não /tmp nem scratchpad da sessão), ou destino privado já autorizado. Inicie na raiz Git após apresentar CA/plano. Resolva S (caminho absoluto de scripts/check-execution.py da skill instalada) e J (caminho absoluto journal.jsonl). Preserve journals anteriores, não migre nem reconstrua evidências. Não registre segredos. Sem Git/alvo suportado, alternativa manual autorizada. O journal não intercepta ferramentas nem comprova independência.
+Leia antes da primeira escrita/scaffold. Python 3.10+ da metodologia, não runtime da aplicação. Um journal por tarefa, um comando por vez (nunca chamadas paralelas: o segundo escritor é recusado com exit 2, sem gravar), fora do worktree em diretório privado persistente. Prefira um diretório de estado do usuário (não /tmp nem scratchpad da sessão), ou destino privado já autorizado. Inicie na raiz Git após apresentar CA/plano. Resolva S (caminho absoluto de scripts/check-execution.py da skill instalada) e J (caminho absoluto journal.jsonl). Preserve journals anteriores, não migre nem reconstrua evidências. Não registre segredos. Sem Git/alvo suportado, alternativa manual autorizada. O journal não intercepta ferramentas nem comprova independência.
 
 ## Preflight da tarefa e G3
 
@@ -15,6 +15,8 @@ Na instalação completa, antes da primeira escrita de implementação (também 
 Na instalação completa, refatoração estrutural Brownfield autorizada exige `untangle-codebase` com origem e restrições verificadas, conforme o contrato de análise estrutural do sdd-workflow. Obtenha G3 aplicável, journal, linha de base e provas de preservação; solicite invocação manual pelo operador somente após essas pré-condições; não confunda esse passo com refatoração local do ciclo TDD. Se a interface/skill não respeitar escopo, journal, TDD ou aprovações, pause essa refatoração e solicite decisão explícita; não execute fora do SDD nem declare a integração executada. A etapa de diagnóstico continua somente leitura. Core-only usa o procedimento nativo, sem perder os controles.
 
 Registre nas evidências existentes a origem e revisão identificadas, o retorno/nome da invocação real, ou a dispensa core-only confirmada e os controles preservados. Não invente recibos nem crie eventos de journal: esta confirmação é contratual, não nova validação mecânica.
+
+No perfil Strict, init sem `--integrations` (o Ponytail não é conferido) ou com `--no-task` mantém G4 pendente até decisão humana explícita sobre a exceção: apresente o motivo e o que deixou de ser conferido e registre a resposta no `--ref` do close. Esta regra é documental, não trava mecânica: o verificador não conhece o perfil, aceita os dois casos e só os mostra em check e report (`waivers`).
 
 ## Fluxo Light mínimo
 
@@ -45,20 +47,22 @@ J="$JDIR/journal.jsonl"
 Confira sucesso e caminho privado fora do worktree antes de init. Não sobrescreva journals anteriores; preserve logs e referências/pareceres pertinentes junto ao journal, sem segredos. Não faça upload, commit, descarte ou cópia de credenciais automaticamente. Registre caminho e alvo no artefato canônico; não dependa da memória da sessão.
 
 ~~~sh
-python3 "$S" init "$J" --observe-writes --review-verdicts --red-evidence --criterion-evidence --reference-evidence --target-evidence --attempt-evidence --tool-evidence --criterion CA1:new --criterion CA2:environment --ref "mensagem real com CA/plano"
+python3 "$S" init "$J" --observe-writes --review-verdicts --red-evidence --criterion-evidence --reference-evidence --target-evidence --attempt-evidence --tool-evidence --criterion F001-T001-CA01:new --criterion F001-T001-CA02:environment --ref "mensagem real com CA/plano"
 # Somente se houver geração/importação:
 python3 "$S" read "$J" --name scaffolds --ref "preparação de scaffold"
 python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
 ~~~
 
+Use nos critérios o ID completo da tarefa (`F001-T001-CA01`, ou `F001-T001-CA1` se o registro usa CA1): é ele que vincula journal, documento, revisão e entrega. O init recusa IDs de tarefas diferentes, mistura com ID curto e, em projeto com tarefas documentadas, ID curto ou sem documento localizado. Trabalho legítimo sem tarefa canônica (por exemplo, Light) usa `--no-task "motivo real"`; sem tarefas documentadas, ID curto basta. Dispensas aparecem em check e report (`waivers`); não as use para evitar registro existente.
+
 Para ambiente escrito à mão, após conferir os arquivos reais e antes da primeira prova de CA, a sequência pode ser (adapte IDs, caminhos e comandos):
 
 ~~~sh
-python3 "$S" change "$J" --ca CA2 --environment yes --material no --path Dockerfile --path docker-compose.yml --ref "ambiente inicial escrito e conferido"
+python3 "$S" change "$J" --ca F001-T001-CA02 --environment yes --material no --path Dockerfile --path docker-compose.yml --ref "ambiente inicial escrito e conferido"
 python3 "$S" prepare "$J" --ref "build inicial" -- docker compose build
 python3 "$S" prepare "$J" --ref "dependências iniciais" -- docker compose run --rm app composer install
 # Se composer.lock foi criado, confira o delta antes de registrar:
-python3 "$S" change "$J" --ca CA2 --environment yes --material no --path composer.lock --ref "lockfile gerado e conferido"
+python3 "$S" change "$J" --ca F001-T001-CA02 --environment yes --material no --path composer.lock --ref "lockfile gerado e conferido"
 ~~~
 
 Em novos journals com --criterion-evidence e CA de ambiente, o metadado interno environment_prepare mantém a preparação inicial aberta após change explícito exclusivamente ambiental, independentemente de material yes/no. Não muda a restrição de scaffold nem autoriza alteração de comportamento antes de Red. Change funcional/misto, change material/de ambiente sem CA ou primeira evidência de CA encerra essa preparação; o verificador distingue ordem de sucesso. Journals anteriores preservam a ordem anterior, sem alterar cabeçalho ou fabricar recibos. Report e report --resume expõem preparation.status (captured/not-recorded), recibos associados e modo; nenhum status prova que todos os comandos foram capturados ou que faltaram comandos. Se comando necessário for rejeitado, cite a mensagem real, investigue a causa sem afirmar hipótese como fato, preserve a tentativa e encaminhe pendência/alternativa autorizada. Não use shell direto, run/event ou scaffold fictício para contornar a rejeição.
@@ -73,7 +77,7 @@ Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios
 | test-write | event com ids automatizáveis após escrever/alterar teste, antes de Red; não é change |
 | red | comando focalizado, um CA por Red no modo --criterion-evidence; selecione o teste que comprova a falha |
 | change | event com ids afetados, material e environment booleanos, após implementação/delta e antes dos testes |
-| green | comando focalizado, --ca CA1,CA3, primeira comprovação de cada CA ou fechamento de fatia aberta por novo Red |
+| green | comando focalizado, --ca F001-T001-CA01,F001-T001-CA03, primeira comprovação de cada CA ou fechamento de fatia aberta por novo Red |
 | regression | comando com --ca IDs já verdes ou critérios de regressão; nunca substitui primeiro Red/Green |
 | preflight | verificações determinísticas aplicáveis antes da revisão, sem substituir testes ou revisão |
 | environment-check | comando tipado com --ca de ambiente, sucesso real antes da revisão; repita se afetado por mudança |
@@ -82,9 +86,9 @@ Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios
 | tool-update | `--authorization` e `--ref`; adota o manifesto da skill instalada após atualização legítima, sem comando ou revisão aberta e, após handoff, só depois de `reopen` (permitido com ferramental divergente); exige nova revisão, verify e handoff antes do close; manifesto do init e histórico ficam; report lista hashes antes/depois e arquivos alterados; referências alteradas devem ser relidas |
 
 ~~~sh
-python3 "$S" red "$J" --ca CA1 --failure-kind functional --expect-failure "nome do teste: falha esperada específica" --ref "falha esperada: rota ausente" -- docker compose run --rm app php artisan test --filter=HelloTest
+python3 "$S" red "$J" --ca F001-T001-CA01 --failure-kind functional --expect-failure "nome do teste: falha esperada específica" --ref "falha esperada: rota ausente" -- docker compose run --rm app php artisan test --filter=HelloTest
 # Após implementar e registrar change:
-python3 "$S" green "$J" --ca CA1 --ref "teste do contrato" -- docker compose run --rm app php artisan test --filter=HelloTest
+python3 "$S" green "$J" --ca F001-T001-CA01 --ref "teste do contrato" -- docker compose run --rm app php artisan test --filter=HelloTest
 ~~~
 
 No fluxo normal, prefira declarações tipadas; `event "$J"` com JSON stdin continua disponível para compatibilidade e exceções (`tdd-manual`, `review-manual`). As declarações não executam a ação que registram. Consulte `python3 "$S" <ação> --help` em caso de dúvida, sem ler o código do verificador. **Não encadeie uma declaração de test-write/change com uma edição ainda não conferida.** Depois de cada escrita, confirme o delta real do arquivo (diff ou leitura focalizada do trecho), incluindo a existência do teste previsto, antes de declarar. Exit 0 de uma substituição não prova que houve alteração. Se o delta não ocorreu, não registre a ação; corrija ou mantenha pendente. Se já houver declaração inexata, preserve o journal original e registre a discrepância; não alegue G4 confiável até revalidar a evidência afetada. Não confunda o plano aprovado com o plano efetivamente apresentado.
@@ -94,10 +98,10 @@ Exemplos após a ação real:
 ~~~sh
 python3 "$S" scaffold "$J" --environment yes --path Dockerfile --path docker-compose.yml --ref "importação conferida (exemplo de caminhos)"
 python3 "$S" tdd "$J" --ref "invocação e seams confirmados"
-python3 "$S" test-write "$J" --ca CA1 --path tests/Feature/HelloTest.php --ref "testes escritos"
-python3 "$S" change "$J" --ca CA1 --path routes/api.php --material yes --environment no --ref "delta implementado após Red"
-python3 "$S" manual "$J" --ca CA2 --ref "prova manual real (se CA2 constar no plano)"
-python3 "$S" red-reject "$J" --ca CA1 --ref "motivo real da tentativa rejeitada"
+python3 "$S" test-write "$J" --ca F001-T001-CA01 --path tests/Feature/HelloTest.php --ref "testes escritos"
+python3 "$S" change "$J" --ca F001-T001-CA01 --path routes/api.php --material yes --environment no --ref "delta implementado após Red"
+python3 "$S" manual "$J" --ca F001-T001-CA02 --ref "prova manual real (se o CA constar no plano)"
+python3 "$S" red-reject "$J" --ca F001-T001-CA01 --ref "motivo real da tentativa rejeitada"
 ~~~
 
 Os exemplos são independentes; não execute red-reject em ciclo válido. Para change sem CA, omita --ca somente quando legítimo; as mesmas validações do schema 3 continuam aplicáveis. `review-start`, `handoff` e `read` também aceitam `--ref` (read exige `--name`). Recupere a referência com read --name scaffolds/revisao/verificacao antes da etapa correspondente; no modo --reference-evidence consuma a própria saída, sem leitura duplicada. Transições inválidas são rejeitadas antes de aceitar evento ou executar comando tipado. Não declare exit/receipts/target. O executor registra argv, cwd, horários, duração, exit, log privado e associação; Red exige exit 1–125, mas confira motivo e cobertura no log (uma falha de status não prova por si só outro critério). Não associe CA sem prova; agrupe critérios inseparáveis no plano quando apropriado. Se falha não for a esperada, registre event red-reject com ids e motivo real antes de implementar; repita Red válido. Não fabrique falha. Green/regression exigem exit 0. Falha tipada preserva log e sucessos anteriores, não satisfaz a etapa; repita com mesmos --ref/--ca (referência estável à finalidade) após corrigir. Tentativa final falha não pode ser mascarada por outro comando bem-sucedido. Comando interrompido mantém pendência; não edite o journal. `run` + `event`/ `discard` continuam para diagnóstico/compatibilidade, não são fluxo normal. Rejeições privadas em rejections.jsonl. Confira saída real, leia log completo se necessário.
@@ -117,7 +121,7 @@ Classifique no plano antes do init: new para comportamento novo, regression para
 Após scaffold/preparação ou mudança de ambiente autorizada, execute o comando real que demonstra o CA:
 
 ```bash
-python3 "$S" environment-check "$J" --ca CA2 --ref "suíte no container conforme plano" -- docker compose run --rm app php artisan test
+python3 "$S" environment-check "$J" --ca F001-T001-CA02 --ref "suíte no container conforme plano" -- docker compose run --rm app php artisan test
 ```
 
 O comando exige sucesso capturado no alvo estável e CA de ambiente; não exige Red nem tdd. Não substitui Red/Green funcional, bootstrap limpo após revisão ou verify final. Alteração de ambiente invalida evidência de ambiente; mudança que cite o CA de ambiente ou material sem IDs também exige repetir a prova. Se a prova já ocorreu fora do journal, não declare recibo retroativo. Use a execução real pertinente, sem repetir comandos só para fabricar falhas. Se a classificação já registrada não corresponder ao plano, preserve o journal, reporte a divergência e solicite revalidação/alternativa autorizada; não invente testes para fechar G4. Exit 0 demonstra execução capturada, não semântica do requisito nem isolamento Docker.
@@ -200,7 +204,7 @@ Use `python3 "$S" report "$J" --resume` para triagem compacta na retomada (sem -
 A08 usa os controles existentes; não é novo gate. G4 atendido não equivale a entrega concluída nem autoriza Git. Execute na ordem abaixo.
 
 1. **Antes de selar:** confirme o handoff, evidências A07, alvo revisado/verificado e check atual; identifique a condição de entrega do projeto. Prepare a lista real para o snapshot prévio: exatamente uma fonte canônica da tarefa (task.md individual no Strict; tasks.md com seção da tarefa ou task.md individualizado no Standard), mais docs/roadmap.md ou docs/backlog.md quando existente, canônico e pertinente à entrega. Inclua também o registro cujo status só será atualizado após a condição de entrega. Confira o formato aceito, ID e caminhos existentes no alvo revisado: status único, seção Critérios de aceite com IDs locais, seção Evidências e bloqueios, e linha única da feature no roadmap/backlog canônico. O índice Strict, plan.md e documentos de outras tarefas não são registros mutáveis da entrega. Para fonte equivalente não suportada, preserve-a e obtenha procedimento compatível autorizado antes do close; não use close simples para contornar a incompatibilidade.
-2. **Fechamento:** quando todas as provas obrigatórias estiverem válidas, registre close ATENDIDO com --task e --delivery-file para os registros da etapa 1. Confirme a tarefa vinculada no report, o fechamento e o resultado antes de editar documentos. Close simples somente quando não houver atualização de registro após o fechamento (por exemplo, Light sem registro em arquivo); não crie documento só para o journal.
+2. **Fechamento:** quando todas as provas obrigatórias estiverem válidas, registre close ATENDIDO com --task e --delivery-file para os registros da etapa 1. Confirme a tarefa vinculada no report, o fechamento e o resultado antes de editar documentos. Close simples somente quando não houver atualização de registro após o fechamento (por exemplo, Light sem registro em arquivo); não crie documento só para o journal. Se os CA trazem o ID da tarefa e existe task.md/tasks.md com ela, o verificador recusa close sem snapshot; `--no-delivery "motivo real"` só quando o registro não será atualizado depois, porque close selado não reabre.
 
 Exemplo Standard (substitua pelo caminho real da fonte canônica escolhida):
 

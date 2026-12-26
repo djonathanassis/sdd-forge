@@ -80,7 +80,9 @@ class DeliveryCheckerBoundary(JournalFlow, unittest.TestCase):
     def test_unbound_close_cannot_be_repaired_by_delivery_or_reopen(self):
         task, _ = self.delivery()
         self.review()
-        self.finish()
+        self.finish(close=False)
+        self.call("close", "ATENDIDO", "checked", expected=2)  # never silent
+        self.call("close", "ATENDIDO", "checked", "--no-delivery", "sem registro posterior")
         before = self.journal.read_bytes()
         task.write_text(task.read_text().replace("Em andamento", "Concluída"))
         self.call("record-delivery", "--ref", "no original snapshot", expected=2)
