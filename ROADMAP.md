@@ -59,7 +59,7 @@ As propostas abaixo não são integrações aprovadas, instaladas ou validadas. 
 
 | Marco proposto | Capacidade | Backlog | Critério de avanço |
 | --- | --- | --- | --- |
-| v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114, MEL-115, MEL-116 | Implementados em `feature/v0.7.22`, sem release; validação comportamental em agentes reais pendente (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
+| v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–121, MEL-109; MEL-095, MEL-015 e MEL-054 parciais | Implementados em `feature/v0.7.22`, sem release; validação comportamental em agentes reais pendente (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
 | Pendente | Setup inteligente | MEL-102 | Não implementado. Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
 | v0.7.23 | Eficiência de contexto | MEL-103, MEL-104 | Baseline sem novas integrações; Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
 | v0.7.24 | Inteligência estrutural | MEL-105 | Graphify opcional, AST local e consultas focalizadas em Brownfield; validar cobertura/frescor em PHP/Laravel e Java/TypeScript; fallback nativo. |
@@ -87,6 +87,22 @@ Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/age
 ### Detecção de stack para o MCPDoc (MEL-116)
 
 `mcpdoc.py detect` lista, offline e sem escrita, as dependências diretas de cada aplicação; `composer.json`, `package.json` e `pyproject.toml` são os exemplos suportados inicialmente. Outras linguagens e frameworks seguem por leitura manual dos manifests, e o fluxo permanece agnóstico de stack. Validação em sessão real de agente pendente.
+
+### Estabilização após a E4 (I1–I7)
+
+| Incremento | Conteúdo | Estado |
+| --- | --- | --- |
+| I1 | Escritor único do journal e close com snapshot (MEL-121, MEL-109) | Implementado; CI e I6 pendentes |
+| I2 | Verificador estrutural lista os desvios de uma vez (MEL-095) | Implementado; CI e I6 pendentes |
+| I3 | Prontidão antes da revisão e Ponytail antes da escrita (MEL-119, MEL-112; MEL-054 parcial) | Implementado; CI e I6 pendentes |
+| I4 | Plano de esqueleto, isolamento e credenciais (MEL-118, MEL-015, MEL-120) | Implementado; CI e I6 pendentes |
+| I5 | Aprovação de arquitetura e registro do MCPDoc (MEL-117, MEL-115) | Implementado; CI e I6 pendentes |
+| I6 | Revalidação em projeto novo descartável, com dois modelos; avaliar obrigatoriamente se o agente respeita, no Strict, G4 pendente com init sem `--integrations` ou com `--no-task` (regra só documental) | Pendente; condição para a versão estável |
+| I7 | Publicação: VERSION, marcadores, `migration/v0.7.21` e update isolado | Pendente; depende de I6 e de autorização |
+
+Pendências da auditoria independente a resolver antes da Stable: A8, A10 e A13 a A16 (BACKLOG).
+
+Adiados para a v0.7.23: reaproveitamento de evidência em delta só documental e divisão do `sdd-workflow`.
 
 ### Arquitetura e fronteiras
 
@@ -129,7 +145,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
 | v0.7.21 (estável publicada) | Confiabilidade, eficiência e experiência de uso | Publicada em 2026-12-19 (tag v0.7.21); baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas |
-| v0.7.22 (em desenvolvimento) | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–116 implementados em `feature/v0.7.22`, sem release; validação em agentes reais pendente |
+| v0.7.22 (em desenvolvimento) | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-109 e MEL-114–121 implementados em `feature/v0.7.22`, sem release; validação em agentes reais pendente |
 | v0.7.23–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
 | v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |

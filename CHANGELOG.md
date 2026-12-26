@@ -40,6 +40,7 @@
   - Ponytail (MEL-112): `init --integrations complete|core-only` e evento `ponytail`, exigido antes da primeira escrita no modo completo. Com a opção, mudança administrativa só vale para `docs/**/*.md`. Init sem a opção continua aceito e aparece como limite em `check` e `report`; no Strict, isso ou `--no-task` mantém G4 pendente até decisão humana (regra documental, sem trava mecânica).
   - Verificador estrutural (MEL-095): desvios de formato, arquivos ilegíveis e inconsistências já detectadas em uma execução, com localização. Cobertura, ondas e plano dependem do formato válido. Formato aceito inalterado.
   - Planejamento e ambiente (MEL-118, MEL-015, MEL-120): plano de esqueleto derivado do build, isolamento desde o Red e credenciais fora de argv e logs.
+  - Arquitetura e setup (MEL-117, MEL-115): aprovação registrada no próprio documento e MCPDoc citado só quando configurado.
 
 ## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19)
 

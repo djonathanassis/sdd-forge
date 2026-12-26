@@ -1315,3 +1315,39 @@ Base: HEAD `d5f7703`. Arquivos: CHANGELOG.md, ROADMAP.md, VALIDATION.md, README.
 - Revisão independente Standards/Spec, somente leitura: REPROVADO na primeira rodada (ROADMAP ainda dizia v0.7.21 "publicação a confirmar" e incluía v0.7.22 entre as propostas sem autorização); corrigido; reconferência APROVADO, sem bloqueantes.
 - Inconsistências apontadas pela revisão e corrigidas na própria E3, com autorização: "CI pendente" substituído pela evidência do CI nas entradas MEL-112, A07 e A08 do CHANGELOG e na linha MEL-111 do BACKLOG (CI 51868564713 em `d5f7703`, com `6d6d312`, `45586bc`, `bcbd7ba` e `7ebeea8` como ancestrais), mantendo a validação real pendente; título da seção v0.7.22 do BACKLOG; status da v0.7.21 e da branch no README; linha em branco excedente antes de `## v0.7.21` no CHANGELOG. Testes documentais afetados (`test_autonomy`, `test_reliability`, `test_egm_0721`, `test_task_planning_0722`): 52 OK, exit 0. SHA-256 de `git diff HEAD -- skills tests` inalterado: `7460fcf5d9c14ca8215b3adb24760b9662aff62c1b4c3657fa2146d8e068f11a`.
 - Reconferência independente focalizada, somente leitura: APROVADO; conferiu `headSha` do CI, ancestralidade dos commits, release `v0.7.21` (`isPrerelease: false`, publicada em 2026-12-19) e a preservação das pendências comportamentais. Não bloqueante, fora do trecho pedido: linha em branco duplicada anterior em `CHANGELOG.md:213`.
+
+## v0.7.22 — Estabilização após a E4, I1–I5 (delta em desenvolvimento)
+
+Base: HEAD `11cb5db`, macOS, Python 3.15.2, 2026-12-26. Origem: auditoria somente leitura do projeto da E4 (FastAPI/Vue, Haiku 5.5): 5 das 7 rodadas de revisão não encerraram a tarefa. O projeto da E4 não foi alterado.
+
+- Suíte de referência antes das mudanças: 670/670, 0 pulados, 644 s.
+- I1: RED com 3 falhas esperadas. Processos reais concorrentes: segundo escritor recusado, journal idêntico em bytes, trava liberada após SIGKILL. O ensaio encontrou traceback com journal ilegível, corrigido com teste.
+- I2: RED com 5 falhas. Os desvios da E4 (cabeçalho com espaços, caixa diferente, ID anotado no plano) continuam recusados, agora com linha, esperado e encontrado.
+- I3: RED com 9 falhas ou erros. Os testes reproduzem a rodada 5 da T001 (status fora do formato) e a rodada 1 da T002 (evidência ausente): as duas são recusadas antes de abrir a revisão.
+- I4/I5: testes de contrato textual. Ensaio com senha sentinela: por variável de ambiente, ausente do journal e do log; por argumento, gravada em `journal.jsonl`, porque o journal registra o argv. A orientação foi ajustada.
+- Primeira suíte completa após I1–I5: 696/698; as duas falhas (tamanho do SKILL.md do implement e frase nova sobre G2) foram corrigidas no texto, sem alterar os testes. A revisão do diff achou ainda uma falsa recusa no `review-start` (evidência sob subtítulo) e um traceback com diretório no lugar do journal; corrigidos com teste.
+- Suíte completa sobre o conteúdo final de `skills/` e `tests/`: executados 702 de 702; pulados 0; blocos com falha 0; 1269s. Ela não cobre as correções abaixo.
+
+### Auditoria independente e correções (A1–A7, A9, A11, A12)
+
+Revisor sem participação na implementação, somente leitura: GO WITH CONDITIONS, nenhum Critical, 2 High (A1, A2), 7 Medium e 7 Low. Os 32 testes novos também passaram em 3.12.9 e 3.13.2 no macOS; a sintaxe 3.10 foi conferida só por AST.
+
+- RED: 17 falhas e 1 erro nos cinco módulos novos (46 testes); GREEN 46/46. Depois de N1–N4, os cinco módulos somam 48 testes.
+- A1: `close` da T001 com o documento da T009 é recusado sem gravar. A2: IDs mistos e, em projeto documentado, ID curto são recusados no init, salvo `--no-task "motivo"`; com `--integrations`, `review-start` sem vínculo é recusado; journal anterior recebe aviso.
+- A3: CRLF aceito; seção só em comentário tem recusa clara. A4: dispensas em `check` e `report`. A5: falha da trava (ENOLCK simulado) dá exit 2 sem traceback; journal aberto para escrita, exigência conhecida do NFS, não testada em NFS real.
+- A6: exemplo com o passo `ponytail` e IDs completos. A7: mudança sem CA, material ou ambiente só em `docs/**/*.md`, pelos caminhos observados, também depois do evento `ponytail`; escrita não declarada é recusada em `review-start` somente com `--target-evidence`, agora obrigatório com `--integrations`.
+- A11: arquivo ausente e inconsistências já detectadas aparecem na mesma execução. A9 e A12: textos corrigidos.
+- `test_unbound_close_cannot_be_repaired_by_delivery_or_reopen` esperava close simples com `CA1` em projeto documentado, o próprio contorno A2; passou a exigir a recusa e a usar `--no-delivery`.
+- Revisão independente do delta: GO WITH CONDITIONS; A1, A3–A6, A9, A11 e A12 resolvidos, A2 e A7 parciais. Corrigidos com RED e GREEN: N1 (init reduzido deixava código não declarado chegar a G4), N2 (ID completo sem documento só era recusado no `review-start`), N3 (teste movido para o I3) e N4 (journal antigo com duas tarefas sem aviso em `check`). Conferência final do mesmo revisor: GO para commit local.
+- Cinco commits (I1 a I5) montados em cópia temporária: o quinto estado é idêntico à árvore de trabalho; testes focados OK nos intermediários (I1 66, I2 81, I3 84, I4 60).
+- Pendentes antes da Stable: A8, A10 e A13 a A16 (BACKLOG).
+- Suíte completa única sobre o conteúdo final congelado: executados 718 de 718; pulados 0; blocos com falha 0; 964s. Depois dela mudaram só textos: este arquivo, `evidencias.md`, BACKLOG, ROADMAP e CHANGELOG.
+- Limitação do agregador da suíte (script temporário, fora do repositório): executa os blocos em paralelo e não propaga o exit code, sai com 0 mesmo com falha. O resultado vem da contagem por bloco (`executados`, `blocos com falha`), não do exit code. O CI usa o `unittest` direto.
+- Hashes SHA-256: conteúdo da suíte 718/718 (diff sem VALIDATION) `dddcd66625394d9ac1815562576ad3e27b9b3dc634f45c1ac62d8ca6c0d0d525`; conteúdo final (diff sem VALIDATION) `e34f149f4f49b1c78d1940aaeea1ef82eb59a2346f275a0f01c2569325fbb2dd`; código e testes, iguais nos dois (diff de `*.py` mais `tests/*_0722.py`) `736b9c89e552a2a96d9837aeb0873c01123e80f8ca4c3621f10aff840b4bba7d`.
+
+### Não verificado
+
+- Comportamento de agentes reais com as novas regras (I6); testes textuais não o comprovam.
+- Linux e Python 3.10–3.13 com estas mudanças (CI depende de push autorizado). A trava usa `fcntl`, só POSIX; em sistemas de arquivos de rede o comportamento não foi testado.
+- No Strict, G4 pendente com init sem `--integrations` ou com `--no-task` é regra documental, sem trava mecânica: avaliação obrigatória no I6.
+- O evento `ponytail` e a citação do CA são declarações do executor; não provam invocação nem qualidade da evidência.
