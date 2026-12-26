@@ -36,6 +36,7 @@
 
 - Estabilização E4:
   - Journal (MEL-121, MEL-109): comandos simultâneos no mesmo journal são recusados sem gravar (exit 2). **Muda o uso:** `close ATENDIDO` de tarefa documentada exige `--task` e `--delivery-file`, ou `--no-delivery "motivo"`, e a entrega tem de ser da tarefa do journal. O init recusa critérios de tarefas diferentes ou com ID curto misturado; em projeto com tarefas documentadas, ID curto exige `--no-task "motivo"`. Dispensas aparecem em `check` e `report`. Journals anteriores continuam legíveis; os abertos seguem as regras novas em `close`.
+  - Verificador estrutural (MEL-095): desvios de formato, arquivos ilegíveis e inconsistências já detectadas em uma execução, com localização. Cobertura, ondas e plano dependem do formato válido. Formato aceito inalterado.
 
 ## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19)
 
