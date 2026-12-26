@@ -21,7 +21,7 @@
 | --- | --- | --- |
 
 ## 4. Implementação e TDD
-<!-- Incrementos, arquivos/interfaces previstos, testes existentes afetados e motivo. Red natural/Green; regressões podem nascer verdes; refatoração conforme skill tdd. -->
+<!-- Incrementos, arquivos/interfaces previstos, testes existentes afetados e motivo. Red natural/Green; regressões podem nascer verdes; refatoração conforme skill tdd. Matriz de qualidade por aplicação quando criar ou alterar ferramenta: formatação, lint, tipos, testes e build; comando, caminhos, configuração ou N/A justificado. -->
 
 ## 5. Impactos e riscos
 <!-- Dados, migração/rollback, compatibilidade, segurança, documentos afetados e atualização autorizada/pendente. Omitir itens não pertinentes, não ocultar bloqueios. -->

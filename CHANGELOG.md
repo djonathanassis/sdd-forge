@@ -39,6 +39,7 @@
   - Revisão (MEL-119, MEL-054 parcial): ordem da revisão e linha literal do veredito passam à SKILL.md do implement; **muda o uso:** `review-start` recusa a rodada se o status não for canônico ou se faltar evidência por CA no registro da tarefa.
   - Ponytail (MEL-112): `init --integrations complete|core-only` e evento `ponytail`, exigido antes da primeira escrita no modo completo. Com a opção, mudança administrativa só vale para `docs/**/*.md`. Init sem a opção continua aceito e aparece como limite em `check` e `report`; no Strict, isso ou `--no-task` mantém G4 pendente até decisão humana (regra documental, sem trava mecânica).
   - Verificador estrutural (MEL-095): desvios de formato, arquivos ilegíveis e inconsistências já detectadas em uma execução, com localização. Cobertura, ondas e plano dependem do formato válido. Formato aceito inalterado.
+  - Planejamento e ambiente (MEL-118, MEL-015, MEL-120): plano de esqueleto derivado do build, isolamento desde o Red e credenciais fora de argv e logs.
 
 ## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19)
 

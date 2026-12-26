@@ -8,6 +8,12 @@ Antes da primeira escrita (incluindo status, bootstrap, scaffold e testes), conf
 
 Quando pertinente, obtenha linha de base real de regressão Brownfield antes de alterar código ou testes de produto, com journal e containers; bootstrap autorizado pode preparar ambiente sem introduzir comportamento. Reutilize evidência válida de linha de base no mesmo contexto, registre falhas preexistentes e respeite o plano (se bloqueante ou divergir materialmente, pare e obtenha decisão). Não fabrique falha. Não transfira os testes de implementação para a revisão final: evidência por critério nasce na fatia Red/Green/regressão/ambiente/manual aplicável, seguida das verificações finais e revisão. Handoff da implementação não fecha G4, não autoriza commit nem a próxima tarefa.
 
+## Credenciais em comandos e logs
+
+O log captura toda a saída do comando, inclusive traceback com argumentos e variáveis locais. Use credenciais descartáveis, geradas para o projeto Compose da tarefa, nunca as do `.env` de trabalho nem reais. Confirme que `.env` está ignorado antes de criá-lo. Não passe segredo em argumentos de processo (o journal grava o argv inteiro), URL impressa ou `--ref`: prefira variável de ambiente do container ou arquivo privado, lido pelo próprio programa. Configure o executor de testes para não exibir variáveis locais em falhas de conexão.
+
+Confira antes de entregar log a revisor, citar trecho ou registrar handoff, sem imprimir o valor procurado. Se houver vazamento, não edite nem apague o log (o hash do recibo depende dele): não o repasse, troque a credencial, corrija a causa e declare o ocorrido sem o valor.
+
 ## Integrações obrigatórias na implementação (modo completo)
 
 Na instalação completa, antes da primeira escrita de implementação (também em retomada sem invocação válida na sessão), confirme a origem efetivamente carregada e invoque `ponytail` pelo mecanismo nativo da interface. Reutilize a invocação comprovada na mesma sessão se ainda ativa e compatível; hook isolado ou leitura de SKILL.md não comprova invocação. Escolha a menor solução completa; não use simplificação para omitir TDD aplicável, revisão de código, verificações, evidências ou autorizações. Se a skill estiver indisponível, incompatível ou desativada, pause a implementação até preparação/autorização explícita de mudança da política, sem rebaixar o perfil. Em core-only explicitamente escolhido, aplique KISS/YAGNI nativamente sem exigir Ponytail.
