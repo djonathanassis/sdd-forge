@@ -161,6 +161,9 @@ class Apps(unittest.TestCase):
         text = (SCRIPT.parents[2] / "sdd-setup/references/apps.md").read_text()
         self.assertNotIn("Não crie `CLAUDE.md` por aplicação", text)
         self.assertIn("`apps/<nome>/CLAUDE.md` com `@AGENTS.md`", text)
+        setup = (SCRIPT.parents[2] / "sdd-setup/SKILL.md").read_text()
+        self.assertNotIn("`@AGENTS.md` se necessário", setup)
+        self.assertIn("no Claude Code, o ponteiro `@AGENTS.md` é obrigatório (raiz e cada aplicação, `references/apps.md`)", setup)
 
     def test_does_not_modify_and_is_idempotent(self):
         self.w("AGENTS.md", root_md("Greenfield", "apps/api"))

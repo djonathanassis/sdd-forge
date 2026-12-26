@@ -55,11 +55,12 @@ Decisão de escopo: encerrar o desenvolvimento funcional da v0.7.21 para uso sup
 
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 
-As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 permanece congelada para validação e correções comprovadas.
+As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 foi publicada; o marco v0.7.22 da tabela abaixo já foi implementado, e o MEL-102 segue como proposta.
 
 | Marco proposto | Capacidade | Backlog | Critério de avanço |
 | --- | --- | --- | --- |
-| v0.7.22 | Setup inteligente | MEL-102 | Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
+| v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114, MEL-115, MEL-116 | Implementados em `feature/v0.7.22`, sem release; validação comportamental em agentes reais pendente (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
+| Pendente | Setup inteligente | MEL-102 | Não implementado. Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
 | v0.7.23 | Eficiência de contexto | MEL-103, MEL-104 | Baseline sem novas integrações; Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
 | v0.7.24 | Inteligência estrutural | MEL-105 | Graphify opcional, AST local e consultas focalizadas em Brownfield; validar cobertura/frescor em PHP/Laravel e Java/TypeScript; fallback nativo. |
 | v0.7.25 | Security by Design | MEL-106 | Cloudflare Security Audit opcional, threat model proporcional, diff review por risco; não substituir Standards/Spec, EGM ou TDD. |
@@ -73,15 +74,19 @@ Antes de adicionar capacidades opcionais, revisar a coerência do fluxo de ponta
 
 Verificar se as fontes canônicas existentes (Concepts Brief, requisitos, HLD/LLD/ADR quando aplicáveis, roadmap, spec, índice de tarefas, task.md e plan.md) são produzidas e mantidas no momento adequado. Definir proporcionalidade explícita para projetos pequenos e Brownfield sem saltar materialmente etapas necessárias; reutilizar documentação existente, evitando arquivos vazios e duplicados. Não introduzir nova skill ou novo gate por padrão.
 
-EGM e Matt Pocock são especialistas complementares de descoberta, design e engenharia conforme seus contratos; Ponytail e Untangle: instalação completa fixa ambas as skills; uso obrigatório na implementação (Ponytail) e em refatoração estrutural Brownfield autorizada (Untangle). Core-only preservado; validação real pendente. Context7 é consulta opcional com fallback oficial/código instalado; RTK é auxiliar de eficiência, sem substituir evidência ou alterar o significado de comandos. Preservar core-only e os contratos atuais até aprovação do novo desenho. Tratar MEL-109/110 e o restante do backlog por impacto demonstrado, não como condição para reabrir indefinidamente a v0.7.21. O marco de setup inteligente (MEL-102) fica subordinado à priorização desse desenho. Nenhuma implementação v0.7.22 foi autorizada por este registro.
+EGM e Matt Pocock são especialistas complementares de descoberta, design e engenharia conforme seus contratos; Ponytail e Untangle: instalação completa fixa ambas as skills; uso obrigatório na implementação (Ponytail) e em refatoração estrutural Brownfield autorizada (Untangle). Core-only preservado; validação real pendente. Context7 é consulta opcional com fallback oficial/código instalado; RTK é auxiliar de eficiência, sem substituir evidência ou alterar o significado de comandos. Preservar core-only e os contratos atuais até aprovação do novo desenho. Tratar MEL-109/110 e o restante do backlog por impacto demonstrado, não como condição para reabrir indefinidamente a v0.7.21. O marco de setup inteligente (MEL-102) fica subordinado à priorização desse desenho e segue não implementado. A implementação da v0.7.22 foi autorizada por incremento (A01–A08, MEL-112, MEL-114, MEL-115, MEL-116; ver CHANGELOG.md).
 
 ### Apps e AGENTS.md hierárquico (MEL-114)
 
-Greenfield organiza aplicações em `apps/<nome>/` com AGENTS.md próprio; AGENTS.md raiz mantém SDD, gates e regras compartilhadas. Brownfield é preservado, sem migração forçada. Contrato em `sdd-setup/references/apps.md`; validação estrutural no `sdd-doctor` (`check-apps.py`); HLD/LLD/roadmap permanecem inalterados (testes exigem arquitetura v0.7.12 intacta). Carregamento real em Claude Code, OpenCode e Codex ainda por validar; Codex apenas validação. Depende de MEL-102 (setup) e MEL-111 (fluxo).
+Greenfield organiza aplicações em `apps/<nome>/` com AGENTS.md próprio; AGENTS.md raiz mantém SDD, gates e regras compartilhadas. Brownfield é preservado, sem migração forçada. Contrato em `sdd-setup/references/apps.md`; validação estrutural no `sdd-doctor` (`check-apps.py`); HLD/LLD/roadmap permanecem inalterados (testes exigem arquitetura v0.7.12 intacta). Carregamento real validado no Claude Code 2.1.356, que exige `CLAUDE.md` com `@AGENTS.md` na raiz e em cada aplicação; OpenCode e Codex ainda por validar; Codex apenas validação. Depende de MEL-102 (setup) e MEL-111 (fluxo).
 
 ### MCPDoc opcional (MEL-115)
 
-Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/agents/mcpdoc.json`), Docker e versão fixada, configuração gerada sem escrita (`mcpdoc.py render`) e gravada pelo setup após aprovação. Coexiste com Context7 (um provedor por pergunta), fora do `--core-only` e do instalador. Upstream arquivado: avançar apenas com validação em sessão real de Claude Code e OpenCode; caso contrário, manter como opção documentada. Depende de MEL-114 (aplicações) e não altera G0–G4.
+Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/agents/mcpdoc.json`), Docker e versão fixada, configuração gerada sem escrita (`mcpdoc.py render`) e gravada pelo setup após aprovação. Coexiste com Context7 (um provedor por pergunta), fora do `--core-only` e do instalador. Upstream arquivado: avançar apenas com validação em sessão real de Claude Code e OpenCode; caso contrário, manter como opção documentada. Claude Code 2.1.356 validado em sessão real; OpenCode v2.4.4 conectado, consulta pelo modelo pendente. Depende de MEL-114 (aplicações) e não altera G0–G4.
+
+### Detecção de stack para o MCPDoc (MEL-116)
+
+`mcpdoc.py detect` lista, offline e sem escrita, as dependências diretas de cada aplicação; `composer.json`, `package.json` e `pyproject.toml` são os exemplos suportados inicialmente. Outras linguagens e frameworks seguem por leitura manual dos manifests, e o fluxo permanece agnóstico de stack. Validação em sessão real de agente pendente.
 
 ### Arquitetura e fronteiras
 
@@ -123,8 +128,9 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
-| v0.7.21 (candidata congelada) | Confiabilidade, eficiência e experiência de uso | Baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas; publicação a confirmar |
-| v0.7.22–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
+| v0.7.21 (estável publicada) | Confiabilidade, eficiência e experiência de uso | Publicada em 2026-12-19 (tag v0.7.21); baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas |
+| v0.7.22 (em desenvolvimento) | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–116 implementados em `feature/v0.7.22`, sem release; validação em agentes reais pendente |
+| v0.7.23–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
 | v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |

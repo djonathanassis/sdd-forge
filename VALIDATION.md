@@ -1,6 +1,8 @@
 # Validação — SDD Forge
 
-## v0.7.21 — candidata em estabilização
+## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19); registro da estabilização
+
+Os registros abaixo descrevem a candidata durante a estabilização e são preservados como estavam. Menções a "candidata", "sem tag" ou "sem publicação" valem para o momento de cada registro.
 
 Baseline publicada: v0.7.20, `0df5dd71af4bc8567e2616228240aaa29ade332b`. A auditoria StockFlow/OpenCode motivou incrementos de diagnóstico, roteamento, cadeia causal, interrupções, invocação, Red focalizado, retomada e distribuição. Nenhum resultado desta candidata substitui o histórico abaixo.
 
@@ -1243,3 +1245,73 @@ Base `20ff6fd` (MEL-114). `mcpdoc.py detect PROJETO`: por aplicação de `## Apl
 
 - Python 3.10–3.12 real (comportamento de loop coberto por mock, conferido pela lógica do `pathlib` dessas versões).
 - Python 3.10 real (CI; caminho sem `tomllib` coberto em processo, testes TOML pulados); `detect` em sessão de agente; lock de workspace na raiz, pnpm, yarn e `[tool.poetry.dependencies]` (fora do escopo).
+
+## v0.7.22 — Estabilização E0–E2 (delta em desenvolvimento)
+
+Base: `feature/v0.7.22`, commit `d5f7703bb5f4384078ccd33bbe96d115807431f4` (MEL-116), pai `20ff6fd651ee5efcb955b113bb0035724d5cc20f` (MEL-114). Os registros anteriores de MEL-114 e MEL-116 são preservados; os itens "Não verificado" deles sobre Python 3.10–3.12 ficam respondidos por esta seção.
+
+### E0 — Remoção da skill book-to-skill instalada por engano
+
+- Repositório: removidos `.agents/skills/book-to-skill/` (e as pastas `.agents/skills` e `.agents`, vazias) e `skills-lock.json`, que só continha essa entrada. Nada disso era rastreado; `git status` limpo e HEAD inalterado depois.
+- Global: removidos `~/.agents/skills/book-to-skill/` e o link `~/.claude/skills/book-to-skill`; a entrada `book-to-skill` saiu de `~/.agents/.skill-lock.json`, com as outras 40 entradas idênticas e o JSON válido. Nenhum resíduo nos diretórios de descoberta de Claude, agents, OpenCode, Codex e Copilot. A skill não foi executada. Outras skills globais (por exemplo `mode-one-apps`) foram preservadas; as validações reais devem usar `HOME`/configuração temporários e projetos fora do repositório.
+
+### E1 — Push e CI
+
+- Push sem force `3cf047f..d5f7703` para `origin/feature/v0.7.22`, sem divergência com o remoto.
+- CI "Regressão offline", run 51868564713, `headSha` `d5f7703bb5f4384078ccd33bbe96d115807431f4`, conclusão `success`:
+
+| Job | Python | Testes | Resultado | Tempo dos testes |
+| --- | --- | --- | --- | --- |
+| ubuntu-latest | 3.10.22 | 670 | OK, 4 pulados | 343 s |
+| ubuntu-latest | 3.13 | 670 | OK | 349 s |
+| macos-latest | 3.13 | 670 | OK | 589 s |
+
+- Os 4 pulados no 3.10 são os únicos testes com `skipUnless(HAS_TOML)` (`tomllib` só existe a partir do 3.11): `test_pyproject_with_uv_lock_normalizes_names`, `test_conflicting_locks_are_reported_not_chosen`, `test_repeated_pyproject_name_keeps_every_constraint` e `test_poetry_classic_pyproject_is_info_not_silent`. No 3.10, o `detect` emite WARN para arquivos TOML e não os lê (`test_toml_without_tomllib_is_warning`).
+
+### E2 — Python 3.11 e 3.12 em Docker
+
+Execuções com `--network none`, repositório montado somente leitura (`:ro`), `PYTHONDONTWRITEBYTECODE=1`, sem instalar nada. Módulos: `test_mcpdoc_0722` e `test_apps_0722` (78 testes). As imagens slim e completas têm a mesma versão do Python, mas builds diferentes; os 78 testes não rodaram numa execução única sobre o mesmo binário.
+
+| Imagem | ID | Digest | Python | Git |
+| --- | --- | --- | --- | --- |
+| `python:3.11-slim` | `sha256:179b34bd0da8f57b02f2efb4ae3025b2c47cd232ee12c143be868bfdc6335666` | `python@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d` | 3.11.18, build 2026-12-19 03:02 | ausente |
+| `python:3.12-slim` | `sha256:723f5e668f1236dad0dddf33cafd94cf6761ae91d42885cc04213133fb41d6d9` | `python@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76` | 3.12.16, build 2026-12-19 03:02 | ausente |
+| `python:3.11` | `sha256:f3f9bfebdb91d5adbdce900ecb409796f78f4c0787d524f522ecdfd5a41d0650` | `python@sha256:451ded09f0f625f8e484ce55d0652460361878e613687bd20609d83e1f3d888e` | 3.11.18, build 2026-12-19 05:34 | 2.47.3 |
+| `python:3.12` | `sha256:19cb58cb84890aba5904110d918126bfed5be047d20a0ac3e2d4f1daf96bd6d2` | `python@sha256:6a5147c10864953ec4f0bfb231392018cf6eef451f6226a1355f8009864d4a31` | 3.12.16, build 2026-12-19 05:35 | 2.47.3 |
+
+| Execução | Testes | OK | Falhas | Pulados | Duração | Saída |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.11-slim, os 2 módulos | 78 | 71 | 7 | 0 | 12,8 s | 1 |
+| 3.12-slim, os 2 módulos | 78 | 71 | 7 | 0 | 12,6 s | 1 |
+| 3.11 completa, só as 7 falhas | 7 | 7 | 0 | 0 | 9,0 s | 0 |
+| 3.12 completa, só as 7 falhas | 7 | 7 | 0 | 0 | 9,9 s | 0 |
+
+- As 7 falhas da slim (`test_mcpdoc_0722.Integration`: 3; `test_apps_0722.Packaging`: 4) rodam o `install.sh` real: sem Git, o doctor emite `[WARN] Git ausente` e o instalador sai com 2. Causa de infraestrutura, confirmada pela execução nas imagens completas, que têm Git e `bash`, `tar`, `gzip`, `sha256sum`, `find`, `diff`, `cp` e `mktemp`.
+- Loops de links simbólicos, comportamento real (3.11-slim e 3.12-slim): `Path.resolve()` lança `RuntimeError: Symlink loop from '/tmp/p/apps/loopdir'`; o `detect` emite `[WARN] apps/loopdir: loop de links simbólicos; não lido` e `[WARN] apps/loopfile/package.json: loop de links simbólicos; não lido`, lista `apps/web: next ^16 (package.json)` e sai com 0, sem traceback. Confirma a fidelidade do mock de `test_symlink_loop_runtime_error_is_warning`.
+- HEAD e `git status` inalterados após todas as execuções.
+
+### Compatibilidade Python consolidada
+
+| Python | Onde | Escopo | Resultado |
+| --- | --- | --- | --- |
+| 3.10.22 | CI Ubuntu | suíte completa (670) | OK, 4 pulados (TOML) |
+| 3.11.18 | Docker | 2 módulos: 71 na slim + 7 na completa | 78 OK em duas execuções |
+| 3.12.16 | Docker | 2 módulos: 71 na slim + 7 na completa | 78 OK em duas execuções |
+| 3.13 | CI Ubuntu e macOS | suíte completa (670) | OK |
+| 3.15.2 | macOS local | suíte completa (670), sobre a árvore de trabalho com HEAD `20ff6fd` e os hashes do MEL-116 registrados acima, antes do commit `d5f7703` | OK |
+
+### Não verificado
+
+- Suíte completa em 3.11 e 3.12 (só os dois módulos do MEL-114/116).
+- As matrizes comportamentais de A01–A08 e a validação em agentes de MEL-112, MEL-114 (OpenCode e Codex), MEL-115 (consulta pelo modelo no OpenCode) e MEL-116 continuam **pendentes**; nenhum teste textual ou estrutural desta seção as substitui.
+
+## v0.7.22 — E3, consistência documental e contratual (delta em desenvolvimento)
+
+Base: HEAD `d5f7703`. Arquivos: CHANGELOG.md, ROADMAP.md, VALIDATION.md, README.md, BACKLOG.md (MEL-111, MEL-114, MEL-116 e título da seção v0.7.22), `skills/sdd-setup/SKILL.md` e `tests/test_apps_0722.py`. Nenhum script funcional, VERSION ou `migration/` alterado.
+
+- `sdd-setup/SKILL.md`: "o ponteiro `@AGENTS.md` se necessário" passou a "no Claude Code, o ponteiro `@AGENTS.md` é obrigatório (raiz e cada aplicação, `references/apps.md`)"; outros agentes não exigem `CLAUDE.md`. TDD em `test_contract_requires_claude_shim_per_app`: RED 1 falha (frase "se necessário" encontrada), GREEN. Tamanho: 14556 bytes, abaixo do limite de 18545 (`migration/v0.7.18`, `test_workflow_0719`).
+- CHANGELOG, ROADMAP e VALIDATION: v0.7.21 registrada como publicada (tag `v0.7.21`, 2026-12-19), com o histórico da estabilização preservado; contradição sobre o carregamento real do MEL-114 removida; marco v0.7.22 com MEL-111 (A01–A08), MEL-112 e MEL-114–116, sem release; MEL-102 mantido como pendente; propostas passam a v0.7.23–v0.7.27.
+- Testes focalizados (14 módulos de documentação, arquitetura, tamanho e contrato de setup): 207 OK, exit 0, Python 3.15.2. Depois da correção da revisão: `test_autonomy`, `test_reliability`, `test_workflow_0719` e `test_apps_0722`, 64 OK, exit 0. `git diff --check` limpo; sem `__pycache__` em `skills/`.
+- Revisão independente Standards/Spec, somente leitura: REPROVADO na primeira rodada (ROADMAP ainda dizia v0.7.21 "publicação a confirmar" e incluía v0.7.22 entre as propostas sem autorização); corrigido; reconferência APROVADO, sem bloqueantes.
+- Inconsistências apontadas pela revisão e corrigidas na própria E3, com autorização: "CI pendente" substituído pela evidência do CI nas entradas MEL-112, A07 e A08 do CHANGELOG e na linha MEL-111 do BACKLOG (CI 51868564713 em `d5f7703`, com `6d6d312`, `45586bc`, `bcbd7ba` e `7ebeea8` como ancestrais), mantendo a validação real pendente; título da seção v0.7.22 do BACKLOG; status da v0.7.21 e da branch no README; linha em branco excedente antes de `## v0.7.21` no CHANGELOG. Testes documentais afetados (`test_autonomy`, `test_reliability`, `test_egm_0721`, `test_task_planning_0722`): 52 OK, exit 0. SHA-256 de `git diff HEAD -- skills tests` inalterado: `7460fcf5d9c14ca8215b3adb24760b9662aff62c1b4c3657fa2146d8e068f11a`.
+- Reconferência independente focalizada, somente leitura: APROVADO; conferiu `headSha` do CI, ancestralidade dos commits, release `v0.7.21` (`isPrerelease: false`, publicada em 2026-12-19) e a preservação das pendências comportamentais. Não bloqueante, fora do trecho pedido: linha em branco duplicada anterior em `CHANGELOG.md:213`.
