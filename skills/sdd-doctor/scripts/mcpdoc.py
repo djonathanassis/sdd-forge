@@ -18,6 +18,7 @@ from pathlib import Path
 _DEPS = dict(l.split("=", 1) for l in (Path(__file__).resolve().parents[1] / "DEPENDENCIES").read_text().split() if "=" in l)
 VERSION = _DEPS["MCPDOC_DEFAULT_VERSION"]
 IMAGE = _DEPS["MCPDOC_IMAGE"]  # shortcut: image tag, not digest; pin the digest once validated on CI
+RELEASE = (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip()
 NAME = "sdd-mcpdoc"
 SOURCES = "docs/agents/mcpdoc.json"
 KEYS = {"name", "llms_txt", "description"}
@@ -70,8 +71,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def probe(name, url):
+    # Some sites refuse the default Python-urllib name; say who asks, never imitate a browser.
+    request = urllib.request.Request(url, headers={"User-Agent": f"sdd-forge-mcpdoc/{RELEASE}"})
     try:
-        with urllib.request.build_opener(_NoRedirect).open(url, timeout=10) as r:
+        with urllib.request.build_opener(_NoRedirect).open(request, timeout=10) as r:
             if r.status != 200 or not r.read(1):
                 raise OSError(f"HTTP {r.status}")
         say("OK", f"Fonte disponível: {name}")

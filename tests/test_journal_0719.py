@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from test_distribution import SKILLS
+from test_inventory_baseline_0721 import open_earlier
 
 SCRIPT = SKILLS / "sdd-implement/scripts/check-execution.py"
 
@@ -23,7 +24,7 @@ class Journal(unittest.TestCase):
         self.root.mkdir()
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         (self.root / "app.txt").write_text("initial")
-        self.call("init", data={"criteria": [{"id": "CA1", "kind": "new"}], "ref": "plan"})
+        open_earlier(self.root, self.path, data={"criteria": [{"id": "CA1", "kind": "new"}], "ref": "plan"})
 
     def call(self, action, *args, data=None, expected=0):
         p = subprocess.run([sys.executable, str(SCRIPT), action, str(self.path), *args],
@@ -382,8 +383,8 @@ class Journal(unittest.TestCase):
 
     def test_shared_red_green_and_typed_closure(self):
         self.path.unlink()
-        self.call("init", data={"criteria": [{"id": cid, "kind": "new"} for cid in ("CA1", "CA3")],
-                                "ref": "plan"})
+        open_earlier(self.root, self.path, data={"criteria": [{"id": cid, "kind": "new"} for cid in ("CA1", "CA3")],
+                                                    "ref": "plan"})
         self.event("read", name="scaffolds")
         self.step("prepare", ref="scaffold generation")
         self.step("prepare", ref="import and install")
@@ -530,7 +531,7 @@ class Slices(unittest.TestCase):
 
     def two_criteria(self):
         self.path.unlink()
-        self.call("init", data={"criteria": [{"id": c, "kind": "new"} for c in ("CA1", "CA2")], "ref": "plan"})
+        open_earlier(self.root, self.path, data={"criteria": [{"id": c, "kind": "new"} for c in ("CA1", "CA2")], "ref": "plan"})
 
     def events(self, kind):
         rows = [json.loads(line) for line in self.path.read_text().splitlines()]

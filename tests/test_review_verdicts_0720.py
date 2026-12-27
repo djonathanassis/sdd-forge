@@ -2,6 +2,7 @@
 import json
 import unittest
 import test_review_reports_0720 as legacy
+from test_inventory_baseline_0721 import open_earlier
 
 
 class ReviewVerdicts(unittest.TestCase):
@@ -13,7 +14,7 @@ class ReviewVerdicts(unittest.TestCase):
     def setUp(self):
         legacy.ReviewReports.setUp(self)
         self.journal.unlink()
-        self.call('init', '--review-verdicts', '--criterion', 'CA1:manual', '--ref', 'plan')
+        open_earlier(self.root, self.journal, '--review-verdicts', '--criterion', 'CA1:manual', '--ref', 'plan')
         self.call('manual', '--ca', 'CA1', '--ref', 'fixture')
         self.call('read', '--name', 'revisao', '--ref', 'read')
         self.call('review-start', '--ref', 'start')

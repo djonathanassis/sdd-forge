@@ -78,6 +78,7 @@ class DeliveryCheckerBoundary(JournalFlow, unittest.TestCase):
     # All commands, Git commits and review texts below are disposable fixtures.
     # These cases characterize existing behavior. They do not simulate agent compliance.
     def test_unbound_close_cannot_be_repaired_by_delivery_or_reopen(self):
+        self.earlier_for_delivery()
         task, _ = self.delivery()
         self.review()
         self.finish(close=False)
@@ -92,6 +93,7 @@ class DeliveryCheckerBoundary(JournalFlow, unittest.TestCase):
         self.call("check", "--historical")
 
     def test_delivery_can_record_two_administrative_deltas(self):
+        self.earlier_for_delivery()
         task, roadmap = self.delivery()
         self.review()
         self.finish(close=False)
@@ -115,6 +117,7 @@ class DeliveryCheckerBoundary(JournalFlow, unittest.TestCase):
         self.call("check", "--historical")
 
     def test_exact_paths_and_worktree_check_do_not_prove_committed_bytes(self):
+        self.earlier_for_delivery()
         task, roadmap = self.delivery()
         self.review()
         self.finish(close=False)

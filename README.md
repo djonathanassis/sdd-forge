@@ -6,7 +6,7 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Status desta branch:** `feature/v0.7.22` está em desenvolvimento, sem release. Implementa MEL-111 (A01–A08), MEL-112 e MEL-114–116; CI 51868564713 aprovado nos três ambientes em `d5f7703`; validação comportamental em agentes reais pendente (VALIDATION.md). OpenCode continua experimental; MCPDoc é experimental.
+**Status desta branch:** `feature/v0.7.22` está em desenvolvimento, sem release. Implementa MEL-111 (A01–A08), MEL-112 e MEL-114–126; CI 51989864150 aprovado em `8d25589`, antes das correções do I6-R1. A validação com agentes reais (I6) deu NO-GO para a Stable; nova rodada pendente (VALIDATION.md). OpenCode continua experimental; MCPDoc é experimental.
 
 **Histórico estável:** v0.7.21 é a versão estável publicada (tag `v0.7.21`, 2026-12-19) para uso supervisionado no Claude Code, no escopo validado; a v0.7.20 a precede. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
 
@@ -104,6 +104,26 @@ A instalação completa copia as skills oficiais `ponytail` (DietrichGebert/pony
 Após instalação, reinicie o agente e confirme o modo em sdd-setup; o diagnóstico de arquivos do doctor não comprova invocação. **Modo completo:** Ponytail precisa ser efetivamente invocado na implementação, com origem compatível e sem reduzir TDD/revisão/gates. Untangle é obrigatório em refatoração estrutural Brownfield autorizada: planeje escopo, testes de preservação e aprovação antes da invocação manual. Se a integração exigida estiver indisponível ou não respeitar o escopo/controles, pause a etapa dependente. Em G0, análise somente leitura permanece obrigatória; use diagnóstico nativo se não houver interface externa compatível. **Core-only:** ambos dispensados e procedimentos nativos preservados, sem mudar perfis ou gates.
 
 As opções `--no-ponytail` e `--no-untangle` pulam a cópia (por exemplo, se já instalada), não dispensam o uso obrigatório no modo completo. O atualizador de releases permanece core-only. Não há garantia mecânica de invocação/isolamento por estas regras; a validação em Claude Code/OpenCode permanece pendente.
+
+## Guard de edição (opcional, v0.7.22 em desenvolvimento)
+
+Bloqueia, antes de gravar, edição de código sem journal aberto (e, no modo completo, sem o Ponytail registrado) e conclusão de tarefa sem o journal dela fechado. Só por projeto e só se você pedir:
+
+```bash
+./install.sh --agent claude-code --project /caminho/projeto --with-guard
+./install.sh --agent claude-code --project /caminho/projeto --remove-guard
+```
+
+`--with-guard` faz a instalação normal do projeto e acrescenta o guard; `--remove-guard` só remove o guard.
+
+- **Claude Code** (2.1.295+): um hook `PreToolUse` em `.claude/settings.local.json` e o script `.claude/hooks/sdd-guard.py`. Vale também para subagentes.
+- **OpenCode** (2.x): o plugin local `.opencode/plugins/sdd-guard.js`, sem pacote novo.
+- **Codex:** sem adaptador; a regra continua só documental.
+- **Livre:** `docs/**`, Markdown da raiz, `AGENTS.md`/`CLAUDE.md` de qualquer pasta, configuração do próprio agente e arquivos fora do projeto (inclusive outro worktree fora da pasta).
+- **Não coberto:** comandos de shell que gravam arquivos. Um aviso após cada comando foi testado e descartado, porque acusava também arquivos salvos pela pessoa e troca de branch.
+- **Desligar:** inicie o agente com `SDD_GUARD=off`. No OpenCode, a variável precisa estar no processo do servidor: use `--standalone` ou reinicie o serviço.
+
+Hooks e configurações existentes são preservados, com cópia em `modular-sdd-backups`; se nada mais mudou, remover devolve o arquivo original. Configuração inválida ou guard alterado à mão é recusado sem gravar. É proteção contra esquecimento, não barreira de segurança.
 
 ## MCPDoc (opcional, experimental — v0.7.22 em desenvolvimento)
 

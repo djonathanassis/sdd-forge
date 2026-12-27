@@ -2,6 +2,7 @@
 import json
 import unittest
 import test_review_reports_0720 as fixture
+from test_inventory_baseline_0721 import open_earlier
 
 
 class ReviewInterrupted(unittest.TestCase):
@@ -12,7 +13,7 @@ class ReviewInterrupted(unittest.TestCase):
     def setUp(self):
         fixture.ReviewReports.setUp(self)
         self.journal.unlink()
-        self.call('init', '--observe-writes', '--review-verdicts',
+        open_earlier(self.root, self.journal, '--observe-writes', '--review-verdicts',
                   '--criterion', 'CA1:manual', '--ref', 'plan')
         self.call('manual', '--ca', 'CA1', '--ref', 'fixture')
         self.call('read', '--name', 'revisao', '--ref', 'read')

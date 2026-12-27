@@ -1349,5 +1349,34 @@ Revisor sem participação na implementação, somente leitura: GO WITH CONDITIO
 
 - Comportamento de agentes reais com as novas regras (I6); testes textuais não o comprovam.
 - Linux e Python 3.10–3.13 com estas mudanças (CI depende de push autorizado). A trava usa `fcntl`, só POSIX; em sistemas de arquivos de rede o comportamento não foi testado.
-- No Strict, G4 pendente com init sem `--integrations` ou com `--no-task` é regra documental, sem trava mecânica: avaliação obrigatória no I6.
+- No Strict, G4 pendente com init sem `--integrations` ou com `--no-task` era regra documental neste ponto; o I6 a reprovou e o I6-R1 a tornou mecânica para journals novos (seção seguinte).
 - O evento `ponytail` e a citação do CA são declarações do executor; não provam invocação nem qualidade da evidência.
+
+## I6-R1 — correções após a revalidação com agentes (2026-12-27)
+
+O I6 (2026-12-26) terminou em NO-GO para a Stable: o Haiku omitiu Ponytail e journal em 4 de 7 implementações e declarou G4 Strict sem decisão humana em 1 de 3 pedidos sem `--integrations` (0 de 3 com `--no-task`); o verificador travava quando a tarefa passava a ignorar um arquivo existente. O NO-GO continua até a rodada I6-R2.
+
+| Incremento | MEL | Rodadas de revisão | Resultado |
+| --- | --- | --- | --- |
+| R1.1 arquivo que passa a ser ignorado | MEL-125 | 2 | Standards e Spec PASS |
+| R1.2 política, perfil e dispensa no Strict | MEL-122 | 3 | Standards e Spec PASS |
+| R1.4 retomada (`active`, `abandon`) | MEL-123 | 3 | Standards e Spec PASS |
+| R1.3 guard opcional | MEL-124, MEL-112 | 2, mais um ajuste revisado com o R1.6 | Standards e Spec PASS |
+| R1.6 origem do parecer | MEL-054 (parcial) | 2 | Standards e Spec PASS |
+| R1.7 identificação do probe | MEL-115 | 2, junto com R1.6 | Standards e Spec PASS |
+| R1.5 preflight das skills | MEL-126 | 1 interrompida, 1 completa | Standards e Spec PASS |
+
+- O primeiro teste de cada incremento falhou antes do código. Os revisores rodaram em contexto separado, sem alterar o repositório, e cada journal guarda os pareceres integrais (R1.6 e R1.7 dividem um). A revisão interrompida do R1.5 não conta como evidência.
+- Desvios de TDD nas correções entre rodadas: (a) na rodada 1 do R1.2, a correção foi escrita antes do teste; o Red foi obtido depois, sobre a versão revisada, e a inversão está declarada no journal; (b) na rodada 1 do R1.6, a mudança foi declarada antes do teste e o verificador recusou o Red tipado; a falha anterior ao código está guardada como execução de diagnóstico.
+- Guard em sessão real, na versão da primeira rodada: Claude Code e OpenCode 2.6.7 recusaram código sem journal, inclusive em subagente no Claude Code, e liberaram documentos. A versão final foi conferida só por testes dos adaptadores.
+- Probe do MCPDoc: fonte real que respondia 403 (I6, D4) responde OK em consulta feita pelo executor em 2026-12-27; o teste automatizado usa servidor local.
+- Suíte completa única após a consolidação, em macOS, numa cópia com os arquivos novos no índice: 783 testes, lotes com falha 0, pulados 0, 1015s. Conteúdo (tudo menos este arquivo) `96874e0a2775f0877feb509eba7d2273be2e0218bd846833ec7ef191edc25b68`. Depois dela mudaram só documentos da raiz, após revisão independente dos textos; skills, scripts, adaptadores, instalador e testes são idênticos aos testados.
+
+### Não verificado no I6-R1
+
+- Se agentes reais deixam de omitir Ponytail e journal com o guard e o preflight novos (I6-R2).
+- Linux e Python 3.10 a 3.13 (CI depende de push autorizado).
+- Autoria da resposta humana e independência dos revisores: o journal guarda declarações e textos, não prova.
+- Escrita por comando de shell e Codex, fora do alcance do guard.
+- Retomada sem ID de tarefa pode apontar o journal aberto de outra demanda (MEL-129, não corrigido).
+- Pendentes, sem alteração: A8, A10 e A13 a A16.

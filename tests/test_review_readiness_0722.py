@@ -13,8 +13,8 @@ CID = "F001-T001-CA01"
 class Readiness(JournalFlow, unittest.TestCase):
     def begin(self, status="Em andamento", evidence="- CA01: aprovado no comando 1.", *init):
         self.journal.unlink()
-        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence",
-                  "--criterion", CID + ":manual", "--ref", "plan", *init)
+        self.earlier("--observe-writes", "--review-verdicts", "--target-evidence",
+                     "--criterion", CID + ":manual", "--ref", "plan", *init)
         self.task = self.root / "docs/features/F001-x/tasks/F001-T001-y/task.md"
         self.task.parent.mkdir(parents=True)
         self.write(status, evidence)
@@ -75,19 +75,23 @@ class Readiness(JournalFlow, unittest.TestCase):
     def test_unbound_task_is_refused_before_any_work(self):
         self.journal.unlink()
         args = ("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",
-                "--criterion", CID + ":manual", "--ref", "plan")
+                "--profile", "light", "--criterion", CID + ":manual", "--ref", "plan")
         self.assertIn("F001-T001", self.call(*args, expected=2))
         self.assertFalse(self.journal.exists())
         self.call(*args, "--no-task", "tarefa em tracker externo")
 
     def test_unbound_journal(self):
         """Declared integrations: refused. Earlier journals: allowed, but said out loud."""
-        for init, code in ((("--integrations", "core-only"), 2), ((), 0)):
+        for init, code in ((("--integrations", "core-only", "--profile", "light"), 2), ((), 0)):
             with self.subTest(init=init):
                 self.journal.unlink()
                 shutil.rmtree(self.root / "docs", ignore_errors=True)
-                self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence",
-                          "--criterion", "CA1:manual", "--ref", "plan", *init)
+                flags = ("--observe-writes", "--review-verdicts", "--target-evidence",
+                         "--criterion", "CA1:manual", "--ref", "plan")
+                if init:
+                    self.call("init", *flags, *init)
+                else:
+                    self.earlier(*flags)
                 self.task = self.root / "docs/features/F001-x/tasks/F001-T001-y/task.md"
                 self.task.parent.mkdir(parents=True)
                 self.task.write_text("# F001-T001 — Y\n")
@@ -119,8 +123,12 @@ class Readiness(JournalFlow, unittest.TestCase):
 class Ponytail(JournalFlow, unittest.TestCase):
     def begin(self, mode, kind="manual"):
         self.journal.unlink()
-        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence",
-                  "--criterion", f"CA1:{kind}", "--ref", "plan", *(["--integrations", mode] if mode else []))
+        flags = ("--observe-writes", "--review-verdicts", "--target-evidence", "--criterion", f"CA1:{kind}",
+                 "--ref", "plan")
+        if mode:
+            self.call("init", *flags, "--integrations", mode, "--profile", "light")
+        else:
+            self.earlier(*flags)
 
     def code(self, *args, expected=0):
         return self.mark("change", "--ca", "CA1", "--material", "yes", "--environment", "yes",
@@ -163,7 +171,7 @@ class Ponytail(JournalFlow, unittest.TestCase):
     def test_mode_requires_the_check_of_undeclared_writes(self):
         self.journal.unlink()
         for flags in ((), ("--observe-writes",), ("--observe-writes", "--review-verdicts")):
-            self.assertIn("--target-evidence", self.call("init", *flags, "--integrations", "complete",
+            self.assertIn("--target-evidence", self.call("init", *flags, "--integrations", "complete", "--profile", "light",
                                                          "--criterion", "CA1:manual", "--ref", "plan", expected=2))
 
     def test_undeclared_write_cannot_reach_review(self):
@@ -201,7 +209,7 @@ class Contract(unittest.TestCase):
         evidence = (SKILLS / "sdd-implement/references/evidencias.md").read_text()
         self.assertIn("--integrations complete", evidence)
         self.assertIn("check-skill-trace.py", evidence)
-        example = evidence.split("--integrations complete --criterion", 1)[1].split("~~~\n", 1)[0]
+        example = evidence.split("--integrations complete --profile standard --criterion", 1)[1].split("~~~\n", 1)[0]
         self.assertIn('python3 "$S" ponytail "$J"', example)
         self.assertIsNone(re.search(r"(?:--ca|--criterion) CA\d", evidence), "exemplo com ID curto")
 

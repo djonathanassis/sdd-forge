@@ -4,6 +4,7 @@ import shutil
 import sys
 import unittest
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import ORIGIN, signed
 
 
 class IntegratedCandidate(unittest.TestCase):
@@ -18,6 +19,7 @@ class IntegratedCandidate(unittest.TestCase):
         self.journal = private / 'journal.jsonl'
         self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence',
                   '--criterion-evidence', '--reference-evidence', '--target-evidence', '--attempt-evidence', '--tool-evidence',
+                  '--integrations', 'core-only', '--profile', 'light',
                   '--criterion', 'CA1:new', '--criterion', 'CA2:environment',
                   '--ref', 'fixture plan')
 
@@ -57,12 +59,12 @@ class IntegratedCandidate(unittest.TestCase):
         resumed = self.report('--resume')
         self.assertIn('REVIEW_PENDING', resumed['pending_checks'])
         self.assertFalse(resumed['target']['changed'])
-        self.mark('review-start')
+        started = self.mark('review-start')
         standards, spec = self.state / 'standards.txt', self.state / 'spec.txt'
-        standards.write_text('Standards\nSDD-REVIEW: PASS\n')
-        spec.write_text('Spec\nSDD-REVIEW: PASS\n')
+        standards.write_text(signed(started, 'Standards\nSDD-REVIEW: PASS\n'))
+        spec.write_text(signed(started, 'Spec\nSDD-REVIEW: PASS\n'))
         self.call('review-result', '--standards', 'standards', '--spec', 'spec',
-                  '--standards-file', str(standards), '--spec-file', str(spec), '--ref', 'fixture')
+                  '--standards-file', str(standards), '--spec-file', str(spec), '--ref', 'fixture', *ORIGIN)
         self.mark('read', '--name', 'verificacao')
         clean = self.state / 'copy'
         clean.mkdir()

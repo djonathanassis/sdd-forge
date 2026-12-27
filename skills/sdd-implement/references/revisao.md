@@ -31,7 +31,7 @@ Garantias obrigatórias em qualquer modalidade:
 - revisores somente leitura;
 - nenhum parecer, parcial ou final, de um eixo compartilhado com o outro durante a análise;
 - retornos originais integrais, identificáveis por eixo;
-- veredito SDD-REVIEW emitido pelo próprio revisor.
+- alvo (SDD-TARGET) e veredito (SDD-REVIEW) escritos pelo próprio revisor, a partir do fingerprint enviado no despacho; nenhuma outra linha do parecer começa com esses marcadores.
 
 Antes de despachar, registre em task.md/tasks.md a evidência de cada CA pelo ID e confira o status canônico: review-start recusa a rodada se faltar, sem gastar revisores. Isso não avalia o mérito da evidência; os eixos continuam responsáveis por ela.
 
@@ -50,7 +50,7 @@ Use os campos abaixo na invocação real de code-review, adaptando ao contrato d
 - Baseline Git resolvível, alvo e escopo aprovado (arquivos/diff incluindo untracked), caminho de trabalho e comandos de inspeção que preservem o worktree.
 - Pedido original/contratos e plano atuais pertinentes, instruções/padrões reais e tracker existente ou ausência/alternativa autorizada.
 - Modo somente leitura; examine diff focalizado e status global, não modifique código, dependências, serviços Docker ou journal. Não execute build/teste nem amplie escopo sem necessidade e autorização; quando prova adicional for indispensável, peça-a ao implementador. Evite vendor, caches, internals de framework e skills não pertinentes. Use inventário global compacto, sem expansão recursiva de ignorados por rotina; mantenha inspeção dos caminhos exatos do delta e efeitos ativos. Consulte só a parte necessária de fonte adicional, motivada por dúvida concreta.
-- Atribua achados ao próprio eixo, cite arquivo/símbolo ou fonte real; diferencie bloqueio, sugestão e não verificado. Retorne no idioma exigido pelo projeto, conforme formato da skill, com última linha SDD-REVIEW: PASS ou SDD-REVIEW: BLOCKED.
+- Atribua achados ao próprio eixo, cite arquivo/símbolo ou fonte real; diferencie bloqueio, sugestão e não verificado. Retorne no idioma exigido pelo projeto, conforme formato da skill, com as duas últimas linhas SDD-TARGET: <SHA-256 do alvo recebido> e SDD-REVIEW: PASS ou SDD-REVIEW: BLOCKED.
 
 ### Standards — entrada focalizada
 

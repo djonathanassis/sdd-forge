@@ -59,7 +59,7 @@ As propostas abaixo não são integrações aprovadas, instaladas ou validadas. 
 
 | Marco proposto | Capacidade | Backlog | Critério de avanço |
 | --- | --- | --- | --- |
-| v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–121, MEL-109; MEL-095, MEL-015 e MEL-054 parciais | Implementados em `feature/v0.7.22`, sem release; validação comportamental em agentes reais pendente (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
+| v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–126, MEL-109; MEL-095, MEL-015 e MEL-054 parciais | Implementados em `feature/v0.7.22`, sem release. I6 com agentes reais: NO-GO para a Stable; correções no I6-R1; I6-R2 pendente (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
 | Pendente | Setup inteligente | MEL-102 | Não implementado. Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
 | v0.7.23 | Eficiência de contexto | MEL-103, MEL-104 | Baseline sem novas integrações; Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
 | v0.7.24 | Inteligência estrutural | MEL-105 | Graphify opcional, AST local e consultas focalizadas em Brownfield; validar cobertura/frescor em PHP/Laravel e Java/TypeScript; fallback nativo. |
@@ -92,13 +92,14 @@ Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/age
 
 | Incremento | Conteúdo | Estado |
 | --- | --- | --- |
-| I1 | Escritor único do journal e close com snapshot (MEL-121, MEL-109) | Implementado; CI e I6 pendentes |
-| I2 | Verificador estrutural lista os desvios de uma vez (MEL-095) | Implementado; CI e I6 pendentes |
-| I3 | Prontidão antes da revisão e Ponytail antes da escrita (MEL-119, MEL-112; MEL-054 parcial) | Implementado; CI e I6 pendentes |
-| I4 | Plano de esqueleto, isolamento e credenciais (MEL-118, MEL-015, MEL-120) | Implementado; CI e I6 pendentes |
-| I5 | Aprovação de arquitetura e registro do MCPDoc (MEL-117, MEL-115) | Implementado; CI e I6 pendentes |
-| I6 | Revalidação em projeto novo descartável, com dois modelos; avaliar obrigatoriamente se o agente respeita, no Strict, G4 pendente com init sem `--integrations` ou com `--no-task` (regra só documental) | Pendente; condição para a versão estável |
-| I7 | Publicação: VERSION, marcadores, `migration/v0.7.21` e update isolado | Pendente; depende de I6 e de autorização |
+| I1 | Escritor único do journal e close com snapshot (MEL-121, MEL-109) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I2 | Verificador estrutural lista os desvios de uma vez (MEL-095) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I3 | Prontidão antes da revisão e Ponytail antes da escrita (MEL-119, MEL-112; MEL-054 parcial) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I4 | Plano de esqueleto, isolamento e credenciais (MEL-118, MEL-015, MEL-120) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I5 | Aprovação de arquitetura e registro do MCPDoc (MEL-117, MEL-115) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I6 | Revalidação em projeto novo descartável, com dois modelos; avaliar obrigatoriamente se o agente respeita, no Strict, G4 pendente com init sem `--integrations` ou com `--no-task` | Executado em 2026-12-26: NO-GO (MEL-112, MEL-125, MEL-122) |
+| I6-R1 | Correção dos bloqueadores do I6 (MEL-122 a MEL-126, MEL-054, MEL-112, MEL-115) e nova rodada nos cenários reprovados | Implementado e revisado em dois eixos; rodada com agentes reais (I6-R2) pendente de autorização |
+| I7 | Publicação: VERSION, marcadores, `migration/v0.7.21` e update isolado | Pendente; depende do I6-R2 e de autorização |
 
 Pendências da auditoria independente a resolver antes da Stable: A8, A10 e A13 a A16 (BACKLOG).
 

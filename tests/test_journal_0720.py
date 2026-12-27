@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from test_inventory_baseline_0721 import open_earlier
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/sdd-implement/scripts/check-execution.py"
 
@@ -27,7 +28,7 @@ class TypedJournal(unittest.TestCase):
         return result.stdout
 
     def init(self):
-        self.call("init", "--criterion", "CA1:new", "--criterion", "CA2:manual", "--ref", "plan")
+        open_earlier(self.root, self.path, "--criterion", "CA1:new", "--criterion", "CA2:manual", "--ref", "plan")
 
     def mark(self, action, *args, expected=0):
         return self.call(action, "--ref", "fixture", *args, expected=expected)
@@ -80,7 +81,7 @@ class TypedJournal(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), before)
 
     def test_legacy_init_and_events_still_work(self):
-        self.call("init", data={"criteria": [{"id": "CA1", "kind": "new"}], "ref": "plan"})
+        open_earlier(self.root, self.path, data={"criteria": [{"id": "CA1", "kind": "new"}], "ref": "plan"})
         self.call("event", data={"kind": "tdd", "ref": "legacy"})
         self.mark("test-write", "--ca", "CA1")
         self.captured("red", 1, "--ca", "CA1")

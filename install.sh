@@ -15,6 +15,7 @@ NO_PONYTAIL=0
 EXPERIMENTAL=0
 DRY=0
 DOCTOR=1
+GUARD=
 MATT_REF="$(sed -n 's/^MATT_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 EGM_REF=""
 EGM_REPO=google/elephant-goldfish-model
@@ -27,7 +28,8 @@ usage() {
   cat <<'HELP'
   ./install.sh [--agent opencode|claude-code] [--global|--project PATH]
                [--core-only] [--no-egm] [--no-matt] [--no-untangle] [--no-ponytail] [--dry-run] [--no-doctor] [--matt-ref REF]
-               [--experimental-egm --egm-ref COMMIT]
+               [--experimental-egm --egm-ref COMMIT] [--with-guard]
+  ./install.sh [--agent opencode|claude-code] --project PATH --remove-guard [--dry-run]
 Padrão: OpenCode global. EGM OpenCode experimental exige versão 1.18.29
         e commit Git completo explicitamente selecionado.
 EGM no Claude Code é instalado e atualizado por você; o script só mostra os comandos.
@@ -38,6 +40,8 @@ Ponytail: somente a skill, sem plugins, hooks ou alteração de configurações.
 --no-ponytail pula a cópia (ex.: plugin existente); não dispensa uso onde obrigatório.
 Matt usa SHA fixado por padrão; --matt-ref permite selecionar outro ref.
 Diagnóstico automático após instalação (inclusive parcial); conflito no preflight não instala nem executa doctor. --no-doctor desativa.
+--with-guard instala também, só no projeto, o bloqueio opcional de edição de código sem journal aberto.
+--remove-guard só remove esse bloqueio, preservando as demais configurações; não instala nada.
 --dry-run informa ações por módulo próprio sem executar o diagnóstico.
 Resíduos Python (__pycache__, *.pyc, *.pyo) na fonte do núcleo bloqueiam a instalação (2); use checkout limpo.
 HELP
@@ -58,6 +62,8 @@ while (($#)); do
     --dry-run) DRY=1; shift;;
     --no-doctor) DOCTOR=0; shift;;
     --experimental-egm) EXPERIMENTAL=1; shift;;
+    --with-guard) GUARD=install; shift;;
+    --remove-guard) GUARD=remove; shift;;
     --matt-ref) (($# >= 2)) || fail 'Falta ref Matt'; MATT_REF="$2"; shift 2;;
     --egm-ref) (($# >= 2)) || fail 'Falta commit EGM'; EGM_REF="$2"; shift 2;;
     -h|--help) usage; exit 0;;
@@ -85,6 +91,16 @@ while [[ "$BASE" != / && ( "$BASE" == */ || "$BASE" == */. ) ]]; do
 done
 BASE="${BASE:-/}"
 DEST="$BASE/skills"
+if [[ -n "$GUARD" ]]; then
+  [[ $SCOPE == project ]] || fail 'O guard é só por projeto: use --project PATH'
+  need python3
+  # Before any copy: a conflict in the agent settings must not leave a partial installation.
+  python3 -B "$ROOT/scripts/guard.py" check "$AGENT" "$PROJECT" || exit 2
+  if [[ $GUARD == remove ]]; then
+    if ((DRY)); then printf 'Guard: seria removido de %s. Nenhuma escrita neste dry-run.\n' "$BASE"; exit 0; fi
+    python3 -B "$ROOT/scripts/guard.py" remove "$AGENT" "$PROJECT"; exit
+  fi
+fi
 STATE="${XDG_DATA_HOME:-$HOME/.local/share}/modular-sdd"
 OWN=(sdd-workflow sdd-hld sdd-lld sdd-roadmap sdd-prd sdd-spec sdd-tasks sdd-plan-task sdd-implement sdd-setup sdd-doctor)
 MATT=(grill-with-docs grilling domain-modeling tdd codebase-design setup-matt-pocock-skills code-review)
@@ -169,6 +185,7 @@ if ((DRY)); then
   if ((!NO_EGM)); then printf 'EGM: comandos para instalação pelo usuário (Claude Code) ou candidato experimental (OpenCode); referência v%s (%s)\n' "$EGM_DEFAULT_VERSION" "$EGM_DEFAULT_REF"; else printf 'EGM: ignorado por opção.\n'; fi
   if ((!NO_UNTANGLE)); then printf 'Untangle Codebase: untangle-codebase (ref %s)\n' "$UNTANGLE_REF"; else printf 'Untangle Codebase: ignorado por opção.\n'; fi
   if ((!NO_PONYTAIL)); then printf 'Ponytail: skill (ref %s), sem hooks\n' "$PONYTAIL_REF"; else printf 'Ponytail: ignorado por opção.\n'; fi
+  if [[ -n "$GUARD" ]]; then printf 'Guard: seria instalado em %s\n' "$BASE"; fi
   if ((DOCTOR)); then printf 'Doctor: seria executado após instalação (não executado em dry-run).\n'; else printf 'Doctor: desativado.\n'; fi
   exit 0
 fi
@@ -335,6 +352,7 @@ if ((!NO_EGM)); then
   fi
 else printf 'EGM: instalação ignorada por opção; plugins existentes não são desativados.\n'; fi
 printf 'Módulos próprios: %s\n' "$DEST"
+if [[ -n "$GUARD" ]]; then python3 -B "$ROOT/scripts/guard.py" install "$AGENT" "$PROJECT" || exit 2; fi
 RESULT=0
 if ((PENDING)); then warn 'Instalação parcial ou validação pendente (código 2).'; RESULT=2; fi
 if ((DOCTOR)); then

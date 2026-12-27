@@ -28,6 +28,13 @@ Histórico da v0.7.18:
 
 UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. UPD-04: revalidação da candidata sincronizada aprovada (86/86, 100,396 s, commit 57b69c4). TEST-UPD-01: migração real v0.7.17 → v0.7.18 aprovada por projeto Claude Code, 11 skills e 11 backups íntegros, dry-run reproduzido duas vezes sem alterações, Doctor core-only sem erros/avisos, preservação da skill externa e configuração, repetição idempotente e Doctor carregado na sessão. OpenCode, escopo global e carregamento efetivo das demais skills permanecem pendentes. Para outros ambientes, valide primeiro em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
 
+## Ao passar para a v0.7.22 (em desenvolvimento)
+
+- Encerre as tarefas abertas antes de atualizar; journals antigos continuam legíveis e seguem as próprias regras.
+- `init` passa a exigir `--integrations`, `--profile`, `--observe-writes`, `--review-verdicts` e `--target-evidence`, e lê o `AGENTS.md`: deixe um valor só em cada linha (`- Perfil padrão: strict.`, `- Modo de integrações: completo.`).
+- O parecer de revisão termina com `SDD-TARGET` e `SDD-REVIEW`, e `review-result` pede a origem de cada revisor.
+- O guard de edição é opcional: `install.sh --with-guard`. O atualizador não o instala nem o remove; após atualizar, rode de novo o mesmo comando.
+
 ## Preparação de futuras versões
 
 Antes de sincronizar VERSION e marcadores, preserve a árvore intacta de `skills/` da tag anterior em `migration/vX.Y.Z/`. Não é mais necessário enumerar versões no instalador. Não crie snapshots a partir de instalações personalizadas. `v0.6` mantém o fluxo especial de remoção legada; o atualizador continua bloqueando `sdd-design` ativo para revisão manual. Não há rollback transacional.

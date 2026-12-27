@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 import unittest
 import test_authorization_0720 as auth
 from unittest.mock import patch
+from test_inventory_baseline_0721 import open_earlier
 
 VERIFIER = auth.SCRIPT.parents[2] / "sdd-implement/scripts/check-execution.py"
 SPEC = importlib.util.spec_from_file_location("delivery_fixture_journal", VERIFIER)
@@ -45,7 +46,7 @@ class DeliveryPreflight(unittest.TestCase):
         self.git('add', task.relative_to(self.root).as_posix())
         self.git('commit', '-qm', 'task fixture')
         self.approve('commit', ('src.php',))
-        self.journal_cmd('init', '--criterion', 'F001-T001-CA01:manual', '--ref', 'plan')
+        open_earlier(self.root, self.journal, '--criterion', 'F001-T001-CA01:manual', '--ref', 'plan')
         (self.root / 'src.php').write_text('reviewed')
         if extra:
             (self.root / extra).write_text('reviewed but not staged')

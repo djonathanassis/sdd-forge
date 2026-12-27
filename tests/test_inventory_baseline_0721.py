@@ -28,6 +28,22 @@ def original_verifier():
     return ORIGINAL
 
 
+def open_earlier(root, journal, *args, data=None):
+    """Journal opened before --integrations and --profile were required, with the 0.7.21 inventory mode."""
+    subprocess.run([sys.executable, str(original_verifier()), "init", str(journal), *args], cwd=root, check=True,
+                   capture_output=True, text=True, input=json.dumps(data) if data is not None else None)
+    journal.write_text(json.dumps(json.loads(journal.read_text()) | {"inventory": "present"}) + "\n")
+    journal.chmod(0o600)
+
+
+ORIGIN = ("--standards-origin", "subagent", "--spec-origin", "subagent")
+
+
+def signed(started, text):
+    """A reviewer's report naming the target that review-start printed."""
+    return text.replace("SDD-REVIEW:", "SDD-TARGET: " + started.split("ALVO SHA-256: ")[1].split()[0] + "\nSDD-REVIEW:")
+
+
 def load_verifier():
     spec = importlib.util.spec_from_file_location("check_execution_under_test", SCRIPT)
     module = importlib.util.module_from_spec(spec)
@@ -158,10 +174,18 @@ class JournalFlow:
         self.journal = self.state / "journal.jsonl"
         self.root = self.state / "project"
         committed_repo(self.root)
-        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence",
-                  "--criterion", "CA1:manual", "--ref", "plan")
+        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",
+                  "--profile", "light", "--criterion", "CA1:manual", "--ref", "plan")
 
     script = SCRIPT
+
+    def earlier(self, *args):
+        open_earlier(self.root, self.journal, *args)
+
+    def earlier_for_delivery(self):
+        """delivery() documents the task after init with a short ID; journals with a mode refuse that."""
+        self.journal.unlink()
+        self.earlier("--observe-writes", "--review-verdicts", "--target-evidence", "--criterion", "CA1:manual", "--ref", "plan")
 
     def call(self, action, *args, expected=0, data=None):
         p = subprocess.run([sys.executable, str(self.script), action, str(self.journal), *args],
@@ -173,15 +197,16 @@ class JournalFlow:
     def mark(self, action, *args, expected=0):
         return self.call(action, "--ref", "fixture", *args, expected=expected)
 
-    def review(self):
-        self.mark("manual", "--ca", "CA1")
+    def review(self, cid="CA1"):
+        self.mark("manual", "--ca", cid)
         self.mark("read", "--name", "revisao")
-        self.mark("review-start")
+        started = self.mark("review-start")
         a, b = self.state / "standards.txt", self.state / "spec.txt"
-        a.write_text("Standards\nSDD-REVIEW: PASS\n")
-        b.write_text("Spec\nSDD-REVIEW: PASS\n")
+        a.write_text(signed(started, "Standards\nSDD-REVIEW: PASS\n"))
+        b.write_text(signed(started, "Spec\nSDD-REVIEW: PASS\n"))
         self.call("review-result", "--standards", "a", "--spec", "b",
-                  "--standards-file", str(a), "--spec-file", str(b), "--ref", "review")
+                  "--standards-file", str(a), "--spec-file", str(b), "--ref", "review",
+                  *(ORIGIN if "reviewer_origin" in self.journal.read_text() else ()))
         self.mark("read", "--name", "verificacao")
 
     def finish(self, close=True):
@@ -247,6 +272,7 @@ class JournalInventory(JournalFlow, unittest.TestCase):
         self.call("check", expected=1)
 
     def test_delivery_with_removal_then_commit_passes(self):
+        self.earlier_for_delivery()
         (self.root / "a.txt").unlink()
         task, roadmap = self.delivery(changed=("a.txt",))
         self.deliver(task, roadmap)
@@ -256,6 +282,7 @@ class JournalInventory(JournalFlow, unittest.TestCase):
         self.call("check", "--historical")
 
     def test_delivery_with_rename_then_commit_passes(self):
+        self.earlier_for_delivery()
         (self.root / "b.txt").rename(self.root / "c.txt")
         task, roadmap = self.delivery(changed=("b.txt", "c.txt"))
         self.deliver(task, roadmap)
@@ -265,6 +292,7 @@ class JournalInventory(JournalFlow, unittest.TestCase):
         self.call("check", "--historical")
 
     def test_delivery_removal_of_delivery_file_is_refused(self):
+        self.earlier_for_delivery()
         task, roadmap = self.delivery()
         self.review()
         self.finish(close=False)
@@ -325,8 +353,8 @@ class AuditR1(JournalFlow, unittest.TestCase):
         if commit:
             git(self.root, "add", "-A")
             git(self.root, "commit", "-q", "-m", "fixture")
-        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence",
-                  "--criterion", "CA1:manual", "--ref", "plan")
+        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",
+                  "--profile", "light", "--criterion", "CA1:manual", "--ref", "plan")
 
     def tracked_ignored(self, name):
         def prepare():
@@ -424,6 +452,7 @@ class AuditR1(JournalFlow, unittest.TestCase):
 
     def test_record_delivery_refuses_inventory_and_scope_changes(self):
         self.tracked_ignored("vendor/code.py")
+        self.earlier_for_delivery()
         task, roadmap = self.delivery()
         self.review()
         self.finish(close=False)

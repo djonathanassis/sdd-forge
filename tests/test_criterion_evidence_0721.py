@@ -3,6 +3,7 @@ import json
 import sys
 import unittest
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import open_earlier
 
 
 class CriterionEvidence(unittest.TestCase):
@@ -16,8 +17,8 @@ class CriterionEvidence(unittest.TestCase):
 
     def init(self, *criteria):
         args = [a for c in criteria for a in ('--criterion', c)]
-        self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence',
-                  '--criterion-evidence', '--ref', 'plan', *args)
+        open_earlier(self.root, self.journal, '--observe-writes', '--review-verdicts', '--red-evidence',
+                     '--criterion-evidence', '--ref', 'plan', *args)
 
     def command(self, action, ca=None, script='pass', expected=0, *extra):
         args = ['--ca', ca] if ca is not None else []
@@ -184,7 +185,9 @@ class CriterionEvidence(unittest.TestCase):
 
     def test_environment_type_requires_explicit_mode(self):
         self.journal.unlink()
-        self.call('init', '--criterion', 'CA4:environment', '--ref', 'plan', expected=2)
+        out = self.call('init', '--criterion', 'CA4:environment', '--ref', 'plan', '--observe-writes', '--review-verdicts',
+                  '--target-evidence', '--integrations', 'core-only', '--profile', 'light', expected=2)
+        self.assertIn('--criterion-evidence', out)
         self.assertFalse(self.journal.exists())
 
 

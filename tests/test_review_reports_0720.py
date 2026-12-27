@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from test_inventory_baseline_0721 import open_earlier
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'skills/sdd-implement/scripts/check-execution.py'
 
@@ -24,7 +25,7 @@ class ReviewReports(unittest.TestCase):
         self.b = self.state / 'spec.md'
         self.a.write_text('Standards: complete report\n')
         self.b.write_text('Spec: complete report\n')
-        self.call('init', '--criterion', 'CA1:manual', '--ref', 'plan')
+        open_earlier(self.root, self.journal, '--criterion', 'CA1:manual', '--ref', 'plan')
         self.call('manual', '--ca', 'CA1', '--ref', 'fixture')
         self.call('read', '--name', 'revisao', '--ref', 'read')
         self.call('review-start', '--ref', 'start')

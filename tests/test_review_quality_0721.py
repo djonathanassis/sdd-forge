@@ -4,6 +4,7 @@ import sys
 import unittest
 from test_distribution import SKILLS
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import ORIGIN, signed
 
 
 class ReviewQualityPolicy(unittest.TestCase):
@@ -121,7 +122,8 @@ class AdditiveCoverage(unittest.TestCase):
         fixture.ObservedWrites.setUp(self)
         self.journal.unlink()
         self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence',
-                  '--criterion-evidence', '--target-evidence', '--criterion', 'CA1:new', '--ref', 'plan')
+                  '--criterion-evidence', '--target-evidence', '--integrations', 'core-only', '--profile', 'light',
+                  '--criterion', 'CA1:new', '--ref', 'plan')
         self.mark('tdd')
         (self.root / 'test.php').write_text('initial assertion')
         self.mark('test-write', '--ca', 'CA1', '--path', 'test.php')
@@ -138,12 +140,12 @@ class AdditiveCoverage(unittest.TestCase):
         return self.call(kind, '--ref', kind, *options, '--', sys.executable, '-c', script, expected=expected)
 
     def review(self, round_no):
-        self.mark('review-start')
+        started = self.mark('review-start')
         a, b = self.state / 'standards.md', self.state / 'spec.md'
-        a.write_text(f'Standards fixture round {round_no}\nSDD-REVIEW: PASS\n')
-        b.write_text(f'Spec fixture round {round_no}\nSDD-REVIEW: PASS\n')
+        a.write_text(signed(started, f'Standards fixture round {round_no}\nSDD-REVIEW: PASS\n'))
+        b.write_text(signed(started, f'Spec fixture round {round_no}\nSDD-REVIEW: PASS\n'))
         self.call('review-result', '--standards', f's{round_no}', '--spec', f'p{round_no}',
-                  '--standards-file', str(a), '--spec-file', str(b), '--ref', 'fixture')
+                  '--standards-file', str(a), '--spec-file', str(b), '--ref', 'fixture', *ORIGIN)
 
     def test_additive_test_after_pass_needs_regression_and_new_review_not_fake_red(self):
         before_code = (self.root / 'app.php').read_bytes()

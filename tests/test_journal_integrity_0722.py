@@ -72,8 +72,8 @@ class CanonicalClose(JournalFlow, unittest.TestCase):
 
     def start(self, document=True):
         self.journal.unlink()
-        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence",
-                  "--criterion", self.cid + ":manual", "--ref", "plan")
+        self.earlier("--observe-writes", "--review-verdicts", "--target-evidence",
+                     "--criterion", self.cid + ":manual", "--ref", "plan")
         paths = None
         if document:
             task = self.root / "docs/features/F001-x/tasks/F001-T002-y/task.md"
@@ -157,6 +157,7 @@ class Binding(JournalFlow, unittest.TestCase):
     def begin(self, *ids, extra=(), expected=0):
         self.journal.unlink(missing_ok=True)
         return self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--ref", "plan",
+                         "--integrations", "core-only", "--profile", "light",
                          *[x for i in ids for x in ("--criterion", i + ":manual")], *extra, expected=expected)
 
     def document(self, raw=None):

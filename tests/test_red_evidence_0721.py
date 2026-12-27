@@ -3,6 +3,7 @@ import json
 import sys
 import unittest
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import open_earlier
 
 
 class RedEvidence(unittest.TestCase):
@@ -19,8 +20,8 @@ class RedEvidence(unittest.TestCase):
         self.record_test_write()
 
     def init(self, *extra):
-        self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence',
-                  '--criterion', 'CA1:new', '--ref', 'plan', *extra)
+        open_earlier(self.root, self.journal, '--observe-writes', '--review-verdicts', '--red-evidence',
+                     '--criterion', 'CA1:new', '--ref', 'plan', *extra)
         self.mark('tdd')
 
     def red(self, output, *, kind='functional', marker='HealthTest expected 200 got 404',
