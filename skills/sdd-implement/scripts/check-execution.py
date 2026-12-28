@@ -75,7 +75,8 @@ def check(record, final=True, coverage=None):
                 if cid in armed:
                     armed.discard(cid)
                     changed.discard(cid)
-                    cycle.add(cid)
+                    if cid in ever_green:
+                        cycle.add(cid)
                 if cid in cycle:
                     require((cid, k, e["ref"]) not in used, f"{cid}: novo ciclo exige referência distinta")
                 reds.setdefault(cid, []).append(e["ref"])
@@ -204,31 +205,39 @@ def check(record, final=True, coverage=None):
                     raise ValueError("change inválido")
                 if e["material"] or e["environment"]:
                     last_material = n
+                structural = e.get("structural", False)
+                if structural is not False and (structural is not True or ids or not e["material"] or e["environment"]):
+                    raise ValueError("change --structural é material, sem CA e sem ambiente")
                 # Only explicit changes of environment criteria leave initial
                 # preparation open. This is a declaration, not code classification.
-                if (ids or e["material"] or e["environment"]) and not (
+                if (ids or e["material"] or e["environment"]) and not structural and not (
                         e["environment"] and ids and all(kinds[cid] == "environment" for cid in ids)):
                     preparation_closed = True
                 for cid in ids:
                     if kinds[cid] in ("new", "regression"):
                         require(tdd >= 0, f"{cid}: alteração antes de TDD")
                     if kinds[cid] == "new" and cid not in changed:
-                        require(cid in reds, f"{cid}: alteração antes de Red")
+                        require(cid in reds, f"{cid}: alteração antes de Red; esqueleto que não atende ao critério: change --structural")
+                    if e["material"]:
+                        armed.discard(cid)
+                    elif cid in reds and cid not in changed:
+                        armed.add(cid)  # a dependency, not the implementation: the slice may still need another Red
                     changed.add(cid)
                     implemented = True
                     greens.pop(cid, None)
                 # An undeclared material delta may be the implementation of any criterion.
                 if ids:
-                    armed.difference_update(ids)
                     fresh.difference_update(ids)
                 elif e["material"] or e["environment"]:
                     born_rejected.clear()  # may implement any criterion
                     for cid, criterion_kind in kinds.items():
                         if criterion_kind == "environment":
                             greens.pop(cid, None)
-                    require(not cycle, "change material sem ids com ciclo reaberto; identifique os CA")
-                    armed.clear()
-                    fresh.clear()
+                    require(structural or not cycle, "change material sem ids com ciclo reaberto; identifique os CA")
+                    if not structural:  # the next Red itself proves that a skeleton brought no behavior
+                        fresh.clear()
+                        if e["material"]:
+                            armed.clear()
         if k in ("review", "review-blocked", "review-manual"):
             require(all(cid in greens for cid in kinds if kinds[cid] != "manual"),
                     "revisão antes de testes automatizados aplicáveis")
@@ -979,6 +988,59 @@ def snapshot_gap(snapshot, expected):
     return "; ".join(parts)
 
 
+def test_state(record):
+    """({test file: its criteria}, criteria implemented without a Green, {changed test: {criterion: Reds since then}}).
+
+    The first two continue from every journal this one replaces: an extra notice is better than a missing one.
+    """
+    if "test_files" not in record:
+        tests, open_ids = {}, set()
+        for item in record.get("previous", []):
+            open_ids.update(item["implemented"])
+            for name, ids in item["tests"].items():
+                tests.setdefault(name, set()).update(ids)
+        record.update(test_files=tests, implemented_without_green=open_ids, unseen_tests={})
+    return record["test_files"], record["implemented_without_green"], record["unseen_tests"]
+
+
+def note_tests(record, event):
+    """Keep the state of the tests and warn where a weaker or missing one could pass unseen.
+
+    Names only: whether it got weaker is for the reviewers.
+    """
+    kind, delta = event["kind"], event.get("write_delta") or {}
+    ids = set(event.get("ids") or ([event["id"]] if "id" in event else []))
+    tests, open_ids, unseen = test_state(record)
+    found = []
+    if kind == "test-write":
+        late = [n for n in delta if delta[n]["before"] is not None and (ids | tests.get(n, set())) & open_ids]
+        found.append(("teste alterado depois da implementação e antes do Green", late))
+        for name in [n for n in delta if n in tests and n not in late]:
+            unseen.setdefault(name, {}).update(dict.fromkeys(ids, 0))
+        for name in delta:
+            tests.setdefault(name, set()).update(ids)
+    elif kind in ("change", "scaffold"):
+        gone = {n for n in delta if delta[n]["after"] is None}
+        found += [("teste excluído", gone & set(tests)), ("arquivo excluído", gone - set(tests)),
+                  (f"teste alterado por {kind}, fora de test-write", (set(delta) & set(tests)) - gone)]
+        open_ids |= {c["id"] for c in record["criteria"] if c["id"] in ids and c["kind"] in ("new", "regression")}
+        if event.get("structural"):
+            record.setdefault("structural_files", []).extend(sorted(delta))
+    elif kind == "ignored":
+        found.append(("teste que o Git passou a ignorar", set(event["write_ignored"]) & set(tests)))
+    elif kind in ("green", "regression"):
+        open_ids -= ids
+        found.append(("teste alterado e aprovado sem novo Red",
+                      [n for n, reds in unseen.items() if 0 in [reds.pop(cid, 1) for cid in ids]]))
+    elif kind == "red" or kind.startswith("red-reject") and not event.get("unproven") and not event.get("born_green"):
+        step = 1 if kind == "red" else -1  # a rejected Red, always the newest one, proves nothing
+        for reds in unseen.values():
+            reds.update({cid: max(0, reds[cid] + step) for cid in ids & set(reds)})
+    record.setdefault("test_notices", []).extend(
+        f"{label}: {', '.join(sorted(names))} (motivo: {json.dumps(event['ref'], ensure_ascii=False)})"
+        for label, names in found if names)
+
+
 def replay_write(record, event):
     kind = event["kind"]
     enabled = "write_files" in record
@@ -1581,6 +1643,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                      "ignored exige --target-evidence, motivo e arquivo inalterado do inventário")
                 for name in files:
                     del record["write_files"][name]
+                note_tests(record, e)
                 record.setdefault("ignored_files", []).extend(sorted(files))
                 continue
             administrative = k == "change" and not (e.get("ids") or e.get("material") or e.get("environment"))
@@ -1864,9 +1927,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                              for x in record["events"][last["events_at"]:]),
                      f"{cid}: reclassificação exige nova tentativa: teste ou alteração do CA após a última tentativa Red")
             # Append-time guard only, so preserved journals replay unchanged.
-            # A Red still unproven could never be repeated after the change.
+            # A Red still unproven could never be repeated after the change; after a skeleton,
+            # a document or a dependency it can, and often needs them.
             unproven = {key for key in record["failed_steps"] if key[0] == "red"}
-            if row is extra and k == "change" and unproven:
+            if row is extra and k == "change" and unproven and e.get("material") and not e.get("structural"):
                 ids = e.get("ids") or [cid for key in unproven for cid in key[1]]
                 need(not any(set(key[1]) & set(ids) for key in unproven),
                      "Red tipado sem comprovação: repita com mesmos --ref/--ca antes de implementar "
@@ -1874,6 +1938,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             events = criterion_events(e, record["criteria"])
             validate_prefix(record, events, append=row is extra)
             record["events"].extend(events)
+            note_tests(record, e)
             if rejected is not None:
                 attempt = attempts[rejected]
                 attempt.update(pending=False, rejected=True)
@@ -2112,7 +2177,7 @@ def journals_dir():
 
 
 def in_journals_dir(path):
-    return path.parent.parent.resolve() == journals_dir().resolve() and path.name == "journal.jsonl"
+    return path.parent.resolve().parent == journals_dir().resolve() and path.name == "journal.jsonl"
 
 
 def valid_demand(value):
@@ -2127,9 +2192,11 @@ def identity(record):
 
 def valid_previous(value):
     return isinstance(value, list) and bool(value) and all(
-        isinstance(item, dict) and set(item) == {"path", "sha256", "reason", "pending", "changed", "greens"}
+        isinstance(item, dict) and set(item) == {"path", "sha256", "reason", "pending", "changed", "greens", "tests", "implemented"}
         and nonempty(item["path"]) and valid_target(item["sha256"]) and isinstance(item["reason"], str)
-        and all(isinstance(item[key], list) and all(isinstance(x, str) for x in item[key]) for key in ("pending", "greens"))
+        and all(isinstance(item[key], list) and all(isinstance(x, str) for x in item[key]) for key in ("pending", "greens", "implemented"))
+        and isinstance(item["tests"], dict)
+        and all(isinstance(ids, list) and all(isinstance(x, str) for x in ids) for ids in item["tests"].values())
         and (item["changed"] is None or isinstance(item["changed"], list) and all(isinstance(x, str) for x in item["changed"]))
         for item in value)
 
@@ -2156,6 +2223,7 @@ def attempt_entry(path, record, after):
         pending.append("registro de comandos recusados indisponível")
     elif diagnostics["entries"]:
         pending.append(f"{len(diagnostics['entries'])} comando(s) recusado(s) em rejections.jsonl")
+    pending += record.get("test_notices", [])
     before, changed, greens = record.get("write_files"), None, []
     if before is not None and after is not None and record.get("target_evidence"):
         changed = [f"{name} ({'removido' if name not in after else 'novo' if name not in before else 'alterado'})"
@@ -2167,16 +2235,21 @@ def attempt_entry(path, record, after):
             if before == record["write_baseline"]:  # it changed nothing either: what it inherited still holds
                 greens.update(record.get("inherited", ()))
             greens = sorted(greens)
+    tests, open_ids, unseen = test_state(record)
+    changed_only = sorted(n for n, reds in unseen.items() if 0 in reds.values())
+    if changed_only:  # the next journal may use other criteria, so it cannot wait for their Green
+        pending.append(f"teste alterado, ainda sem novo Red: {', '.join(changed_only)}")
     return {"path": str(path), "sha256": digest(path), "reason": record.get("abandoned", "encerramento manual"),
-            "pending": pending, "changed": changed, "greens": greens}
+            "pending": pending, "changed": changed, "greens": greens,
+            "tests": {name: sorted(ids) for name, ids in sorted(tests.items())}, "implemented": sorted(open_ids)}
 
 
 def earlier_attempts(root, args, criteria, snapshot):
     """Ended journals of this same work that no approved journal accounted for yet, oldest first."""
     found, problems = project_journals(root)
     named = identity({"criteria": criteria, "demand": args.demand})
-    need(named is None or in_journals_dir(args.journal), f"journal de tarefa ou demanda fica em {journals_dir()}/<pasta>/journal.jsonl; "
-         "em outro lugar o próximo init não o encontraria (para mudar a base, defina XDG_STATE_HOME)")
+    need(named is None or in_journals_dir(args.journal.absolute()), f"journal de tarefa ou demanda fica em {journals_dir()}/<pasta>/journal.jsonl; "
+         "em outro lugar o próximo init não o encontraria (a base XDG_STATE_HOME tem de ser a mesma em todas as sessões)")
     for text, owner in problems:
         need(owner is None or identity(owner) != named, "journal deste mesmo trabalho em uso ou ilegível; confira com o usuário: " + text)
         print("AVISO: " + text)
@@ -2219,7 +2292,7 @@ def notices(record):
             result.append(name + ": arquivos entre os dois journals não conferidos")
         elif item["changed"]:
             result.append(name + ": arquivos mudados depois do último registro dele: " + ", ".join(item["changed"]))
-    return result
+    return result + record.get("test_notices", [])
 
 
 def notice_snapshot(record):
@@ -2515,6 +2588,7 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
                             "limit": "Exit bruto do comando, não exit do verificador. Red associado histórico pode ter sido rejeitado depois; não é prova semântica ou contagem de testes. Descartes com exit 0 não entram no total não zero."},
               "writes": {"mode": "observed-content" if "write_files" in record else "declared",
                          "observed_events": record.get("observed_write_events", 0),
+                         **({"structural_files": record["structural_files"]} if "structural_files" in record else {}),
                          **({"ignored_files": record["ignored_files"]} if "ignored_files" in record else {})},
               "review": {"last_kind": review.get("kind"),
                          # An archived byte sequence cannot prove completeness or provenance.
@@ -2597,9 +2671,14 @@ def typed_event(args):
         event["name"] = args.name
     if kind == "waiver-decision":
         event.update(waiver=args.waiver, answer=args.answer)
-    if kind in ("scaffold", "change"):
+    if kind == "change" and args.structural:
+        need(args.ca is None and args.material in (None, "yes") and args.environment in (None, "no"),
+             "--structural é material, sem --ca e sem ambiente")
+        event.update(environment=False, material=True, structural=True)
+    elif kind in ("scaffold", "change"):
+        need(kind == "scaffold" or (args.environment and args.material), "change exige --material e --environment, ou --structural")
         event["environment"] = args.environment == "yes"
-    if kind == "change":
+    if kind == "change" and not args.structural:
         event["material"] = args.material == "yes"
     if kind in ("test-write", "change", "red-reject", "manual", "reclassify"):
         ids = args.ca.split(",") if args.ca is not None else []
@@ -2671,7 +2750,7 @@ def journal_main():
             if action == "read":
                 p.add_argument("--name", choices=sorted(REFERENCES), required=True)
             if action in ("scaffold", "change"):
-                p.add_argument("--environment", choices=("yes", "no"), required=True)
+                p.add_argument("--environment", choices=("yes", "no"), required=action == "scaffold")
             if action in WRITE_EVENTS or action == "scaffold":
                 p.add_argument("--path", action="append", help="arquivo alterado relativo à raiz; repita por arquivo")
             if action == "waiver-decision":
@@ -2681,7 +2760,9 @@ def journal_main():
                 p.add_argument("--path", action="append", required=True,
                                help="arquivo inalterado que o Git passou a ignorar; repita por arquivo")
             if action == "change":
-                p.add_argument("--material", choices=("yes", "no"), required=True)
+                p.add_argument("--material", choices=("yes", "no"))
+                p.add_argument("--structural", action="store_true",
+                               help="esqueleto que não atende a nenhum critério (tipos, assinaturas, stub); aceito antes do Red, sem --ca")
             if action in ("test-write", "change", "red-reject", "manual", "reclassify"):
                 p.add_argument("--ca", required=action != "change", help="IDs separados por vírgula; manual/reclassify exigem um ID")
             if action == "red-reject":
@@ -2945,6 +3026,11 @@ def run_action(args, path, command):
                     else:
                         need(args.failure_kind is None and args.expect_failure is None,
                              "classificação/marcador exigem novo journal com --red-evidence")
+                    if scoped:  # the Red only proves the absence of behavior if everything written so far is known
+                        snapshot = write_snapshot(root, True)
+                        need(snapshot == record["write_files"],
+                             "antes do Red, registre o que já foi escrito: teste com test-write; esqueleto que não atende ao "
+                             "critério com change --structural --path; dependência (com --ca se o ciclo foi reaberto) e docs/ com change --material no; o resto, desfaça e refaça depois do Red; " + snapshot_gap(snapshot, record["write_files"]))
                 expected = dict(intent, exit=1 if args.action == "red" else 0)
                 validate_prefix(record, criterion_events(expected, record["criteria"]), append=True)
                 if args.action in ("bootstrap", "verify"):

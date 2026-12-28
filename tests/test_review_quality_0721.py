@@ -158,7 +158,9 @@ class AdditiveCoverage(unittest.TestCase):
         self.review(2)
         self.mark('read', '--name', 'verificacao')
         self.command('verify', 'pass')
-        self.mark('handoff')
+        notices = json.loads(self.call('report', expected=1))['notices']
+        self.assertEqual(1, len(notices['items']))  # the changed test passed without a new Red
+        self.mark('handoff', '--ack-notices', notices['sha256'])
         self.call('close', 'ATENDIDO', 'checked')
         report = json.loads(self.call('report', '--historical'))
         self.assertEqual(report['criteria'][0]['evidence'], 'regression')

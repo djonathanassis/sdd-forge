@@ -228,7 +228,10 @@ class JournalFlow:
 
     def finish(self, close=True):
         self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
-        self.mark("handoff")
+        report = subprocess.run([sys.executable, str(self.script), "report", str(self.journal)],
+                                cwd=self.root, text=True, capture_output=True)
+        notices = json.loads(report.stdout).get("notices") or {}  # a removed file has to be acknowledged
+        self.mark("handoff", *(["--ack-notices", notices["sha256"]] if notices.get("items") else []))
         if close:
             self.call("close", "ATENDIDO", "checked")
 

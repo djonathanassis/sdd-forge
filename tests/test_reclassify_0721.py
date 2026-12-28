@@ -32,8 +32,16 @@ class Reclassify(unittest.TestCase):
 
     def write(self, name='test.php', ca='CA1', kind='test-write', material=(), expected=0):
         self.n += 1
-        (self.root / name).write_text(f'content {self.n}')
-        return self.mark(kind, *(('--ca', ca) if ca else ()), '--path', name, *material, expected=expected)
+        path = self.root / name
+        before = path.read_text() if path.exists() else None
+        path.write_text(f'content {self.n}')
+        out = self.mark(kind, *(('--ca', ca) if ca else ()), '--path', name, *material, expected=expected)
+        if expected:  # refused: undo it, since the next Red requires every write to be recorded
+            if before is None:
+                path.unlink()
+            else:
+                path.write_text(before)
+        return out
 
     def change(self, ca='CA1', name='app.php'):
         self.write(name, ca, 'change', ('--material', 'yes', '--environment', 'no'))

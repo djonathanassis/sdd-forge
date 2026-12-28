@@ -164,7 +164,8 @@ class Continuity(Work, unittest.TestCase):
     def test_identified_work_stays_where_the_next_init_looks(self):
         folder = self.state / "xdg/sdd-forge/journals/a"
         folder.mkdir(parents=True, mode=0o700)
-        for self.journal in (folder / "journal-1.jsonl", self.state / "journal.jsonl"):
+        folder.parents[1].chmod(0o700)
+        for self.journal in (folder / "journal-1.jsonl", self.state / "journal.jsonl", folder.parent / "../journal.jsonl"):
             for work in (("--criterion", CID + ":new", "--no-task", "x"), ("--criterion", "CA1:manual", "--demand", "corrigir rodapé")):
                 with self.subTest(journal=self.journal, work=work):
                     self.assertIn("XDG_STATE_HOME", self.call(
@@ -184,6 +185,21 @@ class Continuity(Work, unittest.TestCase):
         self.open("c")
         status = {item["path"]: item["status"] for item in json.loads(self.call("report", expected=1))["notices"]["previous"]}
         self.assertEqual("alterado", status[str(first)])
+
+    def test_replaces_takes_only_the_named_journal_and_only_once(self):
+        paths = []
+        for name in "ab":
+            self.open(name, "--demand", name, cid="CA1", kind="manual")
+            self.call("abandon", "--ref", "x")
+            paths.append(str(self.journal))
+        self.open("c", "--replaces", paths[0], cid="CA1", kind="manual")
+        self.assertEqual([paths[0]], [item["path"] for item in json.loads(self.call("report", expected=1))["notices"]["previous"]])
+        self.mark("manual", "--ca", "CA1")
+        self.review()
+        self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
+        self.mark("handoff")
+        self.call("close", "ATENDIDO", "checked")
+        self.assertIn("retire a opção", self.open("d", "--replaces", paths[0], "--demand", "d", cid="CA1", expected=2))
 
     def test_work_without_task_names_what_it_replaces(self):
         self.open("a", cid="CA1")
