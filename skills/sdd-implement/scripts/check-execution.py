@@ -743,6 +743,10 @@ DECLARED = "declarada pelo agente, autoria humana não verificada"
 def waiver_items(record):
     """Checks this journal waived or never had, by stable name; a Strict decision refers to the name."""
     result = {}
+    if "lowered" in record:
+        item = record["lowered"]  # never in Strict: nothing is above it
+        result["lowered-profile"] = (f"perfil reduzido de {item['from']} para {record['profile']} em relação a {', '.join(item['paths'])}; "
+                                     f"decisão {DECLARED}: " + json.dumps(item["authorization"], ensure_ascii=False))
     if "no_task" in record:
         result["no-task"] = "sem tarefa canônica (--no-task): " + record["no_task"]
     elif None in journal_tasks(record) or len(journal_tasks(record)) > 1:
@@ -1387,6 +1391,9 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         need(header["profile"] in PROFILES, "perfil inválido no init")
         record["profile"] = header["profile"]
         record["waiver_decisions"] = {}
+    if "lowered" in header:
+        need(valid_lowered(header["lowered"], record.get("profile")), "redução de perfil inválida no init")
+        record["lowered"] = header["lowered"]
     if "no_task" in header:
         need(nonempty(header["no_task"]), "--no-task exige motivo real")
         record["no_task"] = header["no_task"]
@@ -2326,8 +2333,25 @@ def attempt_entry(path, record, after):
             "tests": {name: sorted(ids) for name, ids in sorted(tests.items())}, "implemented": sorted(open_ids)}
 
 
+def valid_lowered(value, profile):
+    return (isinstance(value, dict) and set(value) == {"from", "paths", "authorization"} and nonempty(value["authorization"])
+            and isinstance(value["paths"], list) and bool(value["paths"]) and all(map(nonempty, value["paths"]))
+            and profile in PROFILES and value["from"] in PROFILES[PROFILES.index(profile) + 1:])
+
+
+def higher_profiles(journals, chosen):
+    """(profile, path) above the chosen one, highest first, except the journals that a recorded answer named."""
+    released = {path for _, record in journals for path in record.get("lowered", {}).get("paths", [])}
+    return sorted(((record["profile"], str(path)) for path, record in journals if str(path) not in released
+                   and record.get("profile") in PROFILES[PROFILES.index(chosen) + 1:]), key=lambda item: -PROFILES.index(item[0]))
+
+
+def lower_than(chosen, higher):
+    return f"perfil {chosen} é menor que o " + ", ".join(f"{profile} de {path}" for profile, path in higher) + ", do mesmo trabalho; "
+
+
 def earlier_attempts(root, args, criteria, snapshot):
-    """Ended journals of this same work that no approved journal accounted for yet, oldest first."""
+    """Ended journals of this same work that no approved journal accounted for yet, oldest first, and its higher_profiles."""
     found, problems = project_journals(root)
     named = identity({"criteria": criteria, "demand": args.demand})
     need(named is None or in_journals_dir(args.journal.absolute()), f"journal de tarefa ou demanda fica em {journals_dir()}/<pasta>/journal.jsonl; "
@@ -2361,7 +2385,9 @@ def earlier_attempts(root, args, criteria, snapshot):
         after = ended[index + 1][1]["write_baseline"] if index + 1 < len(ended) else snapshot
         chain.update((item["path"], item) for item in record.get("previous", []))
         chain.setdefault(str(path), attempt_entry(path, record, after))  # what a later journal recorded prevails
-    return list(chain.values())
+    work = {str(path): state[0] for path, state in same} if named else {str(path): record for path, record in ended}
+    linked = work.keys() | {item["path"] for record in work.values() for item in record.get("previous", [])}
+    return list(chain.values()), higher_profiles([(path, state[0]) for path, state in found if str(path) in linked], args.profile)
 
 
 def notices(record):
@@ -2400,7 +2426,7 @@ def notice_summary(record):
             "previous": [{"path": item["path"], "status": previous_status(item)} for item in record.get("previous", [])]}
 
 
-def project_journals(root):
+def project_journals(root, skip=None):
     """(journals of this project as (path, state), problems as (text, header or None)); never writes and never chooses."""
     found, problems, base = [], [], journals_dir()
     try:
@@ -2415,6 +2441,8 @@ def project_journals(root):
             if path.name not in os.listdir(path.parent):  # unlike exists(), reports a folder without permission
                 continue
             need(path.is_file() and not path.is_symlink(), "não é arquivo regular")
+            if skip and path.samefile(skip):  # the caller holds its lock
+                continue
             with path.open("rb") as stream:
                 header = json.loads(stream.readline())
                 need(isinstance(header, dict) and isinstance(header.get("root"), str), "init ausente ou ilegível")
@@ -2890,6 +2918,7 @@ def journal_main():
                            help="Modo do projeto; complete exige ponytail antes de teste, scaffold ou implementação.")
             p.add_argument("--profile", choices=PROFILES,
                            help="Perfil classificado no G0; no strict, dispensa exige waiver-decision.")
+            p.add_argument("--authorization", help="Resposta citada da pessoa que permite perfil menor que o já usado neste trabalho.")
             p.add_argument("--no-task", help="Motivo real para trabalho sem tarefa canônica em projeto que tem tarefas documentadas.")
             p.add_argument("--demand", help="Descrição curta do trabalho sem ID de tarefa; identifica o journal na retomada.")
             p.add_argument("--replaces", type=Path, help="Journal encerrado sem aprovação que este continua; automático com o mesmo ID de tarefa.")
@@ -3048,7 +3077,13 @@ def run_action(args, path, command):
             header["integrations"] = args.integrations
             header["write_baseline"] = write_snapshot(root, scoped=True)
             header["disclosure"] = True
-            previous = earlier_attempts(root, args, data["criteria"], header["write_baseline"])
+            previous, higher = earlier_attempts(root, args, data["criteria"], header["write_baseline"])
+            if higher:
+                need(nonempty(args.authorization), lower_than(args.profile, higher)
+                     + 'mantenha o perfil ou, com a decisão da pessoa, use --authorization "resposta citada"')
+                header["lowered"] = {"from": higher[0][0], "paths": [path for _, path in higher], "authorization": args.authorization}
+            else:
+                need(args.authorization is None, "--authorization no init serve só para reduzir o perfil deste mesmo trabalho; retire a opção")
             if previous:
                 header["previous"] = previous
             for mode in ("target_evidence", "copy_sequence_evidence", "review_verdicts", "review_chain"):
@@ -3139,6 +3174,14 @@ def run_action(args, path, command):
             return 0
         if args.action == "regularize":  # declares rules, not evidence; the later close needs the matching tool
             policy = check_policy(root, args.profile, args.integrations)
+            named = identity(record)
+            if named and "profile" not in record:
+                found, problems = project_journals(root, skip=path)
+                need(all(owner is None or identity(owner) != named for _, owner in problems),
+                     "journal deste mesmo trabalho em uso ou ilegível: " + "; ".join(text for text, _ in problems))
+                higher = higher_profiles([(other, item[0]) for other, item in found if identity(item[0]) == named], args.profile)
+                need(not higher, lower_than(args.profile, higher)
+                     + "para reduzir com a decisão da pessoa, registre abandon e abra outro journal com --authorization")
             entry = {"type": "regularize", "profile": args.profile, "integrations": args.integrations,
                      "authorization": args.authorization, "ref": args.ref}
             replay(path, entry)
@@ -3437,6 +3480,8 @@ def run_action(args, path, command):
                 entry["delivery"] = snapshot
         replay(path, entry)
         append(path, entry)
+        if args.action == "close" and "lowered" in record:
+            print("DISPENSA OU LIMITE: " + waiver_items(record)["lowered-profile"])
         print("G4 ATENDIDO — decisão registrada pelo workflow; não autoriza Git." if args.action == "close"
               else "EVENTO REGISTRADO")
         if args.action == "waiver-decision":

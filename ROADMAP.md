@@ -106,7 +106,7 @@ Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/age
 
 Pendências da auditoria independente a resolver antes da Stable: A8, A10 e A13 a A16 (BACKLOG).
 
-Bloqueador da Stable aberto no I6-R3: abandonar um journal Strict e reabrir a mesma tarefa em Light dispensa a decisão humana quando o `AGENTS.md` não fixa o perfil (MEL-122).
+Redução de perfil na troca de journal (MEL-122), aberta no I6-R3: corrigida no I6-R3.10. O NO-GO continua até o I6-R4 com agentes reais e a validação em Linux.
 
 Adiados para a v0.7.23: reaproveitamento de evidência em delta só documental e divisão do `sdd-workflow`.
 

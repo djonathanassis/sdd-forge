@@ -273,5 +273,169 @@ class Continuity(Work, unittest.TestCase):
         self.assertNotIn(first, self.call("report", expected=1))
 
 
+class Profile(Work, unittest.TestCase):
+    """MEL-122: replacing the journal does not lower the profile of the same work without a recorded human answer."""
+
+    def ended(self, name, profile, *extra, **work):
+        out = self.open(name, "--profile", profile, *extra, **work)
+        self.call("abandon", "--ref", "recomeçar")
+        return out
+
+    def test_lower_profile_is_refused_after_abandoning(self):
+        self.ended("a", "strict")
+        first = str(self.journal)
+        for lower in ("light", "standard"):
+            out = self.open("b", "--profile", lower, expected=2)
+            for text in ("menor que o strict", first, "--authorization"):
+                self.assertIn(text, out)
+            self.assertFalse(self.journal.exists())
+
+    def test_same_or_higher_profile_needs_no_answer(self):
+        for number, (before, after) in enumerate((("strict", "strict"), ("light", "light"), ("light", "strict"))):
+            with self.subTest(before=before, after=after):
+                cid = f"F001-T01{number}-CA01"
+                self.ended(f"{number}a", before, cid=cid)
+                self.open(f"{number}b", "--profile", after, cid=cid)
+
+    def test_recorded_answer_allows_the_reduction_and_stays_visible(self):
+        self.ended("a", "strict")
+        first = str(self.journal)
+        self.assertIn("menor que o strict", self.open("b", "--authorization", " ", expected=2))
+        self.open("b", "--authorization", "pode seguir\nem Light")
+        for action, code in (("check", 1), ("report", 1)):
+            out = self.call(action, expected=code)
+            for text in ("reduzido de strict para light", first, "autoria humana não verificada"):
+                self.assertIn(text, out)
+            self.assertNotIn("\nem Light", out)
+        rows = self.journal.read_text().splitlines()
+        header = json.loads(rows[0])
+        for broken in ({"from": "light"}, {"authorization": " "}, {"paths": []}, {"paths": [None]}, {"extra": "x"}):
+            with self.subTest(broken=broken):
+                self.journal.write_text(json.dumps(header | {"lowered": header["lowered"] | broken}) + "\n")
+                self.assertIn("redução de perfil inválida", self.call("check", expected=2))
+
+    def test_answer_without_a_reduction_is_refused(self):
+        self.assertIn("só para reduzir", self.open("a", "--authorization", "sim", expected=2))
+        self.ended("a", "light")
+        self.assertIn("só para reduzir", self.open("b", "--authorization", "sim", expected=2))
+
+    def test_answer_does_not_go_below_agents_md(self):
+        self.ended("a", "strict")
+        (self.root / "AGENTS.md").write_text("- Perfil padrão: Strict fixo.\n")
+        self.assertIn("AGENTS.md fixa o perfil strict", self.open("b", "--authorization", "sim", expected=2))
+
+    def forget_reduction(self):
+        """As a journal opened in a lower profile before the reduction had to be recorded."""
+        header, *rows = self.journal.read_text().splitlines()
+        header = json.loads(header)
+        del header["lowered"]
+        self.journal.write_text("\n".join([json.dumps(header), *rows]) + "\n")
+
+    def test_recorded_reduction_becomes_the_new_floor(self):
+        self.ended("a", "strict")
+        self.ended("b", "strict")
+        self.assertIn("menor que o strict", self.open("c", expected=2))
+        self.ended("c", "light", "--authorization", "sim")
+        self.ended("d", "light")
+        self.ended("e", "standard")
+        self.assertIn("menor que o standard", self.open("f", expected=2))
+
+    def test_reduction_without_an_answer_does_not_become_the_floor(self):
+        self.ended("a", "strict")
+        first = str(self.journal)
+        self.ended("b", "light", "--authorization", "sim")
+        self.forget_reduction()
+        self.assertIn("strict de " + first, self.open("c", expected=2))
+
+    def test_replaced_journal_brings_the_profile_of_its_own_chain(self):
+        self.ended("a", "strict", cid="CA1")
+        first = str(self.journal)
+        self.ended("b", "light", "--replaces", first, "--authorization", "sim", cid="CA1")
+        self.forget_reduction()
+        for work in ([], ["--demand", "corrigir rodapé"]):
+            with self.subTest(work=work):
+                out = self.open("c", "--replaces", str(self.journal.parents[1] / "b/journal.jsonl"), *work, cid="CA1", expected=2)
+                self.assertIn("strict de " + first, out)
+        self.open("c", "--replaces", str(self.journal.parents[1] / "b/journal.jsonl"), "--authorization", "sim", cid="CA1")
+        self.assertIn("reduzido de strict para light em relação a " + first, self.call("report", expected=1))
+        self.open("d", "--demand", "outro trabalho", cid="CA1")
+
+    def test_approved_journal_keeps_the_profile_too(self):
+        work = ("--demand", "corrigir rodapé")
+        self.approved_strict("a", *work)
+        self.assertIn("menor que o strict", self.open("b", *work, cid="CA1", expected=2))
+
+    def approved_strict(self, name, *work):
+        self.open(name, "--profile", "strict", *work, cid="CA1", kind="manual")
+        self.mark("manual", "--ca", "CA1")
+        self.review()
+        self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
+        for waiver in ("unlinked", "unproven-review"):
+            self.mark("waiver-decision", "--waiver", waiver, "--answer", "sim")
+        self.mark("handoff")
+        self.call("close", "ATENDIDO", "checked")
+
+    def test_one_answer_releases_the_whole_chain(self):
+        self.ended("a", "strict", "--demand", "rodapé", cid="CA1", kind="manual")
+        paths, work = [str(self.journal)], ("--demand", "rodapé novo")
+        self.approved_strict("b", *work, "--replaces", paths[0])
+        paths.append(str(self.journal))
+        refusal = self.open("c", *work, cid="CA1", expected=2)
+        self.ended("c", "light", *work, "--authorization", "sim", cid="CA1")
+        self.open("d", *work, cid="CA1")
+        for path in paths:  # the person sees everything the answer covers
+            self.assertIn("strict de " + path, refusal)
+
+    def test_parallel_demands_keep_their_own_profile(self):
+        self.open("a", "--profile", "strict", "--demand", "corrigir rodapé", cid="CA1")
+        self.open("b", "--demand", "corrigir topo", cid="CA1")
+        for name in "ab":
+            self.journal = self.journal.parents[1] / name / "journal.jsonl"
+            self.call("abandon", "--ref", "x")
+        self.assertIn("menor que o strict", self.open("c", "--demand", "corrigir rodapé", cid="CA1", expected=2))
+        self.open("c", "--demand", "corrigir topo", cid="CA1")
+
+    def test_regularizing_does_not_declare_a_lower_profile(self):
+        self.ended("a", "strict")
+        first = str(self.journal)
+        self.journal = self.journal.parents[1] / "b/journal.jsonl"
+        self.journal.parent.mkdir(mode=0o700)
+        self.earlier("--observe-writes", "--review-verdicts", "--target-evidence", "--criterion", CID + ":manual", "--ref", "plan")
+        before = self.journal.read_bytes()
+        declare = ("--integrations", "core-only", "--authorization", "sim")
+        with Path(first).open("r+b") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            self.assertIn("mesmo trabalho", self.mark("regularize", "--profile", "light", *declare, expected=2))
+        self.assertIn("menor que o strict de " + first, self.mark("regularize", "--profile", "light", *declare, expected=2))
+        self.assertEqual(before, self.journal.read_bytes())
+        self.mark("regularize", "--profile", "strict", *declare)
+
+    def test_answer_for_one_work_does_not_release_another(self):
+        journal = lambda name: str(self.journal.parents[1] / name / "journal.jsonl")
+        other = {"cid": "CA1"}
+        self.ended("a", "strict")
+        self.ended("b", "strict", "--demand", "outra", **other)
+        self.ended("c", "light", "--demand", "outra", "--authorization", "sim, para a outra", **other)
+        self.assertIn("strict de " + journal("a"), self.open("d", "--replaces", journal("c"), expected=2))
+        self.ended("e", "strict", "--demand", "terceira", **other)
+        self.ended("f", "light", "--authorization", "sim")
+        self.assertIn("strict de " + journal("e"), self.open("g", "--replaces", journal("e"), expected=2))
+        self.ended("g", "light", "--replaces", journal("e"), "--authorization", "sim, para as duas")
+        self.open("h")
+
+    def test_close_shows_the_reduction(self):
+        work = ("--demand", "corrigir rodapé")
+        self.ended("a", "strict", *work, cid="CA1", kind="manual")
+        first = str(self.journal)
+        self.open("b", *work, "--authorization", "sim", cid="CA1", kind="manual")
+        self.mark("manual", "--ca", "CA1")
+        self.review()
+        self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
+        self.mark("handoff")
+        out = self.call("close", "ATENDIDO", "checked")
+        self.assertIn("G4 ATENDIDO", out)
+        self.assertIn("reduzido de strict para light em relação a " + first, out)
+
+
 if __name__ == "__main__":
     unittest.main()

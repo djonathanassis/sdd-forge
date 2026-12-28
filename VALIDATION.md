@@ -1413,3 +1413,28 @@ O I6-R3 corrige esses pontos, sem nova sessão com agentes. Cada incremento teve
 - Independência dos revisores e autoria da resposta humana: a transcrição prova o texto, não quem o escreveu.
 - Escrita por comando de shell e Codex, fora do alcance do guard; OpenCode e Codex sem fonte confirmada de transcrição.
 - Pendentes, sem alteração: A8, A10 e A13 a A16.
+
+## I6-R3.10 (2026-12-28): perfil na troca de journal
+
+Corrige o bloqueador do MEL-122 registrado acima. Defeito reproduzido antes da correção: com um journal Strict abandonado, `init --profile light` da mesma tarefa era aceito sem aviso.
+
+- Regra: o perfil não cai entre journals da mesma tarefa ou demanda, nem com o anterior já aprovado, sem resposta da pessoa registrada no init. Vale para qualquer redução; o `AGENTS.md` prevalece sobre a autorização. Redução antiga sem resposta não vira o novo mínimo, e `regularize` não declara perfil menor.
+- Testes novos em `test_journal_continuity_0722.py` (classe `Profile`): Strict para Light e Standard, com e sem resposta e com perfil fixado; Strict para Strict, Light para Light e Light para Strict; cadeias, `--replaces`, journal aprovado, demandas paralelas e `regularize`.
+- Desvio de processo: na segunda fatia, o código foi escrito depois de um Red que o verificador recusou. Foi desfeito, o Red foi registrado sobre a opção ainda sem efeito e só então o código voltou.
+- Revisão, primeira rodada: bloqueada nos dois eixos, pelos mesmos dois defeitos. Uma resposta dada a outro trabalho reduzia o perfil via `--replaces`, e o `close` não mostrava a redução. Corrigidos com teste que falhou antes.
+- Segunda rodada: Spec bloqueou e Standards foi interrompido sem parecer; não conta como aprovação de nenhum eixo. Depois de um journal aprovado na cadeia, a redução autorizada não valia para os seguintes. Corrigido com teste que falhou antes: o init passa a gravar quais journals a resposta libera, e a recusa lista todos.
+- Terceira rodada: Spec PASS e Standards interrompido sem parecer; também não conta. Quarta rodada, com revisores novos: Standards e Spec PASS sobre o alvo `a7a45e68a668e9b956c5760e6ca835c551c2a41402211b22bcb4f36db7fcbaa0`.
+- Suíte completa sobre esse alvo, uma execução, em macOS com Python 3.15.2: 869 testes, 0 falhas, 0 pulados, 887s. Os 855 anteriores estão presentes pelo nome e sem alteração; 14 são novos. Depois dela mudaram só este arquivo e o BACKLOG.
+- Releitura dos 63 journals reais do I6-R2: check e report idênticos aos do verificador anterior.
+- Aceite do mantenedor em 2026-12-28: o desvio de TDD acima fica como ocorrência registrada e corrigida; não é conformidade integral nem precedente.
+- NO-GO para a Stable mantido até o I6-R4 e a validação em Linux.
+
+Limitações residuais:
+
+- A resposta é declarada pelo agente, sem prova de autoria (MEL-054).
+- A resposta vale para os journals que ela nomeia, não para o ID da tarefa. Se outra demanda continuou a tarefa com `--replaces` e foi reduzida com resposta, voltar à tarefa com `--replaces` desse journal não pede nova resposta.
+- Só o journal que reduziu mostra a redução; os seguintes, já no perfil menor, não a repetem. `close-manual` também não a imprime (`check` e `report`, sim).
+- Demanda com outro texto, ou tarefa reaberta como demanda, só é ligada com `--replaces`, que não aceita journal aprovado: demanda aprovada e reescrita não é ligada. `--replaces` com um journal antigo de outra demanda não considera os mais novos dela.
+- Journal apagado, movido, sem permissão de leitura ou de outro diretório de trabalho não é encontrado. Com conteúdo corrompido, mas cabeçalho legível, bloqueia a abertura do mesmo trabalho.
+- Mesma pasta de estado acessada por outro caminho (link simbólico): a resposta gravada não é reconhecida e é pedida de novo.
+- Journal já aberto com perfil reduzido antes da regra continua como nasceu.
