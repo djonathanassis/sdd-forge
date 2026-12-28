@@ -58,7 +58,7 @@ class Rules(Guarded, unittest.TestCase):
         self.assertIn("ponytail", self.write(2, "src/a.py"))
         self.mark("ponytail")
         self.write(0, "src/a.py")
-        self.open("b")
+        self.open("b", cid="F001-T002-CA01")
         self.assertIn("mais de um", self.write(2, "src/a.py"))
         self.call("abandon", "--ref", "x")
         self.write(0, "src/a.py")

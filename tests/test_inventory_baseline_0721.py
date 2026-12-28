@@ -6,11 +6,13 @@ without it (original verifier) keep the original fingerprint. Not semantic revie
 import hashlib
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 from test_distribution import SKILLS
@@ -179,7 +181,11 @@ class JournalFlow:
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.state = Path(temp.name).resolve()
-        self.journal = self.state / "journal.jsonl"
+        env = patch.dict(os.environ, {"XDG_STATE_HOME": str(self.state)})
+        env.start()
+        self.addCleanup(env.stop)
+        self.journal = self.state / "sdd-forge/journals/j/journal.jsonl"
+        self.journal.parent.mkdir(parents=True, mode=0o700)
         self.root = self.state / "project"
         committed_repo(self.root)
         self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",

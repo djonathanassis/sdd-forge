@@ -1,0 +1,203 @@
+"""I6-R3: a new journal of the same work shows what the abandoned one left open."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import unittest
+from unittest.mock import patch
+
+from test_inventory_baseline_0721 import ORIGIN, JournalFlow, signed
+
+CID = "F001-T001-CA01"
+CHECK = "import app; assert app.total() == 3, 'total deve ser 3'\n"
+
+
+class Work(JournalFlow):
+    """Journals in the standard folder, for one task whose behavior is app.total()."""
+
+    def setUp(self):
+        super().setUp()
+        env = patch.dict(os.environ, {"XDG_STATE_HOME": str(self.state / "xdg")})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def open(self, name, *extra, cid=CID, kind="new", expected=0):
+        self.journal = self.state / "xdg/sdd-forge/journals" / name / "journal.jsonl"
+        self.journal.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        return self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--red-evidence",
+                         "--criterion-evidence", "--attempt-evidence", "--integrations", "core-only", "--profile", "light",
+                         "--criterion", f"{cid}:{kind}", "--ref", "plan", *(["--no-task", "x"] if cid.startswith("F0") else []),
+                         *extra, expected=expected)
+
+    def python(self, action, *extra, expected=0):
+        return self.call(action, "--ca", CID, "--ref", "total", *extra, "--", sys.executable, "-B", "check.py", expected=expected)
+
+    def change(self, name, text, expected=0):
+        path = self.root / name
+        path.unlink() if text is None else path.write_text(text)
+        return self.mark("change", "--ca", CID, "--material", "yes", "--environment", "no", "--path", name, expected=expected)
+
+    def implement(self):
+        self.mark("tdd")
+        (self.root / "check.py").write_text(CHECK)
+        self.mark("test-write", "--ca", CID, "--path", "check.py")
+        self.python("red", "--failure-kind", "functional", "--expect-failure", "No module named 'app'", expected=1)
+        self.change("app.py", "def total():\n    return 3\n")
+        self.python("green")
+
+    def round(self, verdict="PASS"):
+        self.mark("read", "--name", "revisao")
+        started = self.mark("review-start")
+        for axis in ("standards", "spec"):
+            (self.state / axis).write_text(signed(started, f"{axis}\nSDD-REVIEW: {verdict}\n"))
+        self.call("review-result", "--standards", "a", "--spec", "b", "--standards-file", str(self.state / "standards"),
+                  "--spec-file", str(self.state / "spec"), "--ref", "x", *ORIGIN, expected=int(verdict != "PASS"))
+        return started
+
+    def verified(self):
+        self.mark("read", "--name", "verificacao")
+        self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
+
+    def ack(self, expected=1):
+        return json.loads(self.call("report", expected=expected))["notices"]["sha256"]
+
+
+class Continuity(Work, unittest.TestCase):
+    def test_blocked_review_and_removed_test_follow_the_task(self):
+        self.open("a")
+        self.implement()
+        self.round("BLOCKED")
+        self.call("abandon", "--ref", "recomeçar")
+        first = self.journal
+        (self.root / "check.py").unlink()
+        (self.root / "app.py").unlink()
+        out = self.open("b")
+        for text in (str(first), "revisão bloqueada", "app.py (removido), check.py (removido)", "recomeçar"):
+            self.assertIn(text, out)
+        self.implement()
+        self.assertIn("check.py (removido)", self.round())
+        self.verified()
+        self.assertIn("--ack-notices", self.mark("handoff", expected=2))
+        self.assertIn("--ack-notices", self.mark("handoff", "--ack-notices", "0" * 64, expected=2))
+        sha = json.loads(self.call("report", expected=1))["rejections"]["snapshot"]["sha256"]
+        self.mark("handoff", "--ack-notices", self.ack(), "--ack-rejections", sha)
+        self.call("close", "ATENDIDO", "checked", "--no-delivery", "x")
+        self.open("c")  # an approved journal settles the earlier ones
+        self.assertEqual([], json.loads(self.call("report", expected=1))["notices"]["previous"])
+
+    def test_unchanged_green_needs_only_a_new_regression_run(self):
+        self.open("a")
+        self.implement()
+        self.call("abandon", "--ref", "recomeçar")
+        self.assertIn("basta regression", self.open("b"))
+        self.mark("tdd")
+        self.mark("read", "--name", "revisao")
+        self.assertIn("evidência", self.mark("review-start", expected=2))
+        self.python("regression")
+        self.round()
+        self.verified()
+        self.mark("handoff", "--ack-rejections",
+                  json.loads(self.call("report", expected=1))["rejections"]["snapshot"]["sha256"])
+
+    def test_unused_restart_keeps_the_inherited_green(self):
+        self.open("a")
+        self.implement()
+        for name in "bc":
+            self.call("abandon", "--ref", "recomeçar")
+            self.assertIn("basta regression", self.open(name))
+        self.mark("tdd")
+        self.python("regression")
+
+    def test_green_is_not_inherited_when_files_changed(self):
+        self.open("a")
+        self.implement()
+        self.call("abandon", "--ref", "recomeçar")
+        (self.root / "app.py").write_text("def total():\n    return 1 + 2\n")
+        self.assertIn("app.py (alterado)", self.open("b"))
+        self.mark("tdd")
+        self.assertIn("não substitui primeiro Red/Green", self.python("regression", expected=2))
+
+    def test_chain_keeps_every_attempt(self):
+        self.open("a")
+        self.implement()
+        self.round("BLOCKED")
+        for name in "bc":
+            self.call("abandon", "--ref", "fim de " + str(self.journal.parent.name))
+            self.open(name)
+        report = json.loads(self.call("report", expected=1))["notices"]
+        self.assertEqual(["a", "b"], [Path(item["path"]).parent.name for item in report["previous"]])
+        self.assertIn("revisão bloqueada", report["items"][0])
+
+    def test_edited_earlier_journal_blocks_and_missing_one_is_shown(self):
+        self.open("a")
+        self.call("abandon", "--ref", "x")
+        first = self.journal
+        self.open("b")
+        with first.open("a") as stream:
+            stream.write("\n")
+        self.assertIn("foi alterado", self.call("check", expected=1))
+        first.unlink()
+        self.assertNotIn("foi alterado", self.call("check", expected=1))
+        self.assertEqual("indisponível", json.loads(self.call("report", expected=1))["notices"]["previous"][0]["status"])
+
+    def test_same_work_cannot_have_two_open_journals(self):
+        self.open("a")
+        self.assertIn("continue nele", self.open("b", expected=2))
+        self.open("b", cid="F001-T002-CA01")
+        self.open("c", "--demand", "corrigir rodapé", cid="CA1")
+        self.assertIn("continue nele", self.open("d", "--demand", "corrigir rodapé", cid="CA1", expected=2))
+        self.open("d", "--demand", "corrigir topo", cid="CA1")
+        self.assertIn("--demand", self.open("e", "--demand", "x\ny", cid="CA1", expected=2))
+
+    def test_other_demand_in_use_or_unreadable_does_not_block(self):
+        self.open("a", "--demand", "corrigir rodapé", cid="CA1")
+        first = self.journal
+        with first.open("r+b") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            self.assertIn("mesmo trabalho", self.open("b", "--demand", "corrigir rodapé", cid="CA1", expected=2))
+            self.assertIn("em uso", self.open("b", "--demand", "corrigir topo", cid="CA1"))
+        first.write_text(first.read_text() + "{quebrado\n")
+        self.open("c", "--demand", "corrigir menu", cid="CA1")
+
+    def test_identified_work_stays_where_the_next_init_looks(self):
+        folder = self.state / "xdg/sdd-forge/journals/a"
+        folder.mkdir(parents=True, mode=0o700)
+        for self.journal in (folder / "journal-1.jsonl", self.state / "journal.jsonl"):
+            for work in (("--criterion", CID + ":new", "--no-task", "x"), ("--criterion", "CA1:manual", "--demand", "corrigir rodapé")):
+                with self.subTest(journal=self.journal, work=work):
+                    self.assertIn("XDG_STATE_HOME", self.call(
+                        "init", "--observe-writes", "--review-verdicts", "--target-evidence", "--red-evidence", "--criterion-evidence",
+                        "--integrations", "core-only", "--profile", "light", *work, "--ref", "plan", expected=2))
+                    self.assertFalse(self.journal.exists())
+
+    def test_edited_journal_stays_altered_in_the_chain(self):
+        self.open("a")
+        first = self.journal
+        self.call("abandon", "--ref", "motivo original")
+        self.open("b")
+        self.call("abandon", "--ref", "x")
+        rows = [json.loads(line) for line in first.read_text().splitlines()]
+        rows[0]["at"] = "2099-01-01T00:00:00+00:00"
+        first.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.open("c")
+        status = {item["path"]: item["status"] for item in json.loads(self.call("report", expected=1))["notices"]["previous"]}
+        self.assertEqual("alterado", status[str(first)])
+
+    def test_work_without_task_names_what_it_replaces(self):
+        self.open("a", cid="CA1")
+        first = str(self.journal)
+        self.assertIn("abandon", self.open("b", "--replaces", first, cid="CA1", expected=2))
+        self.journal = Path(first)
+        self.call("abandon", "--ref", "x")
+        self.assertIn("--replaces", self.open("b", cid="CA1", expected=2))
+        same = str(Path(first).parent / "../a/journal.jsonl")
+        self.open("b", "--replaces", same, cid="CA1")
+        self.assertEqual([first], [item["path"] for item in json.loads(self.call("report", expected=1))["notices"]["previous"]])
+        self.open("c", "--demand", "outro trabalho", cid="CA1")
+        self.assertNotIn(first, self.call("report", expected=1))
+
+
+if __name__ == "__main__":
+    unittest.main()
