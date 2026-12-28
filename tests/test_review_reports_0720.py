@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from test_inventory_baseline_0721 import open_earlier
+from test_inventory_baseline_0721 import open_earlier, regularize_earlier
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'skills/sdd-implement/scripts/check-execution.py'
 
@@ -31,6 +31,7 @@ class ReviewReports(unittest.TestCase):
         self.call('review-start', '--ref', 'start')
 
     def call(self, action, *args, expected=0, data=None):
+        regularize_earlier(self.root, self.journal, action, args)
         p = subprocess.run([sys.executable, str(SCRIPT), action, str(self.journal), *args],
                            cwd=self.root, text=True, capture_output=True,
                            input=json.dumps(data) if data is not None else None)

@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 import test_observed_writes_0720 as fixture
-from test_inventory_baseline_0721 import ORIGIN, open_earlier, signed
+from test_inventory_baseline_0721 import ORIGIN, open_earlier, regularize_earlier, signed
 
 
 class ToolEvidence(unittest.TestCase):
@@ -30,6 +30,7 @@ class ToolEvidence(unittest.TestCase):
         self.init()
 
     def call(self, action, *args, expected=0, data=None):
+        regularize_earlier(self.root, self.journal, action, args)
         p = subprocess.run([sys.executable, str(self.script), action, str(self.journal), *args],
                            cwd=self.root, text=True, capture_output=True,
                            input=json.dumps(data) if data is not None else None)

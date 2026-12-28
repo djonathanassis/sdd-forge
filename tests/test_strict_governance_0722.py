@@ -4,7 +4,7 @@ import sys
 import unicodedata
 import unittest
 
-from test_inventory_baseline_0721 import JournalFlow
+from test_inventory_baseline_0721 import JournalFlow, original_verifier
 
 FLAGS = ("--observe-writes", "--review-verdicts", "--target-evidence", "--criterion", "CA1:manual", "--ref", "plan")
 
@@ -167,6 +167,106 @@ class Waiver(JournalFlow, unittest.TestCase):
         self.finish(close=False)
         self.call("close", "ATENDIDO", "checked", "--task", "F001-T001", "--delivery-file", name)
         self.assertNotIn("DISPENSA", self.call("check"))
+
+
+class Regularize(JournalFlow, unittest.TestCase):
+    """A journal opened before --profile and --integrations existed is readable, but closes only by today's rules."""
+
+    regularizes = False
+
+    def begin(self, *extra):
+        self.journal.unlink()
+        self.earlier(*FLAGS, *extra)
+
+    def regularize(self, profile="strict", mode="core-only", authorization="resposta citada", expected=0):
+        return self.mark("regularize", "--profile", profile, "--integrations", mode, "--authorization", authorization,
+                         expected=expected)
+
+    def test_earlier_journal_closes_only_after_regularizing(self):
+        self.begin()
+        self.review()
+        self.finish(close=False)
+        self.assertIn("REGULARIZATION_PENDING", self.call("report", "--resume"))
+        out = self.call("close", "ATENDIDO", "checked", expected=2)
+        self.assertIn("regularize", out)
+        self.assertIn("close-manual", out)
+        self.regularize()
+        self.assertIn("unlinked", self.call("close", "ATENDIDO", "checked", expected=2))
+        self.mark("waiver-decision", "--waiver", "unlinked", "--answer", "sim")
+        self.call("close", "ATENDIDO", "checked")
+        self.assertIn("regularizado em 20", self.call("check"))
+        self.regularize(expected=2)
+
+    def test_other_profiles_close_after_regularizing(self):
+        self.begin()
+        self.regularize("light")
+        self.review()
+        self.finish()
+
+    def test_regularizing_does_not_invent_the_missing_ponytail(self):
+        self.begin()
+        self.regularize(mode="complete")
+        self.mark("ponytail")
+        self.review()
+        self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
+        self.assertIn("no-ponytail", self.mark("handoff", expected=2))
+        self.assertIn("antes da regularização", self.call("report", expected=1))
+
+    def test_unjustified_regularization_is_refused(self):
+        self.regularize(expected=2)  # opened with both
+        self.begin()
+        (self.root / "AGENTS.md").write_text("- Perfil padrão: Strict fixo.\n- Modo de integrações: completo.\n")
+        before = self.journal.read_bytes()
+        for arguments in (("standard", "complete"), ("strict", "core-only"), ("strict", "complete", " ")):
+            with self.subTest(arguments=arguments):
+                self.regularize(*arguments, expected=2)
+                self.assertEqual(before, self.journal.read_bytes())
+        self.regularize(mode="complete")
+        self.assertIn("já", self.regularize(mode="complete", expected=2))
+
+    def test_declared_mode_is_kept(self):
+        self.with_mode("complete")
+        self.assertIn("outro modo", self.regularize(expected=2))
+        self.regularize(mode="complete")
+
+    def with_mode(self, mode):
+        """As the commits that had --integrations but not yet --profile."""
+        self.begin()
+        header = json.loads(self.journal.read_text())
+        self.journal.write_text(json.dumps(header | {"integrations": mode}) + "\n")
+
+    def test_missing_profile_does_not_relax_the_task_link(self):
+        self.with_mode("core-only")
+        task = self.root / "docs/features/F001-x/task.md"
+        task.parent.mkdir(parents=True)
+        task.write_text("# F001-T001 — Y\n")
+        self.mark("change", "--ca", "CA1", "--material", "no", "--environment", "no", "--path", "docs/features/F001-x/task.md")
+        self.mark("manual", "--ca", "CA1")
+        self.mark("read", "--name", "revisao")
+        self.assertIn("sem vínculo", self.mark("review-start", expected=2))
+        self.regularize("light")
+        self.assertIn("sem vínculo", self.mark("review-start", expected=2))
+
+    def test_policy_is_checked_again_at_close(self):
+        self.begin()
+        self.regularize("light")
+        (self.root / "AGENTS.md").write_text("- Perfil padrão: Strict fixo.\n")
+        self.mark("change", "--ca", "CA1", "--material", "no", "--environment", "no", "--path", "AGENTS.md")
+        self.review()
+        self.finish(close=False)
+        out = self.call("close", "ATENDIDO", "checked", expected=2)
+        self.assertIn("perfil strict", out)
+        self.assertIn("close-manual", out)
+
+    def test_closed_earlier_journal_stays_valid(self):
+        self.begin()
+        current, self.script = self.script, original_verifier()
+        self.review()
+        self.finish()
+        self.script = current
+        self.call("check")
+        self.call("check", "--historical")
+        self.assertIn("encerrado", self.regularize(expected=2))
 
 
 if __name__ == "__main__":

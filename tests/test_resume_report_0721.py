@@ -67,7 +67,7 @@ class ResumeReport(unittest.TestCase):
         self.finish()
         r = self.report('--resume')
         self.assertEqual(r['g4'], self.report()['g4'])
-        self.assertEqual(r['pending_checks'], ['WORKFLOW_CLOSE_PENDING'])
+        self.assertEqual(r['pending_checks'], ['REGULARIZATION_PENDING', 'WORKFLOW_CLOSE_PENDING'])
         self.call('close', 'ATENDIDO', 'private-close')
         r = self.report('--resume')
         self.assertEqual(r['pending_checks'], ['CONFIRM_DELIVERY_SCOPE'])

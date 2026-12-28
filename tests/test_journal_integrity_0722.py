@@ -7,7 +7,7 @@ import sys
 import time
 import unittest
 
-from test_inventory_baseline_0721 import JournalFlow, SCRIPT
+from test_inventory_baseline_0721 import JournalFlow, SCRIPT, regularize_earlier
 
 
 class Writer(JournalFlow, unittest.TestCase):
@@ -99,6 +99,7 @@ class CanonicalClose(JournalFlow, unittest.TestCase):
 
     def test_canonical_task_requires_snapshot(self):
         path = self.start()
+        regularize_earlier(self.root, self.journal, "close", ["ATENDIDO"])
         before = self.journal.read_bytes()
         out = self.call("close", "ATENDIDO", "checked", expected=2)
         self.assertIn(path, out)
@@ -118,6 +119,7 @@ class CanonicalClose(JournalFlow, unittest.TestCase):
         self.mark("change", "--ca", self.cid, "--material", "no", "--environment", "no",
                   "--path", other.relative_to(self.root).as_posix())
         self.prove()
+        regularize_earlier(self.root, self.journal, "close", ["ATENDIDO"])
         before = self.journal.read_bytes()
         out = self.call("close", "ATENDIDO", "checked", "--task", "F001-T009",
                         "--delivery-file", other.relative_to(self.root).as_posix(), expected=2)

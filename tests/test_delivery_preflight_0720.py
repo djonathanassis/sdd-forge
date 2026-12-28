@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 import unittest
 import test_authorization_0720 as auth
 from unittest.mock import patch
-from test_inventory_baseline_0721 import open_earlier
+from test_inventory_baseline_0721 import open_earlier, regularize_earlier
 
 VERIFIER = auth.SCRIPT.parents[2] / "sdd-implement/scripts/check-execution.py"
 SPEC = importlib.util.spec_from_file_location("delivery_fixture_journal", VERIFIER)
@@ -28,6 +28,7 @@ class DeliveryPreflight(unittest.TestCase):
     write_receipt = auth.Authorization.write_receipt
 
     def journal_cmd(self, *args, expected=0):
+        regularize_earlier(self.root, self.journal, args[0], args[1:])
         output = io.StringIO()
         cwd = os.getcwd()
         try:

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 import unittest
 import test_tool_evidence_0721 as fixture
-from test_inventory_baseline_0721 import ORIGIN, open_earlier, signed
+from test_inventory_baseline_0721 import ORIGIN, open_earlier, regularize_earlier, signed
 
 AUTH = "usuário aprovou plano rev. 3: CA1 new -> regression"
 LEGACY_0720 = Path(__file__).resolve().parents[1] / 'migration/v0.7.20/sdd-implement/scripts/check-execution.py'
@@ -567,6 +567,7 @@ class LegacyReceiptField(unittest.TestCase):
         (root / 'a.txt').write_text('x')
 
         def run(action, *args, data=None, expected=0):
+            regularize_earlier(root, journal, action, args)
             p = subprocess.run([sys.executable, str(fixture.fixture.SCRIPT), action, str(journal), *args], cwd=root,
                                text=True, capture_output=True, input=json.dumps(data) if data is not None else None)
             self.assertEqual(p.returncode, expected, p.stdout + p.stderr)

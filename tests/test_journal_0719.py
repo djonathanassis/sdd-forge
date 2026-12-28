@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from test_distribution import SKILLS
-from test_inventory_baseline_0721 import open_earlier
+from test_inventory_baseline_0721 import open_earlier, regularize_earlier
 
 SCRIPT = SKILLS / "sdd-implement/scripts/check-execution.py"
 
@@ -27,6 +27,7 @@ class Journal(unittest.TestCase):
         open_earlier(self.root, self.path, data={"criteria": [{"id": "CA1", "kind": "new"}], "ref": "plan"})
 
     def call(self, action, *args, data=None, expected=0):
+        regularize_earlier(self.root, self.path, action, args)
         p = subprocess.run([sys.executable, str(SCRIPT), action, str(self.path), *args],
                            input=json.dumps(data) if data is not None else None,
                            text=True, capture_output=True, cwd=self.root)

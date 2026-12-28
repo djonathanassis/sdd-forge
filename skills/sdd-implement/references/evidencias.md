@@ -75,7 +75,11 @@ python3 "$S" prepare "$J" --ref "geração em staging" -- docker run ...
 
 Use nos critérios o ID completo da tarefa (`F001-T001-CA01`, ou `F001-T001-CA1` se o registro usa CA1): é ele que vincula journal, documento, revisão e entrega. O init recusa IDs de tarefas diferentes, mistura com ID curto e, em projeto com tarefas documentadas, ID curto ou sem documento localizado. Trabalho legítimo sem tarefa canônica (por exemplo, Light) usa `--no-task "motivo real"`; sem tarefas documentadas, ID curto basta. ID completo sem documento localizado também é recusado no init, antes de haver evidência a perder. Dispensas aparecem em check e report (`waivers`); não as use para evitar registro existente.
 
-**Journals anteriores:** leitura, report e check histórico não mudam. Journal aberto antes da v0.7.22 não é migrado e segue as regras novas em review-start e close: prontidão do registro quando o ID vincula a tarefa, e snapshot ou `--no-delivery` no close. Com ID curto, review-start avisa que não conferiu e o vínculo é declarado em `close --task`. Prefira encerrar a tarefa aberta antes de atualizar as skills; com `--tool-evidence`, a atualização exige tool-update autorizado, nova revisão e verify. Verificador antigo não lê journal com evento ponytail.
+**Journals anteriores:** leitura, report e check histórico não mudam.
+
+Journal aberto sem `--profile` ou `--integrations` não é migrado e só fecha como ATENDIDO depois de regularizado: com autorização da pessoa, `python3 "$S" regularize "$J" --profile strict --integrations complete --authorization "resposta citada" --ref "motivo"` (valores conforme o `AGENTS.md` e o risco). A partir daí valem as regras atuais. Nada é provado para trás: no complete, o Ponytail não conferido fica como dispensa `no-ponytail`, mesmo que o evento venha depois. A alternativa é `close-manual` autorizado.
+
+Também valem a prontidão do registro no review-start, quando o ID vincula a tarefa, e o snapshot ou `--no-delivery` no close. Com ID curto e sem `--integrations` no init, review-start avisa que não conferiu e o vínculo é declarado em `close --task`. Prefira encerrar a tarefa aberta antes de atualizar as skills; com `--tool-evidence`, a atualização exige tool-update autorizado, nova revisão e verify. Verificador antigo não lê journal com evento ponytail.
 
 Para ambiente escrito à mão, após conferir os arquivos reais e antes da primeira prova de CA, a sequência pode ser (adapte IDs, caminhos e comandos):
 

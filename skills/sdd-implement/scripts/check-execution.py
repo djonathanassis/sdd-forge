@@ -591,10 +591,14 @@ def require_policy(root, args):
     need(args.observe_writes and args.review_verdicts and args.target_evidence and args.integrations and args.profile,
          "init exige --observe-writes, --review-verdicts, --target-evidence (recusa escrita não declarada), "
          "--integrations complete|core-only e --profile light|standard|strict, conforme AGENTS.md e o risco do G0")
+    return check_policy(root, args.profile, args.integrations)
+
+
+def check_policy(root, chosen, integrations):
     profile, mode = project_policy(root)
-    need(mode != "complete" or args.integrations == mode,
+    need(mode != "complete" or integrations == mode,
          "AGENTS.md fixa integrações completas; core-only exige decisão humana que altere essa política")
-    need(profile is None or PROFILES.index(args.profile) >= PROFILES.index(profile),
+    need(profile is None or PROFILES.index(chosen) >= PROFILES.index(profile),
          f"AGENTS.md fixa o perfil {profile}; perfil menor exige decisão humana que altere essa política")
     return f"POLÍTICA DO AGENTS.md: perfil mínimo {profile or 'não fixado'}; integrações {mode or 'não fixadas'}"
 
@@ -628,8 +632,9 @@ def require_ready(root, record):
         if "no_task" in record or not (task or documented):
             return
         text = "journal sem vínculo com a tarefa canônica; status e evidências por CA não conferidos"
-        need("integrations" not in record, text + "; abra novo journal com IDs como F001-T001-CA01 ou --no-task")
-        print("AVISO: " + text + " (journal sem --integrations)")
+        need("integrations" not in record or regularized_mode(record),
+             text + "; abra novo journal com IDs como F001-T001-CA01 ou --no-task")
+        print("AVISO: " + text + " (journal aberto sem --integrations)")
         return
     raw = (root / name).read_bytes()
     delivery_normalized(raw, task, Path(name).name)
@@ -664,6 +669,8 @@ def waiver_items(record):
         result["no-delivery"] = "sem snapshot de entrega (--no-delivery): " + record["no_delivery"]
     if "integrations" not in record:
         result["no-integrations"] = "integrações não declaradas no init: Ponytail não conferido"
+    elif record["integrations"]["mode"] == "complete" and regularized_mode(record):
+        result["no-ponytail"] = "Ponytail não conferido antes da regularização; o evento posterior não prova as escritas anteriores"
     elif record["integrations"]["mode"] == "complete" and record["integrations"]["ponytail"] != "declared":
         result["no-ponytail"] = "modo complete sem evento ponytail"
     return result
@@ -679,11 +686,24 @@ def decided(record):
 
 
 def show_waivers(record):
+    if "regularized" in record:
+        print(f"JOURNAL ANTERIOR regularizado em {record['regularized']['at'][:10]}: perfil {record['profile']}, "
+              f"integrações {record['integrations']['mode']}; não comprova o que faltou antes")
     for item in waivers(record):
         print("DISPENSA OU LIMITE: " + item)
     for item in decided(record):
         answer = json.dumps(item["answer"], ensure_ascii=False)  # a line break must not imitate checker output
         print(f"DECISÃO SOBRE DISPENSA {item['waiver']} ({DECLARED}), alvo={item['target']}: {answer}")
+
+
+def unregularized(record):
+    """Closing rules missing from a journal opened before init required them."""
+    return [name for name in ("profile", "integrations") if name not in record]
+
+
+def regularized_mode(record):
+    """The integration mode was only declared later: what came before it was never checked."""
+    return "integrations" in record.get("regularized", {}).get("missing", ())
 
 
 def undecided(record, target):
@@ -1077,7 +1097,7 @@ def rejection_summary(path, record):
             status = "recorded"
         allowed = COMMAND_EVENTS | set(MARK_EVENTS) | {
             "event", "run", "discard", "close", "close-manual", "abandon", "reopen",
-            "review-pass", "review-result", "review-interrupted", "record-delivery", "tool-update"}
+            "review-pass", "review-result", "review-interrupted", "record-delivery", "tool-update", "regularize"}
         for index, line in enumerate(data.splitlines(), 1):
             row = json.loads(line)
             need(isinstance(row, dict) and row.get("type") == "rejection", "diagnóstico inválido")
@@ -1183,6 +1203,11 @@ def log_contains_marker(path, marker):
             tail = data[-(len(needle) - 1):]
 
 
+def integrations_mode(mode):
+    return {"mode": mode, "ponytail": "not-declared",
+            "limit": "Declaração do executor; não prova invocação nem ordem real. Confira check-skill-trace.py."}
+
+
 def replay(path, extra=None, review_contents=None, reference_contents=None):
     need(path.is_file() and not path.is_symlink(), "journal ausente ou inválido")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
@@ -1212,8 +1237,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         record["no_task"] = header["no_task"]
     if "integrations" in header:
         need(header["integrations"] in ("complete", "core-only"), "modo de integrações inválido")
-        record["integrations"] = {"mode": header["integrations"], "ponytail": "not-declared",
-                                  "limit": "Declaração do executor; não prova invocação nem ordem real. Confira check-skill-trace.py."}
+        record["integrations"] = integrations_mode(header["integrations"])
     if "review_verdicts" in header:
         need(header["review_verdicts"] is True, "modo de veredito inválido")
         record["review_verdicts"] = True
@@ -1316,6 +1340,22 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             reviewed = verified = None
             refs.discard("verificacao")
             continue
+        if typ == "regularize":  # from here on, today's closing rules; earlier rows prove nothing new
+            missing = unregularized(record)
+            need(missing, "perfil e integrações já constam deste journal")
+            need(active is None and not pending and nonempty(row.get("authorization")) and nonempty(row.get("ref"))
+                 and row.get("profile") in PROFILES and row.get("integrations") in ("complete", "core-only"),
+                 "regularize exige --profile, --integrations, --authorization e --ref, sem comando pendente")
+            need("profile" in missing or row["profile"] == record["profile"], "o journal já declara outro perfil")
+            need("integrations" in missing or row["integrations"] == record["integrations"]["mode"],
+                 "o journal já declara outro modo de integrações")
+            if "profile" in missing:
+                record["profile"] = row["profile"]
+                record["waiver_decisions"] = {}
+            if "integrations" in missing:
+                record["integrations"] = integrations_mode(row["integrations"])
+            record["regularized"] = {"at": row.get("at", ""), "missing": missing}  # authorization/ref stay in the journal
+            continue
         if typ == "abandon":  # ends even an interrupted journal; it can never be an approval
             need(nonempty(row.get("ref")), "abandon exige motivo real")
             record["abandoned"] = row["ref"]
@@ -1344,6 +1384,9 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             if "no_delivery" in row:
                 record["no_delivery"] = row["no_delivery"]
             require_decided(record, row["target"])
+            need(row is not extra or not unregularized(record),  # closed journals keep the rules they closed by
+                 "journal anterior sem " + " e ".join(unregularized(record)) + ": com autorização da pessoa, registre "
+                 "regularize --profile ... --integrations ... --authorization ... --ref ..., ou use close-manual autorizado")
             if "delivery" in row:
                 need(valid_delivery(row["delivery"]), "snapshot de entrega inválido")
                 record["delivery"] = row["delivery"]
@@ -1917,6 +1960,8 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
             checks.append("OPEN_REVIEW")
         elif reviewed is None:
             checks.append("REVIEW_PENDING")
+        if unregularized(record):
+            checks.append("REGULARIZATION_PENDING")
         if undecided(record, reviewed):
             checks.append("WAIVER_DECISION_PENDING")
         if "bootstrap limpo final pendente" in errors:
@@ -1938,7 +1983,8 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
         "read_references": sorted(refs),
         "reference_access": reference_summary(record, refs),
         "preparation": preparation_summary(record), "integrations": record.get("integrations"),
-        "profile": record.get("profile"), "waivers": waivers(record), "waiver_decisions": decided(record),
+        "profile": record.get("profile"), "regularized": record.get("regularized"),
+        "waivers": waivers(record), "waiver_decisions": decided(record),
         "rejections": diagnostics, "attempts": attempt_summary(record),
         "tool_integrity": tools,
         "criteria_without_recorded_evidence": missing, "failed_steps": failures,
@@ -2000,6 +2046,7 @@ NEXT_ACTION = {
     "ROUND_CHANGED": "arquivos mudaram com a rodada aberta; registre review-interrupted e só então change",
     "REVIEW_BLOCKED": "a última revisão foi BLOQUEADA; leia os pareceres e corrija os achados antes de nova rodada",
     "REVIEW_PENDING": "leia revisao, refaça a evidência dos CA afetados pela última escrita e abra a rodada com review-start",
+    "REGULARIZATION_PENDING": "journal anterior às regras atuais; peça autorização e registre regularize (ou close-manual) antes do close",
     "WAIVER_DECISION_PENDING": "peça a decisão humana e registre waiver-decision",
     "CLEAN_BOOTSTRAP_PENDING": "leia verificacao e execute bootstrap na cópia limpa",
     "CLEAN_BOOTSTRAP_RETRY_PENDING": "repita a sequência de bootstrap desde o primeiro passo",
@@ -2018,7 +2065,7 @@ def next_action(state, root, summary):
         return ("a skill mudou com comando ou revisão em aberto e o journal não aceita a versão nova assim; "
                 "restaure a versão anterior da skill, ou registre abandon e abra outro")
     if active is None and record["events"][-1]["kind"] == "handoff" \
-            and set(checks) - {"WAIVER_DECISION_PENDING", "WORKFLOW_CLOSE_PENDING"}:
+            and set(checks) - {"REGULARIZATION_PENDING", "WAIVER_DECISION_PENDING", "WORKFLOW_CLOSE_PENDING"}:
         return "há pendência depois do handoff; registre reopen e rode active de novo"
     changed = summary["target"]["changed"]
     if changed and review["open_target"] is not None:
@@ -2318,7 +2365,8 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
               "delivery_target": record.get("delivery_target"),
               "reference_access": reference_summary(record, refs),
               "preparation": preparation_summary(record), "integrations": record.get("integrations"),
-              "profile": record.get("profile"), "waivers": waivers(record), "waiver_decisions": decided(record),
+              "profile": record.get("profile"), "regularized": record.get("regularized"),
+              "waivers": waivers(record), "waiver_decisions": decided(record),
               "rejections": diagnostics, "attempts": attempt_summary(record),
               "tool_integrity": tools,
               "verification": [
@@ -2418,7 +2466,7 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "abandon", "tool-update", "review-pass", "review-result", "review-interrupted", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "abandon", "regularize", "tool-update", "review-pass", "review-result", "review-interrupted", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
         descriptions = {
             "report": "Resumo JSON somente leitura de evidências e pendências; não aprova G4.",
             "review-pass": "Modo legado: registre dois pareceres reais sem bloqueio.",
@@ -2518,7 +2566,10 @@ def journal_main():
             if action == "red":
                 p.add_argument("--failure-kind", choices=("functional", "bootstrap"))
                 p.add_argument("--expect-failure", help="Trecho literal específico esperado no log, sem segredos.")
-        if action in ("close-manual", "tool-update"):
+        if action == "regularize":
+            p.add_argument("--profile", choices=PROFILES, required=True)
+            p.add_argument("--integrations", choices=("complete", "core-only"), required=True)
+        if action in ("close-manual", "tool-update", "regularize"):
             p.add_argument("--authorization", required=True)
             p.add_argument("--ref", required=True)
         if action == "abandon":
@@ -2671,6 +2722,15 @@ def run_action(args, path, command):
             replay(path, entry)
             append(path, entry)
             print("FERRAMENTAL ATUALIZADO — " + entry["before"] + " -> " + manifest_hash(entry["tool_manifest"]))
+            return 0
+        if args.action == "regularize":  # declares rules, not evidence; the later close needs the matching tool
+            policy = check_policy(root, args.profile, args.integrations)
+            entry = {"type": "regularize", "profile": args.profile, "integrations": args.integrations,
+                     "authorization": args.authorization, "ref": args.ref}
+            replay(path, entry)
+            append(path, entry)
+            print(policy)
+            print("JOURNAL REGULARIZADO — autorização declarada pelo agente; o que faltou antes continua sem prova.")
             return 0
         # abandon approves nothing; reopen only withdraws handoff and the next one needs the matching tool
         if args.action not in ("reopen", "abandon"):
@@ -2916,6 +2976,12 @@ def run_action(args, path, command):
                 append(path, entry)
                 print(f"G4 {args.state}: {args.ref}")
                 return 1
+            if "regularized" in record:  # AGENTS.md may have been edited since
+                try:
+                    check_policy(root, record["profile"], record["integrations"]["mode"])
+                except JournalError as exc:
+                    raise JournalError(f"{exc}; este journal foi regularizado com outra política: abra novo journal "
+                                       "ou use close-manual autorizado")
             errors = journal_errors(state, root, diagnostics=rejection_summary(path, record))
             if errors:
                 reject(path, "close", "; ".join(errors), "PendingEvidence")

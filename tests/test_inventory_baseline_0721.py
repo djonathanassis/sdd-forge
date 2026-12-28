@@ -36,6 +36,14 @@ def open_earlier(root, journal, *args, data=None):
     journal.chmod(0o600)
 
 
+def regularize_earlier(root, journal, action, args):
+    """A journal opened before --profile and --integrations closes only after an explicit regularization."""
+    text = journal.read_text() if action == "close" and args[0] == "ATENDIDO" else ""
+    if text and "integrations" not in json.loads(text.splitlines()[0]) and '"type": "regularize"' not in text:
+        subprocess.run([sys.executable, str(SCRIPT), "regularize", str(journal), "--profile", "light", "--integrations",
+                        "core-only", "--authorization", "fixture", "--ref", "fixture"], cwd=root, check=True, capture_output=True)
+
+
 ORIGIN = ("--standards-origin", "subagent", "--spec-origin", "subagent")
 
 
@@ -178,6 +186,7 @@ class JournalFlow:
                   "--profile", "light", "--criterion", "CA1:manual", "--ref", "plan")
 
     script = SCRIPT
+    regularizes = True  # False where the test is about the regularization itself
 
     def earlier(self, *args):
         open_earlier(self.root, self.journal, *args)
@@ -188,6 +197,8 @@ class JournalFlow:
         self.earlier("--observe-writes", "--review-verdicts", "--target-evidence", "--criterion", "CA1:manual", "--ref", "plan")
 
     def call(self, action, *args, expected=0, data=None):
+        if self.regularizes and self.script == SCRIPT:  # the original verifier does not know the event
+            regularize_earlier(self.root, self.journal, action, args)
         p = subprocess.run([sys.executable, str(self.script), action, str(self.journal), *args],
                            cwd=self.root, text=True, capture_output=True,
                            input=json.dumps(data) if data is not None else None)

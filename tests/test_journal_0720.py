@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from test_inventory_baseline_0721 import open_earlier
+from test_inventory_baseline_0721 import open_earlier, regularize_earlier
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/sdd-implement/scripts/check-execution.py"
 
@@ -21,6 +21,7 @@ class TypedJournal(unittest.TestCase):
         (self.root / "app.txt").write_text("initial")
 
     def call(self, action, *args, expected=0, data=None):
+        regularize_earlier(self.root, self.path, action, args)
         result = subprocess.run([sys.executable, str(SCRIPT), action, str(self.path), *args],
                                 cwd=self.root, capture_output=True, text=True,
                                 input=json.dumps(data) if data is not None else None)
