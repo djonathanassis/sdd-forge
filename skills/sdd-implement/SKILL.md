@@ -12,8 +12,8 @@ Módulo do Modular SDD v0.7.21, inspirado em implement da Full Cycle. Entrada vi
 
 `S` é o caminho absoluto de `scripts/check-execution.py` desta skill. Na raiz Git do projeto, com o plano já apresentado:
 
-1. `python3 "$S" active --root .` (com `--task F001-T001`, se houver ID). Código 0: `J` é o journal mostrado; não rode `init`, mas cumpra os passos 2 a 4 que faltarem. Código 1: abra um no passo 2. Código 2 ou 3: siga a mensagem; na dúvida, mostre-a ao usuário.
-2. Leia `references/evidencias.md` integralmente uma vez, sem limite fixo de linhas, e, sem journal aberto, rode o `init` de lá (cria `J`) com `--integrations` conforme o AGENTS.md e `--profile` conforme o G0.
+1. `python3 "$S" active --root .` (com `--task F001-T001`, se houver ID). Código 0: `J` é o journal mostrado; não rode `init`, mas cumpra os passos 2 a 4 que faltarem. Código 1: abra um no passo 2. Código 2 ou 3: siga a mensagem (só docs sem tarefa: sem journal); na dúvida, pergunte.
+2. Leia `references/evidencias.md` integralmente uma vez, sem limite fixo de linhas, e, sem journal aberto, rode o `init` (cria `J`) com `--integrations` conforme o AGENTS.md e `--profile` conforme o G0.
 3. No modo completo, invoque a skill `ponytail` e rode `python3 "$S" ponytail "$J" --ref "invocação, origem e nível"`.
 4. Havendo CA automatizável, invoque a skill `tdd` e rode `python3 "$S" tdd "$J" --ref "skill e seam"`.
 
@@ -56,7 +56,7 @@ Confirme a sincronização dos documentos afetados antes da rodada final; se ain
 
 O agente que encerra a tarefa executa a verificação completa após código, revisão e sincronização; aguarde resultados reais e reexecute após correções. Registre no artefato canônico, sem segredos, categoria por CA, Red natural/teste nascido verde, comandos, resultados e limitações. G4 só é atendido com critérios, contratos, testes aplicáveis e documentação verificados, sem impedimentos materiais ou evidências obrigatórias pendentes.
 
-Emita handoff com caminho do journal, resultado do check, evidências por critério, revisão do delta final, bootstrap aplicável e limitações. Transfira controle ao sdd-workflow na mesma sessão, sem pedir novo comando ao usuário; se chamado diretamente, invoque sdd-workflow para a conferência de encerramento, sem reiniciar G0–G3. Só o workflow registra G4. Use o resumo fiel de evidencias.md; confronte com logs, sem reproduzi-los integralmente.
+Emita handoff com caminho do journal, resultado do check, evidências por critério, revisão do delta final, bootstrap aplicável e limitações. Transfira controle ao sdd-workflow na mesma sessão, sem pedir novo comando ao usuário; se chamado diretamente, invoque sdd-workflow para a conferência de encerramento, sem reiniciar G0–G3. Só o workflow registra G4. Use o resumo fiel de evidencias.md; confronte com logs, sem copiá-los.
 
 ## 5. Entregar
 

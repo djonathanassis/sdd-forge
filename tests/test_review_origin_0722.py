@@ -141,6 +141,89 @@ class Origin(JournalFlow, unittest.TestCase):
                       str(self.state / "spec.txt"), "--standards-origin", "subagent", "--spec-origin", "subagent", expected=2)
         self.assertIn("--standards-transcript", p)
 
+    def test_refused_report_says_what_was_found_and_how_to_recover(self):
+        target = "SDD-TARGET: " + self.target
+        self.report("standards")
+        for text, found in (("x\nSDD-REVIEW: PASS\n", "nenhuma linha SDD-TARGET"),
+                            (f"{target}\nx\nSDD-REVIEW: PASS\n", "fora da penúltima linha"),
+                            (f"{target}\n{target}\nSDD-REVIEW: PASS\n", "2 linhas SDD-TARGET"),
+                            (f"x\nSDD-TARGET: {'a' * 64}\nSDD-REVIEW: PASS\n", "outro alvo"),
+                            ("x\nSDD-TARGET: senha\nSDD-REVIEW: PASS\n", "outro alvo")):
+            with self.subTest(found):
+                self.report("spec", text)
+                out = self.result(expected=2)
+                self.assertIn(found, out)
+                self.assertIn("penúltima", out)
+                self.assertIn("mesmo revisor", out)
+                self.assertNotIn("senha", out)
+        self.transcript("standards", f"Tudo certo.\n{target}")
+        out = self.result("--standards-transcript", "standards", expected=2)
+        self.assertIn("falta a linha SDD-REVIEW", out)
+        self.assertIn("mesmo revisor", out)
+        self.report("spec")
+        self.result()  # following the way out works
+
+    def test_round_opening_gives_the_last_two_lines_ready(self):
+        self.report("standards")
+        self.report("spec")
+        self.result()
+        out = self.mark("review-start")
+        self.assertIn(f"SDD-TARGET: {self.target}\nSDD-REVIEW: PASS ou BLOCKED", out)
+        self.assertIn("Não edite nada", out)
+
+    def test_summary_with_a_real_id_is_compared_without_being_asked(self):
+        original = f"parecer longo, com ressalvas\nSDD-TARGET: {self.target}\nSDD-REVIEW: PASS\n"
+        self.transcript("a1b2c3d4", original)
+        self.report("standards")
+        self.report("spec")
+        origin = ("--standards-origin", "subagent", "--spec-origin", "human", "--standards", "subagente Standards a1b2c3d4")
+        out = self.result(expected=2, origin=origin)
+        self.assertIn("não um resumo", out)
+        self.assertIn("--standards-transcript a1b2c3d4", out)
+        self.transcript("a1b2c3d4", "sem as linhas pedidas")  # the verdict was added by whoever wrote the file
+        self.assertIn("falta a linha SDD-REVIEW", self.result(expected=2, origin=origin))
+        self.transcript("a1b2c3d4", original)
+        self.report("standards", original)
+        self.result(origin=origin)
+        self.assertEqual("igual ao da transcrição", self.rounds()[0]["reviewers"]["Standards"]["text"])
+
+    def test_id_of_a_subagent_declared_as_human_is_compared_too(self):
+        self.transcript("a1b2c3d4", f"ruim\nSDD-TARGET: {self.target}\nSDD-REVIEW: BLOCKED")
+        self.report("standards")
+        self.report("spec")
+        origin = ("--standards-origin", "human", "--spec-origin", "human", "--standards", "pessoa a1b2c3d4")
+        self.assertIn("não um resumo", self.result(expected=2, origin=origin))
+        self.report("standards", f"ruim\nSDD-TARGET: {self.target}\nSDD-REVIEW: BLOCKED")
+        self.assertIn("não combina com origem human", self.result(expected=2, origin=origin))
+
+    def test_transcript_that_cannot_be_compared_stays_unproven(self):
+        self.report("spec")
+        origin = ("--standards-origin", "subagent", "--spec-origin", "human", "--standards", "a1b2c3d4")
+        for row in ({"cwd": str(self.state)}, {"timestamp": None}, {"isSidechain": False}):
+            with self.subTest(row):
+                text = self.report("standards").read_text()
+                self.transcript("a1b2c3d4", text, **row)
+                self.result(origin=origin)
+                self.assertEqual("origem declarada", self.rounds()[-1]["reviewers"]["Standards"]["text"])
+                self.mark("read", "--name", "revisao")
+                self.target = self.mark("review-start").split("ALVO SHA-256: ")[1].split()[0]
+                self.report("spec")
+
+    def test_waiver_tells_that_a_transcript_was_there(self):
+        self.transcript("outro", "x")
+        self.report("standards")
+        self.report("spec")
+        self.result()
+        self.assertIn("havia transcrição de subagente", self.call("check", expected=1))
+        self.assertEqual([True], [r["transcript_seen"] for r in self.rounds()[0]["reviewers"].values() if "transcript_seen" in r])
+
+    def test_waiver_does_not_mention_what_was_not_there(self):
+        self.transcript("outro", "x", cwd=str(self.state))
+        self.report("standards")
+        self.report("spec")
+        self.result()
+        self.assertNotIn("havia transcrição", self.call("check", expected=1))
+
     def test_round_opening_shows_the_command_and_a_declared_text_is_shown_as_such(self):
         self.report("standards")
         self.report("spec")

@@ -61,6 +61,13 @@
   - Menos atrito (MEL-127): `manual` complementa CA com prova automática, `prepare` é aceito depois de mudança de ambiente, e o plano compara valores fixos com spec e LLD. `evidencias.md` foi dividida: casos raros ficam em `evidencias-casos.md`, lidos sob demanda.
   - `.env` (MEL-120, opcional, Claude Code): `install.sh --protect-env` acrescenta a regra nativa que recusa a leitura de `.env`; `--unprotect-env` remove. Não cobre scripts nem outros comandos de shell.
 
+- Correções após o I6-R4 (I6-R5), sem nova rodada com agentes reais. Journals já fechados não mudam.
+  - Tipo do CA no recomeço (MEL-123): **muda o uso:** CA `new` sem Red e Green comprovados não recomeça como `regression`; CA que era `new`, mesmo comprovado, virar `environment` ou `manual` exige `init --kind-authorization "resposta citada"`, dispensa visível que no Strict pede decisão humana e não passa para o journal seguinte. O verificador anterior não lê journal novo que cite journals anteriores ou registre transcrição não conferida.
+  - Mensagens (MEL-127): recusas de Red, de parecer e de prova de ambiente dizem o que foi encontrado e o próximo passo; `review-start` imprime as duas linhas finais do parecer.
+  - Pareceres (MEL-054, ainda parcial): **muda o uso:** arquivo identificado com o ID de um subagente é comparado com a transcrição, mesmo sem `--*-transcript`, e recusado se diferir. Sem ID, a dispensa informa se havia transcrição não conferida.
+  - Retomada (MEL-129): com outros trabalhos abertos e identificados, `active` lista as saídas em vez de recusar; mudança só documental, sem tarefa, segue sem journal.
+  - Antes da revisão (MEL-119): **muda o uso:** `review-start` recusa número de comando na evidência e tipo de CA diferente do journal; avisa se não há suíte completa registrada.
+
 ## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19)
 
 ### Confiabilidade operacional

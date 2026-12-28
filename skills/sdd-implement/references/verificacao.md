@@ -20,7 +20,7 @@ Carregue após implementação e revisão, antes de executar qualquer bootstrap 
 - Confira o delta de instruções e artefatos gerados conforme SKILL.md: conflitos materiais resolvidos, comandos canônicos sincronizados com a execução real, evidências preservadas e resíduos descartáveis tratados sem afetar arquivos do usuário. Não considere G4 atendido com conflito material de instruções pendente.
 
 - Confira os documentos afetados com os respectivos donos. Atualize situação de itens somente após evidência; diferencie previsto e existente. Referencie contratos canônicos e ADRs, sem duplicar fatos. Se houver mudança material, reabra aprovações necessárias; não reescreva plano aprovado nem documentos para mascarar falha.
-- Registre evidências e status em task.md ou entrada canônica equivalente, com referências aos recibos e pareceres do journal privado; o plan.md mantém a previsão aprovada, não crie relatório permanente de testes ou code review por tarefa. Não duplique status no tasks.md Strict. A aprovação do G4 não significa que merge obrigatório já aconteceu.
+- Registre evidências e status em task.md ou entrada canônica equivalente, com referência ao journal privado e o resultado por CA, sem número de comando (ele muda a cada correção; fica no report); o plan.md mantém a previsão aprovada, não crie relatório permanente de testes ou code review por tarefa. Não duplique status no tasks.md Strict. A aprovação do G4 não significa que merge obrigatório já aconteceu.
 
 ## Verificação completa e conclusão
 

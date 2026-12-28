@@ -78,6 +78,26 @@ class Active(JournalFlow, unittest.TestCase):
         self.assertNotIn("AVISO", self.active(0, "--use", str(first)))
         self.assertEqual(before, first.read_bytes())
 
+    def test_other_identified_works_offer_a_way_for_documents(self):
+        self.open("a", "--demand", "frete grátis")
+        for journals in ("one", "two"):
+            with self.subTest(journals):
+                if journals == "two":
+                    self.open("b", "--demand", "quantidade no resumo")
+                out = self.active(3 if journals == "one" else 2)
+                self.assertIn("só documentos", out)
+                self.assertIn("--demand", out)
+                self.assertNotIn("RETOMADA RECUSADA", out)
+
+    def test_real_ambiguity_is_still_a_refusal(self):
+        self.open("a", "--demand", "frete grátis")
+        with self.journal.open("rb") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            self.open("b", "--demand", "outra")
+            out = self.active(2)
+        self.assertIn("RETOMADA RECUSADA", out)
+        self.assertNotIn("só documentos", out)
+
     def test_only_an_open_journal_of_the_project_can_be_chosen(self):
         self.open("a", "--demand", "corrigir rodapé")
         for wrong in (self.state / "nada.jsonl", self.dir / "b/journal.jsonl"):

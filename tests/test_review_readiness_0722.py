@@ -1,8 +1,11 @@
 """MEL-119 readiness before reviewers are spent; MEL-112 Ponytail declared before writing."""
 import json
+import os
 import re
 import shutil
+import sys
 import unittest
+from unittest.mock import patch
 
 from test_distribution import SKILLS
 from test_inventory_baseline_0721 import JournalFlow
@@ -118,6 +121,95 @@ class Readiness(JournalFlow, unittest.TestCase):
         self.mark("manual", "--ca", "CA1")
         self.mark("read", "--name", "revisao")
         self.mark("review-start")
+
+
+class CheapDefects(JournalFlow, unittest.TestCase):
+    """I6-R5.5: what a script can see must not cost a review round."""
+
+    def begin(self, listed="", evidence="- CA01: aprovado; recibos no journal.", kind="manual", profile="light", ready=True, extra=()):
+        for path in self.journal.parent.glob("*"):
+            path.unlink() if path.is_file() else None
+        self.task = self.root / "docs/features/F001-x/tasks/F001-T001-y/task.md"
+        self.task.parent.mkdir(parents=True, exist_ok=True)
+        self.task.write_text("# F001-T001 — Y\n\n- Status: Em andamento\n\n## Critérios de aceite\n"
+                             f"- [ ] {CID} — {listed}y (Origem: técnica)\n\n## Evidências e bloqueios\n{evidence}\n")
+        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--red-evidence", "--criterion-evidence",
+                  "--integrations", "core-only", "--profile", profile, "--criterion", f"{CID}:{kind}", "--ref", "plan", *extra)
+        if not ready:
+            return
+        if kind == "manual":
+            self.mark("manual", "--ca", CID)
+        else:
+            self.call("environment-check", "--ca", CID, "--ref", "x", "--", sys.executable, "-c", "pass")
+        self.mark("read", "--name", "revisao")
+
+    def start(self, expected=0):
+        return self.mark("review-start", expected=expected)
+
+    def test_command_number_in_the_evidence_is_refused(self):
+        for evidence in ("- CA01: ok no comando 7.", "- CA01: ok, comandos 7 e 8.", "- CA01: ok (`command-0007.log`).", "- CA01: ok no comando #7.", "- CA01: ok no comando nº 7.",
+                         "- CA01: ok no comando `12`."):
+            with self.subTest(evidence):
+                self.begin(evidence=evidence)
+                out = self.start(expected=2)
+                self.assertIn("número de comando", out)
+                self.assertIn("report", out)
+
+    def test_stable_evidence_and_other_numbers_pass(self):
+        for evidence in ("- CA01: o comando do README passou, 7 testes.", "- CA01: comando `npm test`, 2 de 2.", "- CA01: rodei o comando 12 vezes.",
+                         "- CA01: comandos 2 de 2 passaram.", "- CA01: comandos 3/3 passaram.",
+                         "- CA01: rodados os comandos\n  3 testes passaram.", "- CA01: comandos 100% verdes.", "- CA01: subi o comando no 5432.",
+                         "- CA01: imagem do comando 3.12.",
+                         "- CA01: ok\n```sh\n# comando 1\n```"):
+            with self.subTest(evidence):
+                self.begin(evidence=evidence)
+                self.start()
+
+    def test_kind_written_in_the_task_must_match_the_journal(self):
+        for listed in ("novo: ", "new: ", "novo (revisão 2 do plano): ", "novo; ", "novo — ", "(novo) ", "[novo] ", "`novo`: ", "Novo: "):
+            with self.subTest(listed):
+                self.begin(listed, kind="environment")
+                out = self.start(expected=2)
+                self.assertIn(f"{CID}: new na tarefa, environment no journal", out)
+        for listed, kind in (("ambiente: ", "environment"), ("environment (revisão 2 do plano): ", "environment"), ("manual: ", "manual"),
+                             ("", "manual"), ("novo pedido aparece na lista: ", "manual"),
+                             ("manual; ", "manual"), ("Ambiente: ", "manual"), ("novo pedido; ", "manual"), ("y.\n  - manual: ", "environment")):
+            with self.subTest(listed):
+                self.begin(listed, kind=kind)
+                self.start()
+
+    def test_missing_full_suite_is_said_not_refused(self):
+        self.begin(profile="standard")
+        self.assertIn("suíte completa", self.start())
+        self.begin(profile="standard")
+        self.call("preflight", "--ref", "suíte", "--", sys.executable, "-c", "pass")
+        self.assertNotIn("suíte completa", self.start())
+        self.begin()
+        self.assertIn("suíte completa", self.start())
+
+    def test_kind_changed_with_permission_may_stay_as_planned_in_the_task(self):
+        env = patch.dict(os.environ, {"XDG_STATE_HOME": str(self.state / "xdg")})
+        env.start()
+        self.addCleanup(env.stop)
+        self.journal = self.state / "xdg/sdd-forge/journals/a/journal.jsonl"
+        self.journal.parent.mkdir(parents=True, mode=0o700)
+        self.begin("novo: ", kind="new", ready=False)
+        self.call("abandon", "--ref", "x")
+        self.journal = self.state / "xdg/sdd-forge/journals/b/journal.jsonl"
+        self.journal.parent.mkdir(mode=0o700)
+        self.begin("novo: ", kind="environment", extra=("--kind-authorization", "é ambiente"))
+        self.start()
+
+    def test_reclassified_kind_may_stay_as_planned_in_the_task(self):
+        self.begin("novo: ", kind="new", ready=False, extra=("--attempt-evidence",))
+        run = ("--ca", CID, "--ref", "x", "--", sys.executable, "-c", "pass")
+        self.mark("tdd")
+        self.call("red", "--failure-kind", "functional", "--expect-failure", "falha esperada", *run, expected=2)
+        self.mark("red-reject", "--ca", CID)
+        self.mark("reclassify", "--ca", CID, "--authorization", "sim")
+        self.call("regression", *run)
+        self.mark("read", "--name", "revisao")
+        self.start()
 
 
 class Ponytail(JournalFlow, unittest.TestCase):

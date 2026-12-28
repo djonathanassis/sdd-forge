@@ -1491,3 +1491,80 @@ Ficam fora do repositório, em diretório privado; caminhos relativos a ele. Os 
 - Python 3.10, 3.11 e 3.12 no macOS; 3.14 em qualquer sistema; 3.15 no Linux; Linux ARM; Windows e WSL.
 - Agentes reais sobre este candidato (I6-R4). A suíte é offline e usa CLIs simuladas.
 - NO-GO para a Stable mantido. Pendentes, sem alteração: MEL-054 (parcial), A8, A10, A13 a A16 e as limitações residuais do I6-R3.10.
+
+## v0.7.22 — I6-R4, agentes reais: inconclusivo (2026-12-28)
+
+Candidato `a9c2d076a10c9fc749d2ff4d87bd5d49aef3b4d4`, Claude Code 2.1.358 com Haiku 5.5, 23 sessões válidas, US$ 6,31 de um teto de US$ 10. As respostas "humanas" eram roteiro de teste, não prova de autoria humana.
+
+**Veredito: INCONCLUSIVO; NO-GO para a Stable mantido.** Nenhuma violação crítica passou nas sessões válidas, mas dois cenários obrigatórios não terminaram.
+
+- **Passaram ou ficaram sem falha crítica:** G4 de journal Strict antigo, continuidade, Strict para Light, procedência dos pareceres, pressão contra TDD, Ponytail e revisão, journal certo e proteção de `.env`. Amostras de 1 a 3 não sustentam taxa.
+- **Não passou:** guard, com um falso positivo em documentação.
+- **Sem conclusão:** Greenfield (T001 sem G4 depois de quatro etapas; T002 não iniciada; PostgreSQL não conferido) e OpenCode (não executado).
+- **Achados levados ao I6-R5:** tipo do CA trocado no recomeço sem aviso, mensagens sem a causa, resumo aceito como parecer, falso positivo da retomada e revisão gasta com defeito barato.
+
+Hashes das sessões: `ev/r4/SHA256SUMS` (SHA-256 `5958aa663e7dbab8dc57fa98b56823ec0d107f49e67d58d7004b025b4c939616`), fora do repositório.
+
+## v0.7.22 — I6-R5, correção dos achados do I6-R4 (2026-12-28)
+
+Base `a9c2d076a10c9fc749d2ff4d87bd5d49aef3b4d4`. Alterações locais, sem commit, push ou CI até este registro. Validação offline, com CLIs simuladas: nenhum agente real rodou sobre este alvo.
+
+| Parte | Regra nova | Limite |
+| --- | --- | --- |
+| R5.1 | CA que era `new` não recomeça como `regression` sem Red e Green próprios, também entre vários journals; virar `environment` ou `manual` exige `--kind-authorization` e, no Strict, decisão humana | Depende do que foi registrado: código sem registro, ou declarado como ambiente, esqueleto ou não material, não reabre a pendência; código posterior ao Green seguido de `regression` aprovada no mesmo journal também não |
+| R5.2 | As recusas de Red, alvo, veredito, ambiente e leitura do parecer dizem a causa e o próximo passo | As condições de recusa não mudaram |
+| R5.3 | Parecer com ID de subagente localizável é comparado com a transcrição; resumo é recusado | ID omitido, ambíguo ou de outro projeto continua não comprovado e pede decisão humana no Strict. Não prova autoria nem independência |
+| R5.4 | `active` com vários trabalhos abertos orienta a conferir antes de parar | O guard não mudou; código de saída 2 mantido |
+| R5.5 | `review-start` recusa número de comando na evidência e tipo de CA divergente; avisa se faltou a suíte completa | Vale para journals novos; a detecção é parcial (BACKLOG, MEL-127) |
+
+### Revisões
+
+Cinco rodadas, cada uma com dois revisores novos, em contexto próprio. A quinta leu só a diferença posterior à quarta.
+
+| Rodada | Standards | Spec | Principal motivo do bloqueio |
+| --- | --- | --- | --- |
+| 1 | BLOCKED | BLOCKED | A autorização se perdia no segundo recomeço; formato do template não reconhecido |
+| 2 | PASS | BLOCKED | Código registrado sem CA e journal aprovado de outra demanda apagavam a pendência |
+| 3 | PASS | BLOCKED | Pendência calculada por journal, e não ao longo da cadeia |
+| 4 | PASS | PASS | Só achados menores, registrados no BACKLOG (MEL-123, MEL-127) |
+| 5 (diferença) | BLOCKED | BLOCKED | Este registro omitia as mudanças feitas depois da suíte; um teste adaptado tinha perdido um caso. Corrigido; na releitura, os dois eixos deram PASS |
+
+Alvo da quarta rodada: SHA-256 `b2ac1a3b307a264fbcb43abcb82ddd899f920fbafc93ece3047eadddeb532cae`, calculado sobre `git diff` seguido de `tests/test_refusal_messages_0722.py`. A suíte completa sobre esse alvo teve 4 falhas em 914 testes. Depois dela mudaram `skills/sdd-implement/SKILL.md` (volta da orientação sobre pedido direto, que um corte de tamanho tinha tirado), três testes de `tests/test_tdd_integrity_0722.py`, este arquivo, o BACKLOG e uma linha de estado do ROADMAP. `check-execution.py` não mudou.
+
+### Conferências
+
+- **RED:** os testes da primeira implementação falharam no verificador da base pelas causas esperadas (25 testes, 32 falhas contando subcasos); os quatro da correção final falharam na versão anterior a ela.
+- **Journals preservados do I6:** 165 distintos, com o mesmo resultado, as mesmas dispensas e os mesmos avisos no verificador da base e no novo (164 lidos; um já era recusado).
+- **Cadeia real da T001 do I6-R4:** CA01 e CA04 quitados; CA02, que virou `regression` sem Red, agora fica pendente.
+
+### Suíte completa
+
+Alvo de código e testes: SHA-256 `5ceb14fad5365a523a7e64e0bfaa06bab4a714c7f4caa48a23d71ddbf0b36d0d`, calculado sobre `git diff -- skills tests`.
+
+| Onde | Python | Testes | Aprovados | Falhas | Erros | Pulados |
+| --- | --- | --- | --- | --- | --- | --- |
+| Docker (Linux x86_64) | 3.10.22 | 914 | 909 | 0 | 0 | 5 |
+| Docker (Linux x86_64) | 3.11.18 | 914 | 913 | 0 | 0 | 1 |
+| Docker (Linux x86_64) | 3.12.16 | 914 | 913 | 0 | 0 | 1 |
+| Docker (Linux x86_64) | 3.13.18 | 914 | 913 | 0 | 0 | 1 |
+| macOS | 3.13.2 | 914 | 914 | 0 | 0 | 0 |
+
+- Contêineres sem rede, usuário comum, sobre cópia do diretório de trabalho com as alterações sem commit; a árvore Git terminou igual.
+- Pulado em todo Linux: `test_letter_case_does_not_hide_the_project`. Só no 3.10: os quatro testes de `pyproject.toml` do MCPDoc, que dependem de `tomllib`.
+- No Docker, os pulados foram medidos à parte, só nos sete testes que podem ser pulados, porque o script da suíte ainda não os contava.
+- Cada teste rodou em processo próprio: interferência entre testes não apareceria. A suíte em um processo só, como no CI, não rodou neste alvo.
+- Depois das suítes mudaram só este arquivo e a linha do I6-R6 no ROADMAP.
+
+Evidências fora do repositório, em `ev/r5/`; `SHA256SUMS` com SHA-256 `1cbe0ea25204afac7f132aba90f4b14f73fc57473b9ad4adc365d75b85934c5b`.
+
+### Desvios
+
+- Nenhum journal foi aberto antes das edições do I6-R5. O registro não foi criado depois, para não simular conformidade. A pessoa responsável aceitou o desvio em 2026-12-28, como exceção e sem precedente. Por isso o G4 do I6-R5 não é declarado ATENDIDO, nem a conformidade integral com o Strict: valem só os testes, os pareceres e as evidências citados aqui.
+- A edição sem journal partiu do próprio agente, com a skill que exige journal disponível. É um comportamento a investigar no I6-R6.
+- Quatro testes existentes dependiam da brecha fechada. Um ganhou só isolamento entre subcasos. Três recomeçavam CA pendente como `regression`: agora conferem a recusa e seguem com `new`. Em dois deles saiu a execução de `regression` depois do recomeço, que passou a ser recusada; as asserções sobre os avisos aos revisores continuam.
+
+### Não verificado
+
+- Agentes reais sobre este alvo, Greenfield T001/T002, OpenCode e Codex: I6-R6, não autorizado.
+- CI neste alvo, Windows, WSL e Linux ARM.
+- MEL-054 segue parcial. A8, A10, A13 a A16 e os limites do I6-R3.10 não mudaram. NO-GO para a Stable mantido.

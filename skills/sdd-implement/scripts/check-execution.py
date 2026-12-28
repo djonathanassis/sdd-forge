@@ -18,17 +18,17 @@ import unicodedata
 
 def check(record, final=True, coverage=None):
     if not isinstance(record, dict):
-        raise ValueError("registro deve ser objeto")
+        raise JournalError("registro deve ser objeto")
     criteria, events = record["criteria"], record["events"]
     if not isinstance(criteria, list) or not criteria or not isinstance(events, list):
-        raise ValueError("criteria/events inválidos")
+        raise JournalError("criteria/events inválidos")
     def nonempty(value):
         return isinstance(value, str) and bool(value.strip())
     kinds = {}
     for c in criteria:
         cid, kind = c["id"], c["kind"]
         if not nonempty(cid) or cid in kinds or kind not in ("new", "regression", "manual", "environment"):
-            raise ValueError("critério inválido/duplicado")
+            raise JournalError("critério inválido/duplicado")
         kinds[cid] = kind
     errors = []
     def require(ok, message):
@@ -57,7 +57,7 @@ def check(record, final=True, coverage=None):
     for n, e in enumerate(events):
         k = e["kind"]
         if k not in allowed or not nonempty(e.get("ref")):
-            raise ValueError("evento sem tipo/referência válida")
+            raise JournalError("evento sem tipo/referência válida")
         if k == "plan":
             require(n == 0, "plano deve preceder execução")
             plan = n
@@ -70,10 +70,16 @@ def check(record, final=True, coverage=None):
         if k in ("red", "green", "manual"):
             cid = e["id"]
             if cid not in kinds:
-                raise ValueError("critério desconhecido")
+                raise JournalError("critério desconhecido")
             if k == "red":
                 require(kinds[cid] == "new" and tdd >= 0 and (cid not in changed or cid in armed),
-                        f"{cid}: Red deve preceder implementação nova e seguir TDD")
+                        f"{cid}: Red deve preceder implementação nova e seguir TDD; " + (
+                            f"{cid} é {kinds[cid]} e Red só existe para CA new: use a prova desse tipo ou, se há comportamento "
+                            "novo, abandon e novo init com o CA como new" if kinds[cid] != "new" else
+                            "falta o evento tdd: invoque a skill e registre tdd" if tdd < 0 else
+                            f"o código de {cid} já foi alterado neste journal: conclua com "
+                            + ("regression" if cid in ever_green and cid not in cycle else "Green")
+                            + " e, para a próxima fatia, registre test-write e o Red antes do código"))
                 require(type(e.get("exit")) is int and e["exit"] != 0, f"{cid}: Red sem falha")
                 if cid in armed:
                     armed.discard(cid)
@@ -112,14 +118,16 @@ def check(record, final=True, coverage=None):
         if k == "environment-check":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(kinds.get(cid) != "environment" for cid in ids):
-                raise ValueError("environment-check exige CA de ambiente")
+                raise JournalError("environment-check exige CA de ambiente em --ca, sem repetição; recebido: " + ", ".join(
+                    f"{cid} ({kinds.get(cid, 'desconhecido')})" for cid in ids or ())
+                    + ". CA new usa red e green; regression, regression; manual, manual")
             require(type(e.get("exit")) is int and e["exit"] == 0, "verificação de ambiente sem sucesso")
             for cid in ids:
                 greens[cid] = n
         if k == "regression":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
-                raise ValueError("ids de regressão inválidos")
+                raise JournalError("ids de regressão inválidos")
             require(tdd >= 0 and type(e.get("exit")) is int and e["exit"] == 0, "regressão sem teste bem-sucedido")
             for cid in ids:
                 require(kinds[cid] == "regression" or cid in ever_green,
@@ -146,7 +154,7 @@ def check(record, final=True, coverage=None):
         if k in ("red-reject", "red-reject-receipt"):
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
-                raise ValueError("red-reject exige critérios conhecidos")
+                raise JournalError("red-reject exige critérios conhecidos")
             if e.get("unproven"):
                 pass  # superseded failed attempt: only its retry obligation goes, cycle state unchanged
             elif e.get("born_green"):
@@ -173,7 +181,7 @@ def check(record, final=True, coverage=None):
             # authorized, before any accepted Red, change or Green. Gates stay those of regression.
             cid = e.get("id")
             if cid not in kinds:
-                raise ValueError("critério desconhecido")
+                raise JournalError("critério desconhecido")
             ok = (kinds[cid] == "new" and cid in born_rejected and nonempty(e.get("authorization"))
                   and not cycle and not ({cid} & (changed | ever_green | ever_red)))
             require(ok, f"{cid}: reclassificação exige CA new nascido verde e rejeitado, sem Red aceito,"
@@ -184,7 +192,7 @@ def check(record, final=True, coverage=None):
         if k == "test-write":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(kinds.get(cid) not in ("new", "regression") for cid in ids):
-                raise ValueError("test-write exige critérios automatizáveis")
+                raise JournalError("test-write exige critérios automatizáveis")
             require(tdd >= 0, "escrita de teste antes de TDD")
             last_change = last_material = n
             born_rejected.difference_update(ids)  # a rewritten test needs a new attempt
@@ -198,7 +206,7 @@ def check(record, final=True, coverage=None):
             require(type(e.get("exit")) is int and e["exit"] == 0, "preflight sem sucesso")
         if k in ("scaffold", "change"):
             if type(e.get("environment")) is not bool:
-                raise ValueError("environment deve ser booleano")
+                raise JournalError("environment deve ser booleano")
             last_change = n
             if e["environment"]:
                 last_env = n
@@ -212,12 +220,12 @@ def check(record, final=True, coverage=None):
             else:
                 ids = e["ids"]
                 if not isinstance(ids, list) or any(cid not in kinds for cid in ids) or type(e.get("material")) is not bool:
-                    raise ValueError("change inválido")
+                    raise JournalError("change inválido")
                 if e["material"] or e["environment"]:
                     last_material = n
                 structural = e.get("structural", False)
                 if structural is not False and (structural is not True or ids or not e["material"] or e["environment"]):
-                    raise ValueError("change --structural é material, sem CA e sem ambiente")
+                    raise JournalError("change --structural é material, sem CA e sem ambiente")
                 # Only explicit changes of environment criteria leave initial
                 # preparation open. This is a declaration, not code classification.
                 if (ids or e["material"] or e["environment"]) and not structural and not (
@@ -373,6 +381,10 @@ def verify_report_files(journal, files, partial=False):
              and digest(path) == sha, "parecer ausente ou alterado (ou sem permissão privada)")
 
 
+RESEND = ("; peça ao mesmo revisor que reenvie o parecer inteiro com SDD-TARGET na penúltima linha e SDD-REVIEW na última, "
+          "sem editar o texto por ele, e repita review-result")
+
+
 def review_verdicts(contents, target=None):
     # Read the reviewer-supplied verdict, never infer it from prose.
     verdicts = {}
@@ -381,20 +393,28 @@ def review_verdicts(contents, target=None):
         markers = [line.strip() for line in lines if line.strip().startswith("SDD-REVIEW:")]
         need(len(markers) == 1 and markers[0] in ("SDD-REVIEW: PASS", "SDD-REVIEW: BLOCKED")
              and lines[-1].strip() == markers[0],
-             f"{axis}: exija um único veredito final do revisor: SDD-REVIEW: PASS ou BLOCKED")
+             f"{axis}: exija um único veredito final do revisor: SDD-REVIEW: PASS ou BLOCKED" + RESEND)
         if target is not None:
             filled = [line.strip() for line in lines if line.strip()]
             named = [line for line in filled if line.startswith("SDD-TARGET:")]
-            need(named == ["SDD-TARGET: " + target] and filled[-2] == named[0],
-                 f"{axis}: antes do veredito, o parecer deve ter uma única linha SDD-TARGET: {target}; "
-                 "peça ao revisor o parecer deste alvo, sem editar o texto")
+            expected = "SDD-TARGET: " + target
+            found = ("nenhuma linha SDD-TARGET" if not named else f"{len(named)} linhas SDD-TARGET" if len(named) > 1
+                     else "outro alvo, " + (named[0][12:] if valid_target(named[0][12:]) else "ilegível") if named[0] != expected else "a linha está fora da penúltima linha")
+            need(named == [expected] and filled[-2] == expected,
+                 f"{axis}: antes do veredito, o parecer deve ter uma única linha {expected}; encontrado: {found}" + (
+                     "; confirme com o mesmo revisor que alvo ele leu: se foi outro, review-interrupted e nova rodada, senão reenvio "
+                     "com SDD-TARGET na penúltima linha" if len(named) == 1 and named[0] != expected else RESEND))
         verdicts[axis] = markers[0].split()[-1]
     return verdicts
 
 
+def transcripts_folder():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+
+
 def transcript_file(value):
     """A subagent transcript where Claude Code keeps it, by path or agent ID; a copy elsewhere would prove nothing."""
-    base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+    base = transcripts_folder()
     found = [Path(value)]
     if "/" not in value:
         need(re.fullmatch(r"[\w-]+", value), "ID de subagente inválido em --*-transcript")
@@ -402,6 +422,35 @@ def transcript_file(value):
     need(len(found) == 1 and found[0].is_file() and found[0].resolve().is_relative_to(base.resolve()),
          f"transcrição de {value} não localizada em {base}; confira o ID ou registre sem --*-transcript (origem declarada)")
     return found[0]
+
+
+def named_transcript(text):
+    """The one transcript whose agent ID the executor wrote to identify the reviewer, or None."""
+    names = {"agent-" + word.removeprefix("agent-") for word in re.findall(r"[\w-]+", text)}
+    found = [path for path in transcripts_folder().glob("*/*/subagents/agent-*.jsonl") if path.stem in names]
+    return found[0] if len(found) == 1 else None
+
+
+def transcript_seen(root, started, proofs):
+    """Whether a subagent of this project returned since the round was opened and was not compared with a report."""
+    since, proven = datetime.fromisoformat(started).timestamp(), {proof["agent"] for proof in proofs.values()}
+    for path in transcripts_folder().glob("*/*/subagents/agent-*.jsonl"):
+        try:
+            if path.stat().st_mtime < since or {path.stem, path.stem.removeprefix("agent-")} & proven:
+                continue
+            for line in path.read_text(encoding="utf-8").splitlines():
+                cwd = json.loads(line).get("cwd")
+                if cwd:
+                    if below(Path(cwd), root) is not None:
+                        return True
+                    break
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+    return False
+
+
+class UnusableTranscript(JournalError):
+    """Nothing can be compared with it: unknown format or another project."""
 
 
 TRANSCRIPT_FORMAT = "transcrição em formato não reconhecido; registre sem --*-transcript (origem declarada)"
@@ -420,11 +469,11 @@ def transcript_report(path, root, started):
             try:
                 row = json.loads(line)
             except ValueError as error:
-                raise JournalError(f"transcrição ilegível: {path}") from error
+                raise UnusableTranscript(f"transcrição ilegível: {path}") from error
             if row.get("type") != "assistant":
                 continue
-            need(row.get("isSidechain") is True and nonempty(row.get("agentId")) and agent in (None, row["agentId"]),
-                 "a transcrição não é de um único subagente do Claude Code")
+            if not (row.get("isSidechain") is True and nonempty(row.get("agentId")) and agent in (None, row["agentId"])):
+                raise UnusableTranscript("a transcrição não é de um único subagente do Claude Code")
             agent = row["agentId"]
             if handback is None:
                 final = row
@@ -436,16 +485,17 @@ def transcript_report(path, root, started):
                 elif block.get("type") == "tool_use" and block.get("name") == "SubagentHandback":
                     handback, final = block["input"].get("message"), row
     except (AttributeError, KeyError, TypeError) as error:
-        raise JournalError(TRANSCRIPT_FORMAT) from error
+        raise UnusableTranscript(TRANSCRIPT_FORMAT) from error
+    if final is None or not (nonempty(final.get("cwd")) and nonempty(final.get("timestamp"))):
+        raise UnusableTranscript(TRANSCRIPT_FORMAT)
+    if below(Path(final["cwd"]), root) is None:
+        raise UnusableTranscript("a transcrição é de um subagente de outro projeto")
     report = handback or "\n".join(texts)
-    need("SDD-REVIEW:" in report, "o retorno do revisor na transcrição não tem parecer")
-    need(nonempty(final.get("cwd")) and nonempty(final.get("timestamp")),
-         TRANSCRIPT_FORMAT)
-    need(below(Path(final["cwd"]), root) is not None, "a transcrição é de um subagente de outro projeto")
+    need("SDD-REVIEW:" in report, "o retorno do revisor na transcrição não tem parecer: falta a linha SDD-REVIEW: PASS ou BLOCKED" + RESEND)
     try:
         late = datetime.fromisoformat(final["timestamp"].replace("Z", "+00:00")) >= datetime.fromisoformat(started)
     except (TypeError, ValueError) as error:  # no time zone or not a date
-        raise JournalError(TRANSCRIPT_FORMAT) from error
+        raise UnusableTranscript(TRANSCRIPT_FORMAT) from error
     need(late, "o retorno na transcrição é anterior ao review-start desta rodada")
     return agent, report, hashlib.sha256(content).hexdigest()
 
@@ -457,21 +507,29 @@ def review_returns(args, record, root):
         name = axis.lower()
         source, transcript = getattr(args, name + "_file"), getattr(args, name + "_transcript")
         need(source or transcript, f"informe --{name}-transcript (Claude Code) ou --{name}-file")
-        if transcript:
-            need(record.get("reviewer_origin"), "journal anterior não confere transcrição; registre sem --*-transcript")
-            path = transcript_file(transcript)
-            agent, original, sha256 = transcript_report(path, root, record["open_review_at"])
-            contents[axis] = original.encode()
-            proofs[axis] = {"text": PROVEN, "agent": agent, "transcript_sha256": sha256}
+        need(not transcript or record.get("reviewer_origin"), "journal anterior não confere transcrição; registre sem --*-transcript")
+        named = None
+        if not transcript and record.get("reviewer_origin"):
+            named = named_transcript(getattr(args, name))
+        if transcript or named:
+            path = named or transcript_file(transcript)
+            try:
+                agent, original, sha256 = transcript_report(path, root, record["open_review_at"])
+                contents[axis] = original.encode()
+                proofs[axis] = {"text": PROVEN, "agent": agent, "transcript_sha256": sha256}
+            except UnusableTranscript:  # found by us, not given: the report stays declared
+                if transcript:
+                    raise
         if source:
             data = read_report(source)
             need(axis not in proofs or data.strip() == contents[axis].strip(),
-                 f"{axis}: o arquivo difere do retorno do revisor na transcrição; registre o texto original, não um resumo")
+                 f"{axis}: o arquivo difere do retorno do revisor na transcrição; registre o texto original, não um resumo: "
+                 f"troque --{name}-file por --{name}-transcript " + (transcript or (named.stem.removeprefix("agent-") if named else "ID")))
             contents[axis] = data
     return contents, proofs
 
 
-def review_origin(args, proofs):
+def review_origin(args, proofs, seen=False):
     """Who reviewed each axis. Declared by the executor; a transcript only proves the text was not rewritten."""
     reviewers = {}
     for axis in ("Standards", "Spec"):
@@ -480,22 +538,28 @@ def review_origin(args, proofs):
         need(origin, f"informe --{name}-origin e identifique o revisor em --{name}")
         need(axis not in proofs or origin == "subagent", f"{axis}: transcrição de subagente não combina com origem {origin}")
         reviewers[axis] = {"id": getattr(args, name), "origin": origin, "text": "origem declarada", **proofs.get(axis, {})}
+        if seen and axis not in proofs and origin == "subagent":
+            reviewers[axis]["transcript_seen"] = True
     return reviewers
 
 
-def proven_review(record):
-    """Whether both reports of the review in force are the reviewers' own text; a manual review has none."""
+def current_reviewers(record):
+    """Who signed the review in force; a manual review has none."""
     last = next((e["kind"] for e in reversed(record["events"]) if e["kind"] in ("review", "review-blocked", "review-manual")), None)
-    if last != "review":
-        return False
-    reviewers = record["review_rounds"][-1].get("reviewers", {}) if record.get("review_rounds") else {}
+    return record["review_rounds"][-1].get("reviewers", {}) if last == "review" and record.get("review_rounds") else {}
+
+
+def proven_review(record):
+    """Whether both reports of the review in force are the reviewers' own text."""
+    reviewers = current_reviewers(record)
     return bool(reviewers) and all(r["text"] == PROVEN for r in reviewers.values())
 
 
 def valid_reviewers(reviewers):
     if not (isinstance(reviewers, dict) and set(reviewers) == REVIEW_AXES
             and all(isinstance(r, dict) and nonempty(r.get("id")) and r.get("origin") in REVIEW_ORIGINS
-                    and (set(r) == {"id", "origin", "text"} and r["text"] == "origem declarada"
+                    and (set(r) - {"transcript_seen"} == {"id", "origin", "text"} and r["text"] == "origem declarada"
+                         and r.get("transcript_seen", True) is True
                          or set(r) - {"transcript_sha256"} == {"id", "origin", "text", "agent"} and r["text"] == PROVEN
                          and valid_target(r.get("transcript_sha256", "0" * 64))
                          and r["origin"] == "subagent" and nonempty(r["agent"])) for r in reviewers.values())):
@@ -707,6 +771,11 @@ def canonical_task(root, record):
     return task, found[0] if found else None, bool(documents)
 
 
+# "Manual: ..." and "Ambiente: ..." with a capital are prose.
+KIND_WORDS = {"novo": "new", "Novo": "new", "new": "new", "New": "new", "regressão": "regression", "regression": "regression",
+              "ambiente": "environment", "environment": "environment", "manual": "manual"}
+
+
 def require_ready(root, record):
     """Refuse a round the reviewers could only block: record format and one evidence entry per criterion."""
     task, name, documented = canonical_task(root, record)
@@ -728,15 +797,32 @@ def require_ready(root, record):
                     r"(?m)^" + "#" * level + r" Evidências e bloqueios[ ]*$"):
         parts = re.split(heading, text, maxsplit=1)
         need(len(parts) == 2, f"tarefa ou seção Evidências e bloqueios só em comentário ou bloco de código: {name}")
-        text = parts[1]
+        before, text = parts
     text = re.split(r"(?m)^ {0,3}#{1," + str(level) + r"}(?:\s|$)", text, maxsplit=1)[0]
     missing = [c["id"] for c in record["criteria"] if not re.search(
         r"(?<![\w-])(?:" + re.escape(c["id"]) + "|" + re.escape(c["id"].removeprefix(task + "-")) + r")(?!\w)", text)]
     need(not missing, f"sem evidência registrada em {name}, seção Evidências e bloqueios: "
          + ", ".join(missing) + "; registre cada CA pelo ID antes de abrir a revisão")
+    if not record.get("disclosure"):
+        return
+    # Each correction of the record is a new target and a new receipt, so a cited number is born old.
+    number = re.search(r"(?i)\bcomandos?[ \t]+(?:n[.º°]+[ \t]*|[#`][ \t]*)?[0-9]+\b(?![ \t]*(?:vez|de[ \t]+[0-9]|[/%]|[.,][0-9]))|command-[0-9]{4}", text)
+    need(number is None, f"número de comando na evidência de {name}: {number and number[0]!r}; ele muda a cada correção. Cite o CA, o "
+         "resultado e o journal; os números ficam no report")
+    kinds = {c["id"]: "regression" if c["id"] in record.get("reclassified", ()) else c["kind"] for c in record["criteria"]}
+    allowed = set(record.get("reclassified", ())) | set(record.get("changed_kind", {}).get("ids", ())) | red_debts(record.get("previous", []))[1]
+    different = []
+    for cid, kind in kinds.items():
+        listed = re.search(r"(?m)^ *[-*+] \[[ xX]\] +\**(?:" + re.escape(cid) + "|" + re.escape(cid.removeprefix(task + "-"))
+                           + r")\**[ \t—–:(\[`-]+\**(\w+)[*`]*(?:[)\]]|(?: *\([^()\n]*\))? *[:;—–])", before)
+        written = KIND_WORDS.get(listed[1]) if listed else None
+        if written not in (None, kind) and not (written == "new" and cid in allowed):
+            different.append(f"{cid}: {written} na tarefa, {kind} no journal")
+    need(not different, f"tipo de CA divergente em {name}: " + "; ".join(different) + ". Se a tarefa está errada, corrija nela o tipo "
+         "conforme o plano aprovado; se é o journal, abandon e novo init")
 
 
-WAIVERS = ("no-task", "unlinked", "no-delivery", "no-ponytail", "unproven-review")
+WAIVERS = ("no-task", "unlinked", "no-delivery", "no-ponytail", "unproven-review", "changed-kind")
 DECLARED = "declarada pelo agente, autoria humana não verificada"
 
 
@@ -747,6 +833,10 @@ def waiver_items(record):
         item = record["lowered"]  # never in Strict: nothing is above it
         result["lowered-profile"] = (f"perfil reduzido de {item['from']} para {record['profile']} em relação a {', '.join(item['paths'])}; "
                                      f"decisão {DECLARED}: " + json.dumps(item["authorization"], ensure_ascii=False))
+    if "changed_kind" in record:
+        item = record["changed_kind"]
+        result["changed-kind"] = (f"CA que era new deixa de exigir Red e Green: {', '.join(item['ids'])}; "
+                                  f"decisão {DECLARED}: " + json.dumps(item["authorization"], ensure_ascii=False))
     if "no_task" in record:
         result["no-task"] = "sem tarefa canônica (--no-task): " + record["no_task"]
     elif None in journal_tasks(record) or len(journal_tasks(record)) > 1:
@@ -761,6 +851,10 @@ def waiver_items(record):
         result["no-ponytail"] = "modo complete sem evento ponytail"
     if any(e["kind"] in ("review", "review-manual") for e in record["events"]) and not proven_review(record):
         result["unproven-review"] = "pareceres sem origem comprovada: o texto arquivado pode não ser o original do revisor"
+        seen = [axis for axis, r in current_reviewers(record).items() if r.get("transcript_seen")]
+        if seen:
+            result["unproven-review"] += ("; havia transcrição de subagente posterior ao review-start neste projeto, talvez de um revisor, não conferida: "
+                                          + ", ".join(sorted(seen)))
     return result
 
 
@@ -779,6 +873,8 @@ def show_waivers(record):
               f"integrações {record['integrations']['mode']}; não comprova o que faltou antes")
     for item in waivers(record):
         print("DISPENSA OU LIMITE: " + item)
+    for item in kind_notices(record):
+        print("AVISO: " + item)
     for item in decided(record):
         answer = json.dumps(item["answer"], ensure_ascii=False)  # a line break must not imitate checker output
         print(f"DECISÃO SOBRE DISPENSA {item['waiver']} ({DECLARED}), alvo={item['target']}: {answer}")
@@ -1394,6 +1490,12 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
     if "lowered" in header:
         need(valid_lowered(header["lowered"], record.get("profile")), "redução de perfil inválida no init")
         record["lowered"] = header["lowered"]
+    if "changed_kind" in header:
+        item, kinds = header["changed_kind"], {c["id"]: c["kind"] for c in record["criteria"]}
+        need(isinstance(item, dict) and set(item) == {"ids", "authorization"} and nonempty(item["authorization"])
+             and isinstance(item["ids"], list) and bool(item["ids"])
+             and all(kinds.get(cid) in ("environment", "manual") for cid in item["ids"]), "mudança de tipo inválida no init")
+        record["changed_kind"] = item
     if "no_task" in header:
         need(nonempty(header["no_task"]), "--no-task exige motivo real")
         record["no_task"] = header["no_task"]
@@ -1838,7 +1940,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             else:
                 need(not pending, "associe comandos ao evento antes de prosseguir")
             if k == "review-start":
-                need("revisao" in refs, "leia revisao antes de iniciar revisão")
+                need("revisao" in refs, "leia revisao antes de iniciar revisão: read JOURNAL --name revisao")
                 events = record["events"]
                 if record.get("review_chain"):
                     snapshot = e.get("review_snapshot")
@@ -1928,7 +2030,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     need(any(item["kind"] == "prepare" for item in record["events"]),
                          "scaffold de ambiente exige preparação capturada")
             if k in ("review", "review-blocked", "review-manual"):
-                need("revisao" in refs, "leia revisao antes de revisar")
+                need("revisao" in refs, "leia revisao antes de revisar: read JOURNAL --name revisao")
                 need(review_start is not None and target == review_start,
                      "alvo alterado durante revisão ou review-start ausente; reinvoque revisão")
                 reviewed = None if k == "review-blocked" else target
@@ -2279,7 +2381,9 @@ def identity(record):
 
 def valid_previous(value):
     return isinstance(value, list) and bool(value) and all(
-        isinstance(item, dict) and set(item) == {"path", "sha256", "reason", "pending", "changed", "greens", "tests", "implemented"}
+        isinstance(item, dict) and set(item) - {"kinds", "discharged", "owing"} == {"path", "sha256", "reason", "pending", "changed", "greens", "tests", "implemented"}
+        and len({"kinds", "discharged", "owing"} & set(item)) in (0, 3) and isinstance(item.get("kinds", {}), dict)
+        and all(isinstance(item.get(key, []), list) and all(isinstance(x, str) for x in item.get(key, [])) for key in ("discharged", "owing"))
         and nonempty(item["path"]) and valid_target(item["sha256"]) and isinstance(item["reason"], str)
         and all(isinstance(item[key], list) and all(isinstance(x, str) for x in item[key]) for key in ("pending", "greens", "implemented"))
         and isinstance(item["tests"], dict)
@@ -2325,12 +2429,74 @@ def attempt_entry(path, record, after):
                 greens.update(record.get("inherited", ()))
             greens = sorted(greens)
     tests, open_ids, unseen = test_state(record)
+    kinds = {c["id"]: c["kind"] for c in record["criteria"]}
+    kinds.update(dict.fromkeys(record.get("reclassified", ()), "regression"))
+    discharged, owing = red_state(record, {cid for cid, kind in kinds.items() if kind == "new"})
+    discharged |= set(record.get("reclassified", ()))
     changed_only = sorted(n for n, reds in unseen.items() if 0 in reds.values())
     if changed_only:  # the next journal may use other criteria, so it cannot wait for their Green
         pending.append(f"teste alterado, ainda sem novo Red: {', '.join(changed_only)}")
     return {"path": str(path), "sha256": digest(path), "reason": record.get("abandoned", "encerramento manual"),
             "pending": pending, "changed": changed, "greens": greens,
-            "tests": {name: sorted(ids) for name, ids in sorted(tests.items())}, "implemented": sorted(open_ids)}
+            "tests": {name: sorted(ids) for name, ids in sorted(tests.items())}, "implemented": sorted(open_ids),
+            "kinds": kinds, "discharged": sorted(discharged), "owing": sorted(owing)}
+
+
+def red_state(record, new):
+    """({new CA proven by Red and Green}, {new CA with code or an accepted Red that no Green covered yet}).
+
+    Starts from what the earlier journals proved: code written here may have grown those too.
+    """
+    proven, owing, sliced = red_debts(record.get("previous", []))[1] | set(record.get("inherited", ())), set(), set()
+    for e in record["events"]:
+        named = set(e.get("ids") or ([e["id"]] if "id" in e else []))
+        ids = new & named
+        if e["kind"] == "green" or e["kind"] == "regression":
+            proven |= ids
+            owing -= ids
+        elif e["kind"] == "red":
+            sliced = (sliced - ids) | (ids - owing)
+            owing |= ids
+        elif e["kind"].startswith("red-reject") and not e.get("unproven") and not e.get("born_green"):
+            owing -= ids & sliced
+        elif e["kind"] in ("change", "scaffold") and e.get("material", True):
+            if not (named or e.get("structural") or e.get("environment")):
+                ids = set(proven)  # code of no named criterion: any proven one may have grown
+            sliced -= ids
+            owing |= ids
+    return proven - owing, owing
+
+
+def red_debts(previous):
+    """({CA that was new and still owes its Red}, {CA that was new and owes none}) over the chain, oldest first.
+
+    A person's answer to change the kind pays nothing: it holds for that kind in that journal.
+    """
+    owed, free = set(), set()
+    for item in previous:
+        new = {cid for cid, kind in item.get("kinds", {}).items() if kind == "new"}
+        paid = set(item.get("discharged", ()))
+        owed = (owed | (new - free) | set(item.get("owing", ()))) - paid
+        free = (free | paid) - owed
+    return owed, free
+
+
+def require_kinds(args, criteria, previous, dropped=frozenset()):
+    """Refuse a restart that would drop the Red a criterion still owes; {ids, authorization} when a person allowed it."""
+    owed, free = red_debts(previous)
+    owed |= dropped - free
+    lost = sorted(c["id"] for c in criteria if c["id"] in owed and c["kind"] == "regression")
+    need(not lost, f"CA new sem Red e Green comprovados não recomeça como regression: {', '.join(lost)}. Abra como new e, "
+         "para código novo, siga com test-write e Red; se o comportamento já existe e o Red nasce verde, use red-reject e "
+         "reclassify com a autorização da pessoa")
+    changed = {c["id"]: c["kind"] for c in criteria if c["id"] in owed | free and c["kind"] in ("environment", "manual")}
+    other = sorted(changed)
+    need(not other or nonempty(args.kind_authorization), "CA que era new deixaria de ter prova por teste: "
+         + ", ".join(f"{cid} ({changed[cid]})" for cid in other)
+         + '; mantenha o tipo ou, com a decisão da pessoa, use --kind-authorization "resposta citada"')
+    need(other or args.kind_authorization is None,
+         "--kind-authorization serve só para CA que era new e passa a environment ou manual; retire a opção")
+    return {"ids": other, "authorization": args.kind_authorization} if other else None
 
 
 def valid_lowered(value, profile):
@@ -2351,7 +2517,7 @@ def lower_than(chosen, higher):
 
 
 def earlier_attempts(root, args, criteria, snapshot):
-    """Ended journals of this same work that no approved journal accounted for yet, oldest first, and its higher_profiles."""
+    """(ended journals of this work not yet approved, oldest first; its higher_profiles; new CA an approved one left out)."""
     found, problems = project_journals(root)
     named = identity({"criteria": criteria, "demand": args.demand})
     need(named is None or in_journals_dir(args.journal.absolute()), f"journal de tarefa ou demanda fica em {journals_dir()}/<pasta>/journal.jsonl; "
@@ -2385,9 +2551,21 @@ def earlier_attempts(root, args, criteria, snapshot):
         after = ended[index + 1][1]["write_baseline"] if index + 1 < len(ended) else snapshot
         chain.update((item["path"], item) for item in record.get("previous", []))
         chain.setdefault(str(path), attempt_entry(path, record, after))  # what a later journal recorded prevails
+    for path, state in found:  # an earlier verifier recorded no kinds
+        if "kinds" not in chain.get(str(path), {"kinds": None}):
+            entry = attempt_entry(path, state[0], None)
+            chain[str(path)].update({key: entry[key] for key in ("kinds", "discharged", "owing")})
+    opened = {str(path): state[0]["opened_at"] for path, state in found}
+    chain = {path: chain[path] for path in sorted(chain, key=lambda path: opened.get(path, ""))}  # a later debt outlives an older proof
+    dropped, mine = set(), {str(path) for path, _ in same}  # owed by a journal that an approved one left out
+    for path, state in sorted(found, key=lambda item: item[1][0]["opened_at"]):
+        record = state[0]
+        if state[3] and not record.get("manual_close") and mine & {str(path), *(item["path"] for item in record.get("previous", []))}:
+            dropped |= red_debts(record.get("previous", []))[0]
+            dropped -= {c["id"] for c in record["criteria"]} - set(record.get("changed_kind", {}).get("ids", ()))
     work = {str(path): state[0] for path, state in same} if named else {str(path): record for path, record in ended}
     linked = work.keys() | {item["path"] for record in work.values() for item in record.get("previous", [])}
-    return list(chain.values()), higher_profiles([(path, state[0]) for path, state in found if str(path) in linked], args.profile)
+    return list(chain.values()), higher_profiles([(path, state[0]) for path, state in found if str(path) in linked], args.profile), dropped
 
 
 def notices(record):
@@ -2400,7 +2578,17 @@ def notices(record):
             result.append(name + ": arquivos entre os dois journals não conferidos")
         elif item["changed"]:
             result.append(name + ": arquivos mudados depois do último registro dele: " + ", ".join(item["changed"]))
-    return result + record.get("test_notices", [])
+    return result + kind_notices(record) + record.get("test_notices", [])
+
+
+def kind_notices(record):
+    """New CA of earlier journals that this one left out or no longer opens as new."""
+    owed, free = red_debts(record.get("previous", []))
+    kinds = {c["id"]: c["kind"] for c in record["criteria"]}
+    result = [f"CA new de journal anterior, sem Red e Green comprovados, não retomado neste: {cid}" for cid in sorted(owed - kinds.keys())]
+    result += [f"CA deixou de ser new ({kinds[cid]}): {cid}; Red já comprovado ou dispensado em journal anterior"
+               for cid in sorted(free & kinds.keys()) if kinds[cid] != "new"]
+    return result
 
 
 def notice_snapshot(record):
@@ -2503,6 +2691,10 @@ def project_open(root):
     return [path for path, state in project_journals(root)[0] if not state[3]]
 
 
+OTHER_WORK = ("Se nenhum é: para código, init com o ID da tarefa ou --demand; se a mudança for só documentos (docs/ ou .md da raiz), sem tarefa, "
+              "siga sem journal. Os abertos ficam como estão; só pergunte à pessoa se houver dúvida real.")
+
+
 def show_active(args):
     need(args.task is None or re.fullmatch(r"F[0-9]+-T[0-9]+", args.task),
          "ID inválido em --task; use o da tarefa, como F001-T001")
@@ -2522,6 +2714,12 @@ def show_active(args):
     unlinked = [path for path, state in others if None in journal_tasks(state[0])]
     if not found:  # may or may not be this task: the user knows
         problems += [f"{path}: aberto, sem tarefa nos critérios" for path in unlinked]
+    if len(found) > 1 and not problems and all(identity(state[0]) or "no_task" in state[0] for _, state in found):
+        print("CONFIRA O TRABALHO: há mais de um journal aberto, cada um de um trabalho identificado:")
+        for path, state in found:
+            print(f"- {path}: {json.dumps(identity(state[0]) or state[0]['no_task'], ensure_ascii=False)}")
+        print("Se um deles é, sem dúvida, o seu: active --root . --use CAMINHO. " + OTHER_WORK)
+        return 2
     if problems or len(found) > 1:
         print("RETOMADA RECUSADA: mais de um journal aberto, ou algum em uso, ilegível ou sem tarefa; confira com o usuário qual vale.")
         for path, state in found:
@@ -2544,8 +2742,7 @@ def show_active(args):
     if not args.task and args.use is None and (identity(state[0]) or "no_task" in state[0]):
         print(f"CONFIRA O TRABALHO: há um journal aberto: {path}")
         show_work(state[0], target_fingerprint(root, state[0]))
-        print(f"Se é o que vai continuar: active --root . --use {shlex.quote(str(path))}. Se é outro trabalho, abra o seu com init "
-              "(ID da tarefa ou --demand); este fica como está.")
+        print(f"Se é o que vai continuar: active --root . --use {shlex.quote(str(path))}. " + OTHER_WORK)
         return 3
     summary = resume_state(state, root, rejection_summary(path, state[0]))
     print(f"JOURNAL ATIVO: {path}")
@@ -2919,6 +3116,7 @@ def journal_main():
             p.add_argument("--profile", choices=PROFILES,
                            help="Perfil classificado no G0; no strict, dispensa exige waiver-decision.")
             p.add_argument("--authorization", help="Resposta citada da pessoa que permite perfil menor que o já usado neste trabalho.")
+            p.add_argument("--kind-authorization", help="Resposta citada da pessoa que permite CA que era new virar environment ou manual no recomeço.")
             p.add_argument("--no-task", help="Motivo real para trabalho sem tarefa canônica em projeto que tem tarefas documentadas.")
             p.add_argument("--demand", help="Descrição curta do trabalho sem ID de tarefa; identifica o journal na retomada.")
             p.add_argument("--replaces", type=Path, help="Journal encerrado sem aprovação que este continua; automático com o mesmo ID de tarefa.")
@@ -3077,13 +3275,16 @@ def run_action(args, path, command):
             header["integrations"] = args.integrations
             header["write_baseline"] = write_snapshot(root, scoped=True)
             header["disclosure"] = True
-            previous, higher = earlier_attempts(root, args, data["criteria"], header["write_baseline"])
+            previous, higher, dropped = earlier_attempts(root, args, data["criteria"], header["write_baseline"])
             if higher:
                 need(nonempty(args.authorization), lower_than(args.profile, higher)
                      + 'mantenha o perfil ou, com a decisão da pessoa, use --authorization "resposta citada"')
                 header["lowered"] = {"from": higher[0][0], "paths": [path for _, path in higher], "authorization": args.authorization}
             else:
                 need(args.authorization is None, "--authorization no init serve só para reduzir o perfil deste mesmo trabalho; retire a opção")
+            changed_kind = require_kinds(args, data["criteria"], previous, dropped)
+            if changed_kind:
+                header["changed_kind"] = changed_kind
             if previous:
                 header["previous"] = previous
             for mode in ("target_evidence", "copy_sequence_evidence", "review_verdicts", "review_chain"):
@@ -3115,6 +3316,9 @@ def run_action(args, path, command):
                 show_notices(opened)
                 if opened["inherited"]:
                     print("GREEN ANTERIOR com arquivos iguais; basta regression nova: " + ", ".join(opened["inherited"]))
+            left = sorted(dropped - {c["id"] for c in data["criteria"]})
+            if left:
+                print("AVISO: CA new deixado por journal já aprovado, continua pendente: " + ", ".join(left))
             print(policy)
             print(f"JOURNAL INICIADO: {path}")
             if in_journals_dir(path):
@@ -3405,7 +3609,9 @@ def run_action(args, path, command):
                 contents, proofs = review_returns(args, record, root)
                 verdicts = review_verdicts(contents, event["target"] if record.get("reviewer_origin") else None)
                 if record.get("reviewer_origin"):
-                    event["reviewers"] = review_origin(args, proofs)
+                    event["reviewers"] = review_origin(
+                        args, proofs, any(getattr(args, axis.lower() + "_origin") == "subagent" and axis not in proofs for axis in contents)
+                        and transcript_seen(root, record["open_review_at"], proofs))
                 blocked = "BLOCKED" in verdicts.values()
                 event.update(kind="review-blocked" if blocked else "review", blocking=blocked,
                              verdicts=verdicts)
@@ -3490,7 +3696,13 @@ def run_action(args, path, command):
             print(f"ALVO SHA-256: {entry['event']['target']}")
         if args.action == "review-start":
             show_notices(record)
+            if record.get("disclosure") and not any(e["kind"] == "preflight" for e in record["events"]):
+                print("AVISO: nenhuma suíte completa registrada com preflight; sem ela, o revisor pode bloquear por falta de prova.")
             if record.get("reviewer_origin"):
+                print("COPIE NOS DOIS PEDIDOS — o parecer termina com estas duas linhas, escritas pelo revisor, com um só veredito:\n"
+                      f"SDD-TARGET: {entry['event']['target']}\nSDD-REVIEW: PASS ou BLOCKED\n"
+                      "Não edite nada até o review-result: qualquer escrita muda o alvo e descarta os pareceres. "
+                      "Achado não bloqueante não exige edição.")
                 print("DEPOIS DOS DOIS RETORNOS: python3 " + shlex.join([str(Path(__file__).resolve()), "review-result", str(path)])
                       + " --standards ID --spec ID --standards-origin subagent --spec-origin subagent"
                       " --standards-transcript ID --spec-transcript ID --ref \"conferência\"\n"
@@ -3508,7 +3720,8 @@ def run_action(args, path, command):
                              ensure_ascii=False))
             return 2
         if args.action not in ("init", "check"):
-            reject(path, args.action, str(exc) if isinstance(exc, JournalError) else "entrada ou operação inválida",
+            reject(path, args.action, str(exc) if isinstance(exc, JournalError) else
+                   f"arquivo ausente ou inacessível ({type(exc).__name__})" if isinstance(exc, OSError) else "entrada ou operação inválida",
                    type(exc).__name__)
         print(f"ENTRADA INVÁLIDA: {exc}")
         return 2

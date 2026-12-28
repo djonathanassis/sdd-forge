@@ -166,11 +166,11 @@ class Tdd(Work, unittest.TestCase):
         self.implemented()
         for name in "bc":  # an unused journal in between keeps it too
             self.call("abandon", "--ref", "recomeçar")
-            self.open(name, kind="regression")
+            self.open(name, kind="regression", expected=2)  # the Red is still owed (I6-R5)
+            self.open(name)
         self.mark("tdd")
         self.put("check.py", "import app\n")
         self.mark("test-write", "--ca", CID, "--path", "check.py")
-        self.python("regression")
         self.assertIn("antes do Green: check.py", self.items())
 
     def test_document_and_dependency_do_not_wait_for_the_red(self):
@@ -227,9 +227,11 @@ class Tdd(Work, unittest.TestCase):
                 self.mark("test-write", "--ca", CID, "--path", "check.py")
                 if way == "abandon":
                     self.call("abandon", "--ref", "recomeçar")
-                    self.open("b", kind="regression")
+                    self.open("b", kind="regression", expected=2)  # that code still owes its Red (I6-R5)
+                    self.open("b")
                     self.mark("tdd")
-                self.python("regression")
+                else:
+                    self.python("regression")
                 self.assertEqual(before + 1, self.items().count("sem novo Red: check.py"))
 
     def weakened_beside_another(self, *writes):
@@ -291,7 +293,8 @@ class Tdd(Work, unittest.TestCase):
     def test_changed_test_keeps_the_red_that_was_not_rejected(self):
         self.rejected_reds(2)
         self.call("abandon", "--ref", "recomeçar")
-        self.open("b", kind="regression")
+        self.open("b", kind="regression", expected=2)  # the accepted Red is still owed (I6-R5)
+        self.open("b")
         self.assertNotIn("sem novo Red", self.items())
 
     def test_red_of_another_criterion_does_not_vouch_for_this_one(self):

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 import unittest
 from unittest.mock import patch
@@ -148,6 +149,7 @@ class Continuity(Work, unittest.TestCase):
                 self.call("abandon", "--ref", "fim")
                 (self.root / "check.py").unlink()
                 (self.root / "app.py").unlink()
+                shutil.rmtree(self.state / "xdg")  # the next case is another project history
 
     def test_regression_after_a_green_keeps_the_inheritance(self):
         self.open("a")
@@ -435,6 +437,265 @@ class Profile(Work, unittest.TestCase):
         out = self.call("close", "ATENDIDO", "checked")
         self.assertIn("G4 ATENDIDO", out)
         self.assertIn("reduzido de strict para light em relação a " + first, out)
+
+
+class CriterionKind(Work, unittest.TestCase):
+    """I6-R5.1: restarting must not turn a criterion that still owes its Red into something that needs none."""
+
+    def owing(self):
+        """Green CA whose code grew afterwards, without a new proof."""
+        self.open("a")
+        self.implement()
+        self.change("app.py", "def total():\n    return 3\n\n\ndef page():\n    return 'no ar'\n")
+        self.call("abandon", "--ref", "recomeçar")
+
+    def notices(self):
+        return json.loads(self.call("report", expected=1))["notices"]["items"]
+
+    def test_owed_red_does_not_become_regression(self):
+        self.owing()
+        out = self.open("b", kind="regression", expected=2)
+        self.assertIn(CID, out)
+        self.assertIn("reclassify", out)
+        self.assertFalse(self.journal.exists())
+        self.open("b")
+
+    def test_never_started_criterion_still_owes_its_red(self):
+        self.open("a")
+        self.call("abandon", "--ref", "recomeçar")
+        self.assertIn("reclassify", self.open("b", kind="regression", expected=2))
+
+    def test_debt_crosses_an_intermediate_journal(self):
+        self.owing()
+        self.open("b")
+        self.call("abandon", "--ref", "recomeçar")
+        self.assertIn("reclassify", self.open("c", kind="regression", expected=2))
+
+    def test_debt_crosses_a_journal_of_the_earlier_verifier(self):
+        """It accepted the silent change and recorded its predecessor without the kinds."""
+        self.owing()
+        self.open("b")
+        self.call("abandon", "--ref", "recomeçar")
+        rows = [json.loads(line) for line in self.journal.read_text().splitlines()]
+        rows[0]["criteria"][0]["kind"] = "regression"
+        for item in rows[0]["previous"]:
+            item.pop("kinds", None), item.pop("discharged", None), item.pop("owing", None)
+        self.journal.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.call("check", "--historical", expected=1)
+        self.assertIn("reclassify", self.open("c", kind="regression", expected=2))
+
+    def test_proven_red_and_green_allow_regression_and_say_so(self):
+        self.open("a")
+        self.implement()
+        self.call("abandon", "--ref", "recomeçar")
+        (self.root / "notas.md").write_text("só documento\n")
+        self.assertIn("deixou de ser new", self.open("b", kind="regression"))
+        self.assertTrue(any(CID in item and "deixou de ser new" in item for item in self.notices()))
+        self.assertIn("deixou de ser new", self.call("check", expected=1))
+        self.mark("tdd")
+        self.python("regression")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("c", kind="regression")
+
+    def test_way_out_with_existing_behavior(self):
+        self.owing()
+        self.open("b")
+        self.mark("tdd")
+        self.python("red", "--failure-kind", "functional", "--expect-failure", "total deve ser 3", expected=2)
+        self.mark("red-reject", "--ca", CID)
+        self.mark("reclassify", "--ca", CID, "--authorization", "sim, já existia")
+        self.python("regression")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("c", kind="regression")
+
+    def test_other_kinds_need_a_recorded_answer(self):
+        self.open("a")
+        self.call("abandon", "--ref", "recomeçar")
+        for kind in ("environment", "manual"):
+            self.assertIn("--kind-authorization", self.open("b", kind=kind, expected=2))
+            self.assertIn("--kind-authorization", self.open("b", "--kind-authorization", " ", kind=kind, expected=2))
+        self.open("b", "--kind-authorization", "é só documentação", kind="environment")
+        self.assertIn("deixa de exigir Red", self.call("check", expected=1))
+        self.call("abandon", "--ref", "recomeçar")
+        # the answer held for that kind in that journal: it neither expires unseen nor covers regression
+        self.assertIn("--kind-authorization", self.open("c", kind="environment", expected=2))
+        self.assertIn("reclassify", self.open("c", kind="regression", expected=2))
+        self.open("c", "--kind-authorization", "é só documentação", kind="environment")
+        self.assertIn("deixa de exigir Red", self.call("check", expected=1))
+
+    def test_proven_criterion_needs_an_answer_to_leave_the_tests(self):
+        self.open("a")
+        self.implement()
+        self.call("abandon", "--ref", "recomeçar")
+        for kind in ("environment", "manual"):
+            self.assertIn("--kind-authorization", self.open("b", kind=kind, expected=2))
+        self.open("b", "--kind-authorization", "é conferência", kind="manual")
+        self.assertIn("deixa de exigir Red", self.call("check", expected=1))
+
+    def test_registered_document_after_the_green_owes_nothing(self):
+        self.open("a")
+        self.implement()
+        (self.root / "docs").mkdir()
+        (self.root / "docs/task.md").write_text("evidência\n")
+        self.mark("change", "--ca", CID, "--material", "no", "--environment", "no", "--path", "docs/task.md")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("b", kind="regression")
+
+    def test_code_registered_without_a_criterion_after_the_green_is_owed(self):
+        for environment, code in (("no", 2), ("yes", 0)):
+            with self.subTest(environment=environment):
+                self.open("a")
+                self.implement()
+                (self.root / "app.py").write_text("def total():\n    return 3\n\n\ndef page():\n    return 'no ar'\n")
+                self.mark("change", "--material", "yes", "--environment", environment, "--path", "app.py")
+                self.call("abandon", "--ref", "recomeçar")
+                self.open("b", kind="regression", expected=code)
+                shutil.rmtree(self.state / "xdg")
+                (self.root / "check.py").unlink()
+                (self.root / "app.py").unlink()
+
+    def two(self, name, second, kind="new", expected=0):
+        return self.open(name, "--criterion", f"{second[0]}:{second[1]}", kind=kind, expected=expected)
+
+    def test_code_without_a_criterion_in_the_second_journal_is_owed(self):
+        other = "F001-T001-CA02"
+        self.open("a")
+        self.implement()
+        self.call("abandon", "--ref", "recomeçar")
+        (self.root / "notas.md").write_text("x\n")  # nothing is inherited any more
+        self.two("b", (other, "new"))
+        self.mark("tdd")
+        (self.root / "other.py").write_text("import page\n")
+        self.mark("test-write", "--ca", other, "--path", "other.py")
+        self.call("red", "--ca", other, "--ref", "page", "--failure-kind", "functional", "--expect-failure",
+                  "No module named 'page'", "--", sys.executable, "-B", "other.py", expected=1)
+        (self.root / "app.py").write_text("def total():\n    return 3\n\n\ndef page():\n    return 'no ar'\n")
+        self.mark("change", "--material", "yes", "--environment", "no", "--path", "app.py")
+        self.call("abandon", "--ref", "recomeçar")
+        self.assertIn(CID, self.two("c", (other, "new"), kind="regression", expected=2))
+
+    def test_code_of_another_criterion_reopens_nothing(self):
+        other = "F001-T001-CA02"
+        self.two("a", (other, "regression"))
+        self.implement()
+        (self.root / "outro.py").write_text("x = 1\n")
+        self.mark("change", "--ca", other, "--material", "yes", "--environment", "no", "--path", "outro.py")
+        self.call("abandon", "--ref", "recomeçar")
+        self.two("b", (other, "regression"), kind="regression")
+
+    def test_proof_after_the_approved_journal_pays_what_it_left_out(self):
+        self.open("a")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("b", cid="F001-T001-CA09", kind="manual")
+        self.close_without("F001-T001-CA09")
+        self.open("c")
+        self.implement()
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("d", kind="regression")
+
+    def close_without(self, cid):
+        """An approved journal that does not take the owed criterion."""
+        self.mark("manual", "--ca", cid)
+        self.round()
+        self.verified()
+        items = json.loads(self.call("report", expected=1))["notices"]["items"]
+        self.mark("handoff", *(("--ack-notices", self.ack()) if items else ()))
+        self.call("close", "ATENDIDO", "x")
+
+    def test_debt_survives_an_approved_journal_of_another_demand(self):
+        self.open("a")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("b", "--demand", "dois", "--replaces", str(self.journal), cid="CA9", kind="manual")
+        self.close_without("CA9")
+        self.assertIn("reclassify", self.open("c", kind="regression", expected=2))
+        self.assertIn("continua pendente: " + CID, self.open("c", cid="F001-T001-CA08", kind="manual"))
+
+    def test_answer_for_manual_does_not_release_regression_after_approval(self):
+        self.open("a")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("b", "--kind-authorization", "é conferência", kind="manual")
+        self.close_without(CID)
+        self.assertIn("reclassify", self.open("c", kind="regression", expected=2))
+
+    def test_older_proof_does_not_pay_a_newer_debt(self):
+        self.open("um", "--demand", "um", cid="CA1")
+        first = self.journal
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("dois", "--demand", "dois", cid="CA1")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("tres", "--demand", "dois", "--replaces", str(first), cid="CA1")
+        previous = json.loads(self.journal.read_text().splitlines()[0])["previous"]
+        self.assertEqual(["um", "dois"], [item["path"].split("/")[-2] for item in previous])
+
+    def test_accepted_red_of_a_new_slice_is_owed(self):
+        for rejected in (True, False):
+            with self.subTest(rejected=rejected):
+                self.open("a")
+                self.implement()
+                (self.root / "check.py").write_text(CHECK + "assert app.total(1) == 2, 'total aceita desconto'\n")
+                self.mark("test-write", "--ca", CID, "--path", "check.py")
+                self.call("red", "--ca", CID, "--ref", "desconto", "--failure-kind", "functional", "--expect-failure",
+                          "takes 0 positional arguments", "--", sys.executable, "-B", "check.py", expected=1)
+                if rejected:
+                    self.mark("red-reject", "--ca", CID)
+                self.call("abandon", "--ref", "recomeçar")
+                self.open("b", kind="regression", expected=0 if rejected else 2)
+                shutil.rmtree(self.state / "xdg")
+                (self.root / "check.py").unlink()
+                (self.root / "app.py").unlink()
+
+    def test_debt_crosses_a_replaced_demand_of_the_earlier_verifier(self):
+        self.open("a", "--demand", "um", cid="CA1")
+        self.call("abandon", "--ref", "recomeçar")
+        first = self.journal
+        self.open("b", "--demand", "dois", "--replaces", str(first), cid="CA1")
+        self.call("abandon", "--ref", "recomeçar")
+        rows = [json.loads(line) for line in self.journal.read_text().splitlines()]
+        rows[0]["criteria"][0]["kind"] = "regression"
+        for item in rows[0]["previous"]:
+            item.pop("kinds"), item.pop("discharged"), item.pop("owing")
+        self.journal.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.assertIn("reclassify", self.open("c", "--demand", "dois", cid="CA1", kind="regression", expected=2))
+
+    def test_debt_survives_an_approved_journal_that_left_it_out(self):
+        self.open("a")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("b", cid="F001-T001-CA09", kind="manual")
+        self.close_without("F001-T001-CA09")
+        self.assertIn("reclassify", self.open("c", kind="regression", expected=2))
+        self.open("c")
+
+    def test_answer_does_not_replace_the_red_of_a_regression(self):
+        self.owing()
+        self.assertIn("reclassify", self.open("b", "--kind-authorization", "pode", kind="regression", expected=2))
+        self.assertIn("retire a opção", self.open("b", "--kind-authorization", "pode", expected=2))
+
+    def test_strict_asks_for_a_decision_on_the_changed_kind(self):
+        self.open("a", "--profile", "strict")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("b", "--profile", "strict", "--kind-authorization", "é só conferência", kind="manual")
+        self.mark("manual", "--ca", CID)
+        self.round()
+        self.verified()
+        self.mark("waiver-decision", "--waiver", "no-task", "--answer", "sim")
+        self.mark("waiver-decision", "--waiver", "unproven-review", "--answer", "sim")
+        self.assertIn("changed-kind", self.mark("handoff", expected=2))
+        self.mark("waiver-decision", "--waiver", "changed-kind", "--answer", "sim")
+
+    def test_dropped_criterion_is_shown(self):
+        self.owing()
+        self.assertIn("não retomado", self.open("b", cid="F001-T001-CA09", kind="manual"))
+        self.assertTrue(any(CID in item and "não retomado" in item for item in self.notices()))
+
+    def test_edited_kind_record_is_refused(self):
+        self.open("a")
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("b", "--kind-authorization", "é só documentação", kind="environment")
+        rows = self.journal.read_text().splitlines()
+        header = json.loads(rows[0])
+        header["changed_kind"]["ids"] = ["outro"]
+        self.journal.write_text("\n".join([json.dumps(header), *rows[1:]]) + "\n")
+        self.assertIn("mudança de tipo", self.call("check", expected=2))
 
 
 if __name__ == "__main__":

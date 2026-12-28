@@ -82,6 +82,15 @@ class Rules(Guarded, unittest.TestCase):
         first.write_text(first.read_text() + "{quebrado\n")
         self.write(0, "src/a.py")
 
+    def test_two_works_not_chosen_free_documents_and_block_code(self):
+        for name, cid in (("a", "F001-T001-CA01"), ("b", "F001-T002-CA01")):
+            self.open(name, cid=cid)
+        current, = (self.state / "xdg/sdd-forge/current").iterdir()
+        current.unlink()
+        self.write(0, "docs/resumo.md")
+        self.write(0, "README.md")
+        self.assertIn("--use", self.write(2, "src/a.py"))
+
     def test_administrative_edits_stay_free(self):
         for path in ("docs/prd.md", "README.md", "AGENTS.md", ".agent/settings.json", "agent.json", "apps/web/AGENTS.md", str(self.state / "fora/a.py"), DOC):
             with self.subTest(path=path):

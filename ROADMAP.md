@@ -59,7 +59,7 @@ As propostas abaixo não são integrações aprovadas, instaladas ou validadas. 
 
 | Marco proposto | Capacidade | Backlog | Critério de avanço |
 | --- | --- | --- | --- |
-| v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–126, MEL-109; MEL-095, MEL-015, MEL-054, MEL-127 e MEL-129 parciais | Implementados em `feature/v0.7.22`, sem release. I6 com agentes reais: NO-GO para a Stable; correções no I6-R1 e no I6-R3; I6-R4 pendente (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
+| v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–126, MEL-109; MEL-095, MEL-015, MEL-054, MEL-127 e MEL-129 parciais | Implementados em `feature/v0.7.22`, sem release. I6 com agentes reais: NO-GO para a Stable; correções no I6-R1, no I6-R3 e no I6-R5; I6-R4 inconclusivo; I6-R6 pendente (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
 | Pendente | Setup inteligente | MEL-102 | Não implementado. Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
 | v0.7.23 | Eficiência de contexto | MEL-103, MEL-104 | Baseline sem novas integrações; Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
 | v0.7.24 | Inteligência estrutural | MEL-105 | Graphify opcional, AST local e consultas focalizadas em Brownfield; validar cobertura/frescor em PHP/Laravel e Java/TypeScript; fallback nativo. |
@@ -101,12 +101,14 @@ Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/age
 | I6-R1 | Correção dos bloqueadores do I6 (MEL-122 a MEL-126, MEL-054, MEL-112, MEL-115) e nova rodada nos cenários reprovados | Implementado e revisado em dois eixos; rodada com agentes reais no I6-R2 |
 | I6-R2 | Rodada com agentes reais nos cenários reprovados | Executado em 2026-12-27: NO-GO mantido |
 | I6-R3 | Parecer sem prova, journal antigo, troca de journal, TDD, demandas paralelas, atrito e proteção de `.env` (MEL-054, MEL-120, MEL-122, MEL-123, MEL-127, MEL-129) | Implementado e revisado em dois eixos; NO-GO mantido até o I6-R4 |
-| I6-R4 | Nova rodada com agentes reais | Pendente de autorização |
-| I7 | Publicação: VERSION, marcadores, `migration/v0.7.21` e update isolado | Pendente; depende do I6-R4 e de autorização |
+| I6-R4 | Nova rodada com agentes reais | Executado em 2026-12-28: inconclusivo, NO-GO mantido (Greenfield T001/T002 e OpenCode sem conclusão) |
+| I6-R5 | Correção dos achados do I6-R4: tipo do CA entre journals, mensagens, procedência dos pareceres, retomada e checagens antes da revisão (MEL-054, MEL-119, MEL-123, MEL-127, MEL-129) | Implementado; NO-GO mantido até o I6-R6 |
+| I6-R6 | Rodada com agentes reais sobre os achados corrigidos, os cenários inconclusivos e a edição sem journal, que ocorreu no próprio I6-R5 | Pendente de autorização |
+| I7 | Publicação: VERSION, marcadores, `migration/v0.7.21` e update isolado | Pendente; depende do I6-R6 e de autorização |
 
 Pendências da auditoria independente a resolver antes da Stable: A8, A10 e A13 a A16 (BACKLOG).
 
-Redução de perfil na troca de journal (MEL-122), aberta no I6-R3: corrigida no I6-R3.10. O NO-GO continua até o I6-R4 com agentes reais; em Linux, só a suíte offline foi validada.
+Redução de perfil na troca de journal (MEL-122), aberta no I6-R3: corrigida no I6-R3.10. O NO-GO continua até o I6-R6 com agentes reais; em Linux, só a suíte offline foi validada.
 
 Compatibilidade do candidato `f5355b7e843aaf49838c430c5bf4ed627b0c0f0f`: suíte offline de 869 testes sem falhas em seis ambientes (CI 52232914075 com Python 3.10 e 3.13 no Ubuntu e 3.13 no macOS; Docker com 3.11 e 3.12; macOS local com 3.15). Não substitui a validação com agentes reais. O CI passa a ter 3.11 e 3.12 no Ubuntu e limite de 30 minutos por job: configuração preparada, ainda não executada. Skips, limites e evidências em VALIDATION.md.
 
