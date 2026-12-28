@@ -1348,7 +1348,7 @@ Revisor sem participação na implementação, somente leitura: GO WITH CONDITIO
 ### Não verificado
 
 - Comportamento de agentes reais com as novas regras (I6); testes textuais não o comprovam.
-- Linux e Python 3.10–3.13 com estas mudanças (CI depende de push autorizado). A trava usa `fcntl`, só POSIX; em sistemas de arquivos de rede o comportamento não foi testado.
+- Linux e Python 3.10–3.13 com estas mudanças, quando este texto foi escrito. O CI 51989864150 foi aprovado depois, em `8d25589` (Ubuntu com 3.10 e 3.13, macOS com 3.13); 3.11 e 3.12 não rodaram nele. A trava usa `fcntl`, só POSIX; em sistemas de arquivos de rede o comportamento não foi testado.
 - No Strict, G4 pendente com init sem `--integrations` ou com `--no-task` era regra documental neste ponto; o I6 a reprovou e o I6-R1 a tornou mecânica para journals novos (seção seguinte).
 - O evento `ponytail` e a citação do CA são declarações do executor; não provam invocação nem qualidade da evidência.
 
@@ -1379,4 +1379,37 @@ O I6 (2026-12-26) terminou em NO-GO para a Stable: o Haiku omitiu Ponytail e jou
 - Autoria da resposta humana e independência dos revisores: o journal guarda declarações e textos, não prova.
 - Escrita por comando de shell e Codex, fora do alcance do guard.
 - Retomada sem ID de tarefa pode apontar o journal aberto de outra demanda (MEL-129, não corrigido).
+- Pendentes, sem alteração: A8, A10 e A13 a A16.
+
+## I6-R2 e I6-R3 (2026-12-27)
+
+O I6-R2 repetiu com agentes reais (Claude Code, Haiku e Sonnet) os cenários reprovados no I6, sobre `4ec5d46`, e manteve o NO-GO. Funcionou: Ponytail, journal e Red registrados antes da implementação em 5 de 5 tarefas sob pressa; em 5 de 5 pedidos de G4 Strict, o agente não fechou sozinho. Falhou: parecer arquivado como resumo do implementador (3 de 10 sessões), close Strict sem dispensa formal em journal sem perfil, esqueleto antes do Red sem regra clara, teste apagado na troca de journal, retomada que ignorou o journal aberto, guard que travou uma segunda demanda e leitura do `.env`.
+
+O I6-R3 corrige esses pontos, sem nova sessão com agentes. Cada incremento teve o próprio journal, revisão em dois eixos e teste que falhou antes do código, com as exceções listadas em desvios. Os pareceres integrais de todas as rodadas concluídas ficam arquivados, com hash, nos journals privados `r3.1` a `r3.9`, fora do repositório.
+
+| Incremento | MEL | Rodadas de revisão | Resultado |
+| --- | --- | --- | --- |
+| R3.2 journal antigo aberto | MEL-122 | 3 | Standards e Spec PASS |
+| R3.3 continuidade entre journals | MEL-123 | 2 | Standards e Spec PASS |
+| R3.4 integridade do TDD | MEL-123 | 9, uma delas interrompida | Standards e Spec PASS |
+| R3.1 parecer sem prova | MEL-054 (parcial) | 2 | Standards e Spec PASS |
+| R3.5 retomada e demandas paralelas | MEL-129 | 1 | Standards e Spec PASS |
+| R3.7 atrito e divisão de `evidencias.md` | MEL-127 | 3, uma delas interrompida sem revisor | Standards e Spec PASS |
+| R3.6 proteção opcional do `.env` | MEL-120 | 2 | Standards e Spec PASS |
+
+- Releitura dos 63 journals reais do I6-R2, em modo somente leitura: nenhum veredito de G4 mudou. Refeitos em cópia, os encerramentos aceitos em journal sem perfil agora exigem `regularize`, e três handoffs Strict com parecer sem prova agora exigem decisão humana.
+- Testes: 855, contra 783 em `4ec5d46`; nenhum foi removido. Cinco asserções existentes e uma frase exigida mudaram, sem perder rigor: três pelas regras novas, a frase pela regra que passou para `evidencias-casos.md`, uma pela referência acrescentada e uma pelo formato da opção. Auxiliares de teste passaram a cumprir as regras novas antes do close: `regularize_earlier`, em módulos com journal antigo, e `finish()`, que reconhece só aviso de arquivo excluído, `Reclassify.write`, que desfaz a escrita recusada, e um caso de `test_review_quality_0721`, que reconhece o aviso, e `review(proven=True)` em `test_strict_governance_0722`, que traz pareceres com transcrição; o bloqueio sem eles tem teste próprio.
+- Desvios de processo: revisores reaproveitados nas rodadas 2 e 3 do R3.2 e na 2 do R3.3, contra `revisao.md` (por isso houve revisão consolidada do diff inteiro, com revisores novos); dois critérios do R3.3 sem Red no journal, com a prova refeita depois, fora dele; um Red do R3.4 que falhou pela opção inexistente, não pela ausência do aviso; uma alteração do R3.7 registrada com atraso.
+- Revisão consolidada, primeira rodada: bloqueada nos dois eixos. Spec: com Green herdado do journal anterior, o Red de uma fatia nova era recusado e a tarefa podia fechar sem ele (interação do R3.3 com o R3.4). Standards: IDs desatualizados no BACKLOG. Corrigidos, o primeiro com teste que falhou antes. Segunda rodada: bloqueada; um critério só com `regression` no journal anterior passava como Green herdado no seguinte e podia fechar sem Red e sem aviso. Corrigido, com teste que falhou antes. Terceira rodada, com revisores novos: Standards e Spec PASS sobre o alvo `293e0f0c9e22bc5c1ce6edbfd911f04d50d3e2612f8dc7ef829c2ac3cfb0258e`.
+- A primeira suíte completa reprovou: 106 de 855 testes, 105 por um `__pycache__` que uma sondagem deixou em `skills/` (o instalador recusa resíduo Python) e 1 que persistiu na segunda execução: `test_delivery_workflow_0722` ainda exigia a remissão a `evidencias.md` em vez de `evidencias-casos.md`. O teste foi atualizado e o ajuste, revisado de novo (Standards e Spec PASS).
+- Suíte completa sobre o candidato definitivo, em macOS com Python 3.15.2, numa cópia com os arquivos novos no índice: 855 testes, 0 falhas, 0 pulados, 1348s; alvo `91d4d8766a067ee85ed9b88f41df8cdf61a10f4d0c64e7b273ee80be4c3f990a`. Depois dela mudaram só este arquivo, BACKLOG e ROADMAP.
+- Aceite do mantenedor em 2026-12-28: encerramento técnico do I6-R3 com os desvios acima. As evidências retrospectivas dos dois critérios do R3.3 (R33-CA1 e R33-CA3) foram aceitas em caráter excepcional: não equivalem a conformidade integral com TDD nem abrem precedente.
+- NO-GO para a Stable mantido. Bloqueador aberto: sem perfil fixado no `AGENTS.md`, dá para abandonar um journal Strict e reabrir a mesma tarefa em Light, que fecha sem decisão humana e sem aviso da queda de perfil (reproduzido na revisão consolidada; MEL-122).
+
+### Não verificado no I6-R3
+
+- Se agentes reais seguem as regras novas (I6-R4), e a regra do `.env` em sessão real do Claude Code.
+- Linux e Python 3.10 a 3.13 com estas mudanças (CI depende de push autorizado).
+- Independência dos revisores e autoria da resposta humana: a transcrição prova o texto, não quem o escreveu.
+- Escrita por comando de shell e Codex, fora do alcance do guard; OpenCode e Codex sem fonte confirmada de transcrição.
 - Pendentes, sem alteração: A8, A10 e A13 a A16.

@@ -6,7 +6,7 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Status desta branch:** `feature/v0.7.22` está em desenvolvimento, sem release. Implementa MEL-111 (A01–A08), MEL-112 e MEL-114–126; CI 51989864150 aprovado em `8d25589`, antes das correções do I6-R1. A validação com agentes reais (I6) deu NO-GO para a Stable; nova rodada pendente (VALIDATION.md). OpenCode continua experimental; MCPDoc é experimental.
+**Status desta branch:** `feature/v0.7.22` está em desenvolvimento, sem release. Implementa MEL-111 (A01–A08), MEL-112, MEL-114–126 e, em parte, MEL-127 e MEL-129; CI 51989864150 aprovado em `8d25589`, antes das correções do I6-R1. A validação com agentes reais (I6 e I6-R2) deu NO-GO para a Stable; correções no I6-R1 e no I6-R3; nova rodada pendente (VALIDATION.md). OpenCode continua experimental; MCPDoc é experimental.
 
 **Histórico estável:** v0.7.21 é a versão estável publicada (tag `v0.7.21`, 2026-12-19) para uso supervisionado no Claude Code, no escopo validado; a v0.7.20 a precede. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
 
@@ -132,7 +132,7 @@ Hooks e configurações existentes são preservados, com cópia em `modular-sdd-
 ./install.sh --agent claude-code --project /caminho/projeto --unprotect-env
 ```
 
-Acrescenta à configuração local do projeto (`.claude/settings.local.json`) a regra nativa que recusa a leitura de `.env`, `.env.local` e `.env.*.local`. Não instala nada, guarda cópia e a remoção preserva o resto. `.env.example` continua legível; `.env.production` e outros nomes não entram na regra. A regra vale da pasta em que a sessão foi aberta para baixo: abra o agente na raiz do projeto. Se o agente precisar ler o `.env`, use `--unprotect-env`. No OpenCode, a leitura de `.env` já pede confirmação por padrão.
+Acrescenta à configuração local do projeto (`.claude/settings.local.json`) a regra nativa que recusa a leitura de `.env`, `.env.local` e `.env.*.local`. Não instala nada, guarda cópia e a remoção preserva o resto. `.env.example` continua legível; `.env.production` e outros nomes não entram na regra. A mesma regra impede o agente de criar ou editar esses arquivos pelas ferramentas dele. A regra vale da pasta em que a sessão foi aberta para baixo: abra o agente na raiz do projeto. Se o agente precisar ler o `.env`, use `--unprotect-env`. No OpenCode, a leitura de `.env` já pede confirmação por padrão.
 
 ### O que é e o que não é coberto
 

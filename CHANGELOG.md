@@ -42,14 +42,23 @@
   - Planejamento e ambiente (MEL-118, MEL-015, MEL-120): plano de esqueleto derivado do build, isolamento desde o Red e credenciais fora de argv e logs.
   - Arquitetura e setup (MEL-117, MEL-115): aprovação registrada no próprio documento e MCPDoc citado só quando configurado.
 
-- Correções pós-I6 (I6-R1). As exigências novas valem para journals criados a partir daqui; os anteriores continuam legíveis e seguem as próprias regras.
+- Correções pós-I6 (I6-R1). As exigências novas valem para journals criados a partir daqui; os anteriores continuam legíveis e seguem as próprias regras, salvo o que o I6-R3 passou a exigir dos que ainda estão abertos.
   - Arquivo que a tarefa passa a ignorar (MEL-125): `ignored --path` tira do inventário o arquivo inalterado que entrou no `.gitignore`; conteúdo alterado, removido ou rastreado continua recusado.
   - Política e Strict (MEL-122): **muda o uso:** `init` exige `--integrations`, `--profile light|standard|strict`, `--observe-writes`, `--review-verdicts` e `--target-evidence`; lê a política do `AGENTS.md` e recusa valor abaixo dela ou linha ambígua. Um `AGENTS.md` existente pode precisar de ajuste para ter um valor só por linha, como `- Perfil padrão: strict.`. No Strict, `handoff` e `close ATENDIDO` com dispensa exigem `waiver-decision` com a resposta humana citada; o registro é declaração do agente, não prova de autoria.
-  - Retomada (MEL-123): `active --root .` mostra o journal aberto do projeto e a próxima ação, e recusa quando há mais de um; sem ID de tarefa, devolve o único aberto, mesmo de outra demanda (MEL-129); `abandon` encerra journal travado sem aprovar a tarefa.
+  - Retomada (MEL-123): `active --root .` mostra o journal aberto do projeto e a próxima ação, e recusa quando há mais de um, ou algum em uso ou ilegível; `abandon` encerra journal travado sem aprovar a tarefa.
   - Guard opcional (MEL-124; revisa o "sem hooks" do MEL-112): `install.sh --with-guard` recusa, no Claude Code e no OpenCode, edição de código sem journal (e sem Ponytail no modo completo) e conclusão de tarefa sem close. Só por projeto, reversível com `--remove-guard`. Não cobre escrita por shell nem Codex; protege contra omissão, não é barreira de segurança.
   - Origem do parecer (MEL-054, ainda parcial): **muda o uso:** `review-result` exige `--standards-origin` e `--spec-origin`, e o parecer termina com `SDD-TARGET` e `SDD-REVIEW`. No Claude Code, `--*-transcript` recusa texto diferente do retorno do revisor. Guardar o parecer não comprova independência.
   - MCPDoc (MEL-115): o probe se identifica como `sdd-forge-mcpdoc/<versão>`; antes, uma fonte válida respondia 403. HTTPS e recusa de redirecionamento não mudam.
   - Skills (MEL-126): `sdd-implement` abre com um preflight curto, válido também no Light.
+
+- Correções após o I6-R2 (I6-R3). Journals já fechados não mudam.
+  - Parecer sem prova (MEL-054, ainda parcial): **muda o uso:** no Strict, parecer que não foi conferido com a transcrição do revisor bloqueia handoff e close até uma decisão humana registrada. No Claude Code, basta passar `--*-transcript`: o texto integral é arquivado a partir dela. A conferência cobre o texto, não a independência do revisor.
+  - Journal antigo aberto (MEL-122): **muda o uso:** `close ATENDIDO` exige antes `regularize`, que declara perfil e integrações sem criar evidência retroativa.
+  - Troca de journal (MEL-123): **muda o uso:** o journal novo mostra o que o anterior da mesma tarefa deixou (revisão bloqueada, comandos recusados, arquivos alterados ou removidos no intervalo) e o handoff exige reconhecer com `--ack-notices`.
+  - TDD: **muda o uso:** o Red só roda com toda escrita registrada. Esqueleto antes do Red é permitido com `change --structural`, se não fizer o teste passar. Teste excluído, ignorado ou alterado e aprovado sem novo Red aparece para os revisores.
+  - Retomada (MEL-129): `init --demand` identifica trabalho sem tarefa, e `active --use` escolhe em qual journal trabalhar; o guard segue essa escolha e recusa sem ela.
+  - Menos atrito (MEL-127): `manual` complementa CA com prova automática, `prepare` é aceito depois de mudança de ambiente, e o plano compara valores fixos com spec e LLD. `evidencias.md` foi dividida: casos raros ficam em `evidencias-casos.md`, lidos sob demanda.
+  - `.env` (MEL-120, opcional, Claude Code): `install.sh --protect-env` acrescenta a regra nativa que recusa a leitura de `.env`; `--unprotect-env` remove. Não cobre scripts nem outros comandos de shell.
 
 ## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19)
 
