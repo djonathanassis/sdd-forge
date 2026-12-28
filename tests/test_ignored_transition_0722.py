@@ -114,7 +114,7 @@ class Ignored(JournalFlow, unittest.TestCase):
         self.assertIn("arquivo inalterado do inventário", self.call("check", expected=2))
 
     def test_contract_tells_when_and_how(self):
-        text = (SKILLS / "sdd-implement/references/evidencias.md").read_text()
+        text = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         self.assertIn("ignored --path", text)
         self.assertIn("deixa de ser vigiado", text)
 

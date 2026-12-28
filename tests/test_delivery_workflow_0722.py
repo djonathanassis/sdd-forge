@@ -12,7 +12,7 @@ SKILLS = distribution.SKILLS
 class DeliveryPolicy(unittest.TestCase):
     def setUp(self):
         self.implementation = (SKILLS / "sdd-implement/SKILL.md").read_text()
-        self.evidence = (SKILLS / "sdd-implement/references/evidencias.md").read_text()
+        self.evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         self.workflow = (SKILLS / "sdd-workflow/SKILL.md").read_text()
         self.resume = (SKILLS / "sdd-workflow/references/retomada.md").read_text()
 
@@ -43,7 +43,7 @@ class DeliveryPolicy(unittest.TestCase):
     def test_ca04_exact_git_scope_and_content(self):
         self.has(self.implementation, "git diff --cached --name-only --no-renames",
                  "caminho a mais ou a menos", "Push, publicação de PR e merge sempre exigem autorização específica",
-                 "conteúdo staged conforme evidencias.md")
+                 "conteúdo staged conforme evidencias-casos.md")
         self.has(self.evidence, "antes do stage", "bytes e bit executável",
                  "conteúdo staged", "omissão parcial", "deleções e renomeações",
                  "check do worktree não valida o índice",

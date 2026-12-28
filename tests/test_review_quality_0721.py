@@ -47,7 +47,7 @@ class ReviewQualityPolicy(unittest.TestCase):
     def test_explicit_crossed_classes_and_receipt_fidelity(self):
         review = (SKILLS / 'sdd-implement/references/revisao.md').read_text()
         verify = (SKILLS / 'sdd-implement/references/verificacao.md').read_text()
-        evidence = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         for source in (review, verify):
             self.assertIn('decimal negativo não nulo', source)
             self.assertIn('custo de re-revisão', source)
@@ -57,7 +57,7 @@ class ReviewQualityPolicy(unittest.TestCase):
         self.assertIn('Motivo individual ou motivo comum explícito', evidence)
 
     def test_handoff_requires_real_sources_and_explicit_limits(self):
-        text = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        text = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         section = text.split('Conferência de afirmações materiais (M-07)', 1)[1].split('## Relatório derivado', 1)[0]
         for required in ('grep de log não é inspeção do código', 'Tail parcial ou estado inicial ausente = NÃO VERIFICADO',
                          'Mensagem real em rejections.jsonl', 'identifique hipótese como hipótese',
@@ -108,7 +108,7 @@ class PortableReviewTransport(unittest.TestCase):
             self.assertIn(required, prec)
 
     def test_evidence_records_mode_and_delegates_policy(self):
-        evidence = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         self.assertIn('modalidade real (foreground ou background)', evidence)
         self.assertIn('perda de independência', evidence)
         self.assertIn('Execução independente e sincronização', evidence)

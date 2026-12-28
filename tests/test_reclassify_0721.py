@@ -265,6 +265,17 @@ class Reclassify(unittest.TestCase):
             out = self.call('check', expected=2 if refused else 1)  # control: only tool mismatch pending
             (self.assertIn if refused else self.assertNotIn)('tool-update exige', out)
 
+    def test_tool_update_reports_a_reference_the_earlier_skill_did_not_have(self):
+        header, *rows = self.journal.read_text().splitlines()
+        header = json.loads(header)
+        new = 'references/evidencias-casos.md'
+        header['tool_manifest'] = {k: v for k, v in header['tool_manifest'].items() if k != new}
+        self.journal.write_text('\n'.join([json.dumps(header), *rows]) + '\n')
+        self.tool_update()
+        tool = self.report()['tool_integrity']
+        self.assertEqual('match', tool['status'])
+        self.assertEqual([new], tool['updates'][0]['changed'])
+
     def handed_off(self):
         self.stuck()
         self.other_done()

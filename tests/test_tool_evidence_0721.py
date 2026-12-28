@@ -60,7 +60,7 @@ class ToolEvidence(unittest.TestCase):
 
     def test_baseline_ignored_install_and_unrelated_ignored_files(self):
         baseline = json.loads(self.journal.read_text())['tool_manifest']
-        self.assertEqual(len(baseline), 7)
+        self.assertEqual(len(baseline), 8)  # evidencias-casos.md entrou no manifesto
         self.assertEqual(baseline['scripts/check-execution.py'],
                          hashlib.sha256(self.script.read_bytes()).hexdigest())
         self.assertTrue(all((self.install / name).is_file() for name in baseline))

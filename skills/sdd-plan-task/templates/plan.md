@@ -30,4 +30,4 @@
 - Revisão aprovada: Pendente
 - Evidência da aprovação: Pendente
 - Decisões bloqueantes: <listar ou Nenhuma>
-<!-- Registre resultado real da conferência estrutural, identidade verificada e limites; aprovação da revisão atual, sem bloqueios materiais no G3. Não confundir previsão com evidência. -->
+<!-- Registre resultado real da conferência estrutural, identidade verificada e limites; aprovação da revisão atual, sem bloqueios materiais no G3; informe se portas, padrões, variáveis obrigatórias e códigos de erro foram conferidos com spec e LLD. Não confundir previsão com evidência. -->

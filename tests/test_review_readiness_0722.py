@@ -206,7 +206,7 @@ class Contract(unittest.TestCase):
         skill = (SKILLS / "sdd-implement/SKILL.md").read_text()
         for term in ("read revisao → review-start → disparar os dois eixos", "`SDD-REVIEW: PASS` ou `SDD-REVIEW: BLOCKED`"):
             self.assertIn(term, skill)
-        evidence = (SKILLS / "sdd-implement/references/evidencias.md").read_text()
+        evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         self.assertIn("--integrations complete", evidence)
         self.assertIn("check-skill-trace.py", evidence)
         example = evidence.split("--integrations complete --profile standard --criterion", 1)[1].split("~~~\n", 1)[0]

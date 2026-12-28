@@ -14,7 +14,7 @@ class WorkflowPolicy(unittest.TestCase):
 
     def test_ponytail_compatibility(self):
         workflow = (SKILLS / 'sdd-workflow/SKILL.md').read_text()
-        implement = (SKILLS / 'sdd-implement/SKILL.md').read_text() + (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        implement = (SKILLS / 'sdd-implement/SKILL.md').read_text() + "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         setup = (SKILLS / 'sdd-setup/references/integracoes.md').read_text()
         for phrase in ('Ponytail é obrigatório para implementação', 'untangle-codebase para refatoração estrutural Brownfield autorizada', 'Simplifique a solução, não os controles obrigatórios do SDD', 'core-only explicitamente escolhido'):
             self.assertIn(phrase, workflow)
@@ -163,7 +163,7 @@ class Followup0719(unittest.TestCase):
             self.assertIn('estado transitório do Git', template)
 
     def test_successive_slices_contract(self):
-        evidence = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         self.assertIn('Fatias sucessivas', evidence)
         self.assertIn('controle negativo', evidence)
         self.assertIn('red-reject', evidence)

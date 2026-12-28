@@ -50,6 +50,7 @@ def check(record, final=True, coverage=None):
     # Keep the original scaffold guard and historical preparation ordering.
     environment_prepare = record.get("environment_prepare", False)
     preparation_closed = False
+    late_environment = False  # environment files changed and nothing was proven since: another application may be prepared
     allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
                "green", "regression", "prepare", "test-write", "red-reject", "red-reject-receipt", "preflight", "environment-check", "manual", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff", "reclassify"}
     for n, e in enumerate(events):
@@ -101,8 +102,12 @@ def check(record, final=True, coverage=None):
                 cycle.discard(cid)
                 armed.discard(cid)
             else:
-                require(kinds[cid] == "manual", f"{cid}: evidência manual incompatível")
-                greens[cid] = n
+                if kinds[cid] == "manual":
+                    greens[cid] = n
+                else:  # adds to the automated evidence, never replaces it
+                    require(cid in greens and nonempty(e.get("by")) and nonempty(e.get("how")),
+                            f"{cid}: evidência manual incompatível; em CA automatizado ela só complementa: "
+                            "registre depois da prova automatizada, com --by e --how")
         if k == "environment-check":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(kinds.get(cid) != "environment" for cid in ids):
@@ -125,8 +130,9 @@ def check(record, final=True, coverage=None):
                 fresh.add(cid)
         if k == "prepare":
             if environment_prepare:
-                require(not preparation_closed and not greens and review < 0,
-                        "preparação inicial encerrada; confira a ordem e revalide alterações posteriores")
+                require((late_environment and not reds) or (not preparation_closed and not greens and review < 0),
+                        "preparação inicial encerrada; confira a ordem e revalide alterações posteriores (outra aplicação: "
+                        "sem Red em aberto, registre antes change --environment yes com os arquivos dela)")
                 require(type(e.get("exit")) is int and e["exit"] == 0,
                         "preparação inicial sem sucesso")
             else:
@@ -135,6 +141,7 @@ def check(record, final=True, coverage=None):
         if k in ("red", "green", "regression", "environment-check", "manual",
                  "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"):
             preparation_closed = True
+            late_environment = False
         if k in ("red-reject", "red-reject-receipt"):
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
@@ -194,6 +201,7 @@ def check(record, final=True, coverage=None):
             last_change = n
             if e["environment"]:
                 last_env = n
+                late_environment = True
                 for cid, criterion_kind in kinds.items():
                     if criterion_kind == "environment":
                         greens.pop(cid, None)
@@ -296,6 +304,8 @@ REFERENCES = {"scaffolds", "revisao", "verificacao"}
 # Fixed, portable manifest of the installed implementation skill, not Git inventory.
 TOOL_FILES = frozenset({"SKILL.md", "scripts/check-execution.py", "references/evidencias.md",
                         "templates/pull-request.md"} | {"references/" + name + ".md" for name in REFERENCES})
+EARLIER_TOOL_FILES = TOOL_FILES
+TOOL_FILES |= {"references/evidencias-casos.md"}
 # Enabled for new journals that request both observed writes and reviewer verdicts.
 CHAIN_COMMANDS = {"red", "green", "regression", "environment-check"}
 CHAIN_TARGETS = CHAIN_COMMANDS | {"manual", "test-write", "change"}
@@ -966,8 +976,12 @@ def tool_manifest():
     return result
 
 
+def changed_tools(before, after):
+    return sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+
+
 def valid_tool_manifest(value):
-    return isinstance(value, dict) and set(value) == TOOL_FILES and all(valid_target(sha) for sha in value.values())
+    return isinstance(value, dict) and set(value) in (TOOL_FILES, EARLIER_TOOL_FILES) and all(valid_target(sha) for sha in value.values())
 
 
 def tool_summary(record, historical=False):
@@ -986,7 +1000,7 @@ def tool_summary(record, historical=False):
     except (OSError, ValueError, RuntimeError):
         summary["status"] = "unavailable"
         return summary
-    summary["changed"] = sorted(name for name in baseline if current[name] != baseline[name])
+    summary["changed"] = changed_tools(baseline, current)
     summary["status"] = "mismatch" if summary["changed"] else "match"
     return summary
 
@@ -1471,7 +1485,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                  "tool-update exige manifesto do init, ferramental diferente, before correspondente, "
                  "autorização e nenhum comando ou revisão aberta")
             need(record["events"][-1]["kind"] != "handoff", "tool-update após handoff exige reopen")
-            changed = sorted(name for name in baseline if row["tool_manifest"][name] != baseline[name])
+            changed = changed_tools(baseline, row["tool_manifest"])
             refs.difference_update(name for name in REFERENCES if "references/" + name + ".md" in changed)
             record.setdefault("tool_updates", []).append(
                 {"before": row["before"], "after": manifest_hash(row["tool_manifest"]), "changed": changed})
@@ -1845,10 +1859,11 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                             # All affected evidence must be collected after the final recorded write,
                             # at exactly the target to be reviewed. No old Green or external log suffices.
                             proven = set()
+                            manual = {c["id"] for c in record["criteria"] if c["kind"] == "manual"}
                             for item in delta[writes[-1] + 1:]:
                                 if item.get("target") != target:
                                     continue
-                                if item["kind"] in ("green", "manual"):
+                                if item["kind"] == "green" or (item["kind"] == "manual" and item["id"] in manual):
                                     proven.add(item["id"])
                                 elif item["kind"] in ("regression", "environment-check"):
                                     proven.update(item["ids"])
@@ -2697,6 +2712,10 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
         item = {"id": cid, "kind": "regression" if moved else criterion["kind"],
                 "evidence": evidence.get("kind"), "receipts": evidence.get("receipts", []),
                 "green_events": sum(e["kind"] == "green" and e.get("id") == cid for e in events)}
+        extra = [{key: e[key] for key in ("by", "how", "target") if key in e}
+                 for e in events if e["kind"] == "manual" and e["id"] == cid and criterion["kind"] != "manual"]
+        if extra:
+            item["complementary"] = extra
         if moved:
             item["reclassified_from"] = {"kind": criterion["kind"]}  # authorization/ref stay in the private journal
         criteria.append(item)
@@ -2812,6 +2831,8 @@ def typed_event(args):
         if kind in ("manual", "reclassify"):
             need(len(ids) == 1, f"{kind} exige um único CA")
             event["id"] = ids[0]
+            if kind == "manual":
+                event.update({key: value for key, value in (("by", args.by), ("how", args.how)) if value is not None})
             if kind == "reclassify":
                 event["authorization"] = args.authorization
         else:
@@ -2890,6 +2911,9 @@ def journal_main():
                                help="esqueleto que não atende a nenhum critério (tipos, assinaturas, stub); aceito antes do Red, sem --ca")
             if action in ("test-write", "change", "red-reject", "manual", "reclassify"):
                 p.add_argument("--ca", required=action != "change", help="IDs separados por vírgula; manual/reclassify exigem um ID")
+            if action == "manual":
+                p.add_argument("--by", help="quem conferiu; obrigatório quando complementa CA automatizado")
+                p.add_argument("--how", help="como conferiu (tela, passos, resultado); obrigatório quando complementa CA automatizado")
             if action == "red-reject":
                 p.add_argument("--receipt", type=int, help="recibo exato rejeitado; obrigatório para Red não comprovado superado")
             if action == "reclassify":
@@ -3142,6 +3166,8 @@ def run_action(args, path, command):
             argv = args.argv if args.action == "run" else command
             if args.action in COMMAND_EVENTS:
                 need(not pending and nonempty(args.ref), "resolva comando pendente; informe referência real")
+                need(args.action != "prepare" or record["active_review_target"] is None,
+                     "rodada de revisão aberta; registre review-interrupted antes de preparar ambiente")
                 intent = {"kind": args.action, "ref": args.ref}
                 if args.action in ("red", "green", "regression", "environment-check"):
                     intent["ids"] = args.ca.split(",")

@@ -19,7 +19,7 @@ class PlanningPolicy(unittest.TestCase):
         self.workflow = (SKILLS / "sdd-workflow/SKILL.md").read_text()
         self.structure = (SKILLS / "sdd-workflow/references/validacao-estrutural.md").read_text()
         self.implement = (SKILLS / "sdd-implement/SKILL.md").read_text()
-        self.evidence = (SKILLS / "sdd-implement/references/evidencias.md").read_text()
+        self.evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
 
     def check(self, content, *phrases):
         for phrase in phrases:
