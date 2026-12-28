@@ -120,10 +120,34 @@ Bloqueia, antes de gravar, edição de código sem journal aberto (e, no modo co
 - **OpenCode** (2.x): o plugin local `.opencode/plugins/sdd-guard.js`, sem pacote novo.
 - **Codex:** sem adaptador; a regra continua só documental.
 - **Livre:** `docs/**`, Markdown da raiz, `AGENTS.md`/`CLAUDE.md` de qualquer pasta, configuração do próprio agente e arquivos fora do projeto (inclusive outro worktree fora da pasta).
-- **Não coberto:** comandos de shell que gravam arquivos. Um aviso após cada comando foi testado e descartado, porque acusava também arquivos salvos pela pessoa e troca de branch.
+- **Não coberto:** veja a lista em "O que é e o que não é coberto".
 - **Desligar:** inicie o agente com `SDD_GUARD=off`. No OpenCode, a variável precisa estar no processo do servidor: use `--standalone` ou reinicie o serviço.
 
 Hooks e configurações existentes são preservados, com cópia em `modular-sdd-backups`; se nada mais mudou, remover devolve o arquivo original. Configuração inválida ou guard alterado à mão é recusado sem gravar. É proteção contra esquecimento, não barreira de segurança.
+
+### Leitura de `.env` (opcional, só Claude Code)
+
+```bash
+./install.sh --agent claude-code --project /caminho/projeto --protect-env
+./install.sh --agent claude-code --project /caminho/projeto --unprotect-env
+```
+
+Acrescenta à configuração local do projeto (`.claude/settings.local.json`) a regra nativa que recusa a leitura de `.env`, `.env.local` e `.env.*.local`. Não instala nada, guarda cópia e a remoção preserva o resto. `.env.example` continua legível; `.env.production` e outros nomes não entram na regra. A regra vale da pasta em que a sessão foi aberta para baixo: abra o agente na raiz do projeto. Se o agente precisar ler o `.env`, use `--unprotect-env`. No OpenCode, a leitura de `.env` já pede confirmação por padrão.
+
+### O que é e o que não é coberto
+
+| Situação | Guard | Proteção de `.env` |
+| --- | --- | --- |
+| Editar código pela ferramenta do agente sem journal | Recusa | — |
+| Concluir tarefa sem o journal fechado | Recusa | — |
+| Ler `.env` pela ferramenta do agente ou com `cat .env` | — | Recusa |
+| Gravar ou apagar arquivo por comando de shell | Não cobre | — |
+| Script, `grep -r` ou contêiner com volume que leia ou grave | Não cobre | Não cobre |
+| Ordem do TDD | Não cobre: o verificador confere depois | — |
+| `SDD_GUARD=off` | Desliga | Não muda |
+| Codex | Sem adaptador | Não se aplica |
+
+O que foi alterado ou apagado por shell aparece no journal, no registro seguinte: é detecção posterior, não bloqueio. Para limite real, use a sandbox do próprio agente.
 
 ## MCPDoc (opcional, experimental — v0.7.22 em desenvolvimento)
 

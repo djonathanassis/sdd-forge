@@ -34,6 +34,9 @@ UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor 
 - `init` passa a exigir `--integrations`, `--profile`, `--observe-writes`, `--review-verdicts` e `--target-evidence`, e lê o `AGENTS.md`: deixe um valor só em cada linha (`- Perfil padrão: strict.`, `- Modo de integrações: completo.`).
 - O parecer de revisão termina com `SDD-TARGET` e `SDD-REVIEW`, e `review-result` pede a origem de cada revisor.
 - O guard de edição é opcional: `install.sh --with-guard`. O atualizador não o instala nem o remove; após atualizar, rode de novo o mesmo comando.
+- A proteção de `.env` no Claude Code também é opcional e separada: `install.sh --protect-env`.
+- Journal aberto de versão anterior, sem perfil ou integrações, exige `regularize` antes de `close ATENDIDO`; os fechados não mudam.
+- No Strict, parecer sem transcrição conferida exige decisão humana registrada antes do handoff.
 
 ## Preparação de futuras versões
 

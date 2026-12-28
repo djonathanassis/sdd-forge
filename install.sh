@@ -16,6 +16,7 @@ EXPERIMENTAL=0
 DRY=0
 DOCTOR=1
 GUARD=
+ENV_RULE=
 MATT_REF="$(sed -n 's/^MATT_DEFAULT_REF=//p' "$ROOT/DEPENDENCIES")"
 EGM_REF=""
 EGM_REPO=google/elephant-goldfish-model
@@ -30,6 +31,7 @@ usage() {
                [--core-only] [--no-egm] [--no-matt] [--no-untangle] [--no-ponytail] [--dry-run] [--no-doctor] [--matt-ref REF]
                [--experimental-egm --egm-ref COMMIT] [--with-guard]
   ./install.sh [--agent opencode|claude-code] --project PATH --remove-guard [--dry-run]
+  ./install.sh --agent claude-code --project PATH --protect-env|--unprotect-env [--dry-run]
 Padrão: OpenCode global. EGM OpenCode experimental exige versão 1.18.29
         e commit Git completo explicitamente selecionado.
 EGM no Claude Code é instalado e atualizado por você; o script só mostra os comandos.
@@ -42,6 +44,8 @@ Matt usa SHA fixado por padrão; --matt-ref permite selecionar outro ref.
 Diagnóstico automático após instalação (inclusive parcial); conflito no preflight não instala nem executa doctor. --no-doctor desativa.
 --with-guard instala também, só no projeto, o bloqueio opcional de edição de código sem journal aberto.
 --remove-guard só remove esse bloqueio, preservando as demais configurações; não instala nada.
+--protect-env só acrescenta à configuração local do projeto a regra nativa do Claude Code contra leitura de .env; não instala nada.
+--unprotect-env retira essa regra, preservando as demais configurações.
 --dry-run informa ações por módulo próprio sem executar o diagnóstico.
 Resíduos Python (__pycache__, *.pyc, *.pyo) na fonte do núcleo bloqueiam a instalação (2); use checkout limpo.
 HELP
@@ -64,6 +68,8 @@ while (($#)); do
     --experimental-egm) EXPERIMENTAL=1; shift;;
     --with-guard) GUARD=install; shift;;
     --remove-guard) GUARD=remove; shift;;
+    --protect-env) ENV_RULE=install; shift;;
+    --unprotect-env) ENV_RULE=remove; shift;;
     --matt-ref) (($# >= 2)) || fail 'Falta ref Matt'; MATT_REF="$2"; shift 2;;
     --egm-ref) (($# >= 2)) || fail 'Falta commit EGM'; EGM_REF="$2"; shift 2;;
     -h|--help) usage; exit 0;;
@@ -91,6 +97,17 @@ while [[ "$BASE" != / && ( "$BASE" == */ || "$BASE" == */. ) ]]; do
 done
 BASE="${BASE:-/}"
 DEST="$BASE/skills"
+if [[ -n "$ENV_RULE" ]]; then
+  [[ $SCOPE == project ]] || fail 'A proteção de .env é só por projeto: use --project PATH'
+  [[ $AGENT == claude-code ]] || fail 'O OpenCode já pede confirmação antes de ler .env por padrão; --protect-env é só para o Claude Code'
+  [[ -z "$GUARD" ]] || fail 'Use --protect-env separado das opções do guard'
+  need python3
+  if ((DRY)); then
+    python3 -B "$ROOT/scripts/protect_env.py" check "$PROJECT" || exit 2
+    printf 'Proteção de .env: %s seria alterado. Nenhuma escrita neste dry-run.\n' "$BASE/settings.local.json"; exit 0
+  fi
+  python3 -B "$ROOT/scripts/protect_env.py" "$ENV_RULE" "$PROJECT"; exit
+fi
 if [[ -n "$GUARD" ]]; then
   [[ $SCOPE == project ]] || fail 'O guard é só por projeto: use --project PATH'
   need python3
