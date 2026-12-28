@@ -46,6 +46,7 @@ def check(record, final=True, coverage=None):
     # Green proven in the abandoned journal this one continues: a fresh regression run is enough.
     ever_green.update(record.get("inherited", ()))
     changed.update(ever_green)
+    fresh.update(ever_green)  # so a new slice may start with its own Red
     # New environment journals distinguish initial preparation from product writes.
     # Keep the original scaffold guard and historical preparation ordering.
     environment_prepare = record.get("environment_prepare", False)
@@ -2310,7 +2311,9 @@ def attempt_entry(path, record, after):
         if not changed and record.get("criterion_evidence"):
             coverage = {}
             check(record, final=False, coverage=coverage)
-            greens = {cid for cid, event in coverage.items() if event["kind"] in ("green", "regression")}
+            new = {c["id"] for c in record["criteria"] if c["kind"] == "new"}  # only these had to fail before their Green
+            proven = {e["id"] for e in record["events"] if e["kind"] == "green"} & new | set(record.get("inherited", ()))
+            greens = proven & {cid for cid, event in coverage.items() if event["kind"] in ("green", "regression")}
             if before == record["write_baseline"]:  # it changed nothing either: what it inherited still holds
                 greens.update(record.get("inherited", ()))
             greens = sorted(greens)
@@ -2375,6 +2378,7 @@ def notices(record):
 
 
 def notice_snapshot(record):
+    # shortcut: the hash covers the wording, so rewording a notice breaks closed journals that acknowledged it; hash the data then
     items = notices(record)
     return {"sha256": hashlib.sha256(json.dumps(items, ensure_ascii=False).encode("utf-8")).hexdigest(), "count": len(items)}
 

@@ -101,6 +101,64 @@ class Continuity(Work, unittest.TestCase):
         self.mark("handoff", "--ack-rejections",
                   json.loads(self.call("report", expected=1))["rejections"]["snapshot"]["sha256"])
 
+    def test_new_slice_after_an_inherited_green_has_its_own_red(self):
+        self.open("a")
+        self.implement()
+        self.round("BLOCKED")
+        self.call("abandon", "--ref", "recomeçar")
+        self.assertIn("basta regression", self.open("b"))
+        self.mark("tdd")
+        red = ("red", "--failure-kind", "functional", "--expect-failure", "total aceita desconto")
+        self.python(*red, expected=2)  # the unchanged test proves nothing new
+        (self.root / "check.py").write_text(CHECK + "assert app.total(1) == 2, 'total aceita desconto'\n")
+        self.mark("test-write", "--ca", CID, "--path", "check.py")
+        self.call("red", "--ca", CID, "--ref", "desconto", "--failure-kind", "functional", "--expect-failure",
+                  "takes 0 positional arguments", "--", sys.executable, "-B", "check.py", expected=1)
+        self.change("app.py", "def total(discount=0):\n    return 3 - discount\n")
+        self.call("green", "--ca", CID, "--ref", "desconto", "--", sys.executable, "-B", "check.py")
+        self.round()
+        items = json.loads(self.call("report", expected=1))["notices"]["items"]
+        self.assertFalse([item for item in items if "sem novo Red" in item or "sem um novo Red" in item], items)
+
+    def test_code_changed_before_the_test_still_refuses_the_red(self):
+        self.open("a")
+        self.implement()
+        self.call("abandon", "--ref", "recomeçar")
+        self.open("b")
+        self.mark("tdd")
+        self.change("app.py", "def total(discount=0):\n    return 3 - discount\n")
+        (self.root / "check.py").write_text(CHECK + "assert app.total(1) == 9, 'desconto'\n")
+        self.mark("test-write", "--ca", CID, "--path", "check.py")
+        self.assertIn("Red deve preceder", self.python("red", "--failure-kind", "functional", "--expect-failure", "desconto'", expected=2))
+
+    def test_success_that_never_needed_a_red_is_not_inherited(self):
+        for action in ("regression", "green"):
+            with self.subTest(action=action):
+                self.open(action, kind="regression")
+                self.mark("tdd")
+                (self.root / "check.py").write_text(CHECK)
+                self.mark("test-write", "--ca", CID, "--path", "check.py")
+                self.change("app.py", "def total():\n    return 3\n")
+                self.python(action)
+                for name in "bc":
+                    self.call("abandon", "--ref", "recomeçar")
+                    self.assertNotIn("basta regression", self.open(action + name))
+                    self.mark("tdd")
+                    self.assertIn("não substitui primeiro Red/Green", self.python("regression", expected=2))
+                self.call("abandon", "--ref", "fim")
+                (self.root / "check.py").unlink()
+                (self.root / "app.py").unlink()
+
+    def test_regression_after_a_green_keeps_the_inheritance(self):
+        self.open("a")
+        self.implement()
+        self.python("regression")
+        for name in "bc":
+            self.call("abandon", "--ref", "recomeçar")
+            self.assertIn("basta regression", self.open(name))
+            self.mark("tdd")
+            self.python("regression")
+
     def test_unused_restart_keeps_the_inherited_green(self):
         self.open("a")
         self.implement()
