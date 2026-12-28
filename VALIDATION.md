@@ -1438,3 +1438,56 @@ Limitações residuais:
 - Journal apagado, movido, sem permissão de leitura ou de outro diretório de trabalho não é encontrado. Com conteúdo corrompido, mas cabeçalho legível, bloqueia a abertura do mesmo trabalho.
 - Mesma pasta de estado acessada por outro caminho (link simbólico): a resposta gravada não é reconhecida e é pedida de novo.
 - Journal já aberto com perfil reduzido antes da regra continua como nasceu.
+
+## Compatibilidade do candidato v0.7.22 (2026-12-28)
+
+Candidato: `f5355b7e843aaf49838c430c5bf4ed627b0c0f0f` (I6-R3.10), publicado em `feature/v0.7.22` com 11 commits. Este registro responde os itens "Linux e Python 3.10 a 3.13" das seções I6-R1, I6-R3 e I6-R3.10 acima, só para a suíte offline.
+
+| Origem | Sistema | Python | Testes | Aprovados | Falhas | Pulados |
+| --- | --- | --- | --- | --- | --- | --- |
+| CI | Ubuntu 26.04 | 3.10.22 | 869 | 864 | 0 | 5 |
+| Docker | Debian 13 | 3.11.18 | 869 | 868 | 0 | 1 |
+| Docker | Debian 13 | 3.12.16 | 869 | 868 | 0 | 1 |
+| CI | Ubuntu 26.04 | 3.13.18 | 869 | 868 | 0 | 1 |
+| CI | macOS 26 (ARM) | 3.13.17 | 869 | 869 | 0 | 0 |
+| Local | macOS | 3.15.2 | 869 | 869 | 0 | 0 |
+
+- CI: [run 52232914075](https://github.com/djonathanassis/sdd-forge/actions/runs/52232914075), nesse SHA, aprovado nos três jobs.
+- Local: execução do I6-R3.10, sobre o alvo registrado acima, antes do commit; depois dela mudaram só este arquivo e o BACKLOG. Rodou em lotes de três testes, em processos paralelos, e dela ficou só o resumo, sem o log por teste.
+- Os nomes dos 869 testes nos logs do CI e do Docker são iguais à lista local, sem faltas, sobras ou repetidos.
+- Pulado em todo Linux: `test_letter_case_does_not_hide_the_project`, que só se aplica a sistema de arquivos que não diferencia maiúsculas. Passou no macOS.
+- Pulados só no 3.10: os quatro testes de `pyproject.toml` do MCPDoc, que dependem de `tomllib` (3.11+). Passaram em 3.11 e 3.12. No 3.10 essa detecção não está disponível; a compatibilidade com 3.10 não a inclui.
+- Docker: clone do SHA exato, imagens `python:3.11` e `python:3.12` com git e node 24.24.0, sem rede, usuário comum e sem capabilities.
+- Limite da execução em Docker: a suíte rodou em três partes por versão (359, 295 e 215 testes), cada uma em um contêiner, e não em um processo só, como no CI. Interferência entre testes de partes diferentes não apareceria. O mesmo vale para os lotes da execução local; a suíte em um processo só foi exercitada nos três jobs do CI.
+
+### Matriz do CI: configuração preparada, execução pendente
+
+O job do macOS levou 14min56s, com limite de 15 minutos. O limite passa a 30 minutos por job, e a matriz ganha Python 3.11 e 3.12 no Ubuntu; os três jobs anteriores, os passos e a suíte integral em cada job continuam iguais. Nenhuma execução com essa matriz aconteceu até este registro: depende de push autorizado.
+
+### Evidências
+
+Ficam fora do repositório, em diretório privado; caminhos relativos a ele. Os arquivos de `ci/` e `compat/` têm hash em `compat/SHA256SUMS` (SHA-256 `22b099551ba4d292a51195ff60c98dd43eec466cabb3a538e8607e577d49c70f`).
+
+| Arquivo | SHA-256 |
+| --- | --- |
+| `ci/161524605393.log` | `2bc386e64d5239b53fa6db0e5ab2314e1ed0039aea9afb3c46ad076cdd74c508` |
+| `ci/161524605736.log` | `c1bcc0e8c3979c5bf2f35bbb9c0c4331c866802e8385f82f0c746597ce3052ca` |
+| `ci/161524605754.log` | `628f997502706da5f37f2026efbd0b2c4f29ee337665a348239a60404b7b4060` |
+| `compat/comparativo.txt` | `e271443cc29db958cce36e7ef60207f4b59f03eaa38614c3d87f4e14f713346a` |
+| `compat/imagens.txt` | `401fe17f16a153ed54d59b6eecbd7a62080c5f6190f0eeadaa608babd8adba49` |
+| `compat/img/Dockerfile` | `9d688e83d28e548d52d0ac1c10173ff3112b5e02ba4f8c08e95f45d5fbc98b7e` |
+| `compat/py3.11-parte1.log` | `0fac330b172dc63c2050f1671bae99e1fb94932a211a1953713ce4fe158bb8c8` |
+| `compat/py3.11-parte2.log` | `92930abc40582b7f7482cd472e0ca831dc3c8c0202cf7348752d07e0f133cb93` |
+| `compat/py3.11-parte3.log` | `1cc5f54a6deb01edcc12af043a3679775f0f42e0b5cbd44bea350712b6dfa9c3` |
+| `compat/py3.12-parte1.log` | `af03574d3a0cece42b5b9bd3128b8ab466db5eee3503b8614c75174798c35621` |
+| `compat/py3.12-parte2.log` | `2855ccc958591841befeb85285f80103489e85feeea4febb33f3b3c437728e0a` |
+| `compat/py3.12-parte3.log` | `959a64c086f51c9566dba4fe73250db5ab2a9b399a28966c87c108e709a83857` |
+| `compat/src/roda.sh` | `2407503f92f01639158cf789a37ac1ce19fd166045c583ba94eb87b71bb43c8b` |
+| `local/resumo.log` (resumo de uma linha) | `d617ce3b9529900e1fe806a9a18eb51a72d8de5a061c95012964b0fbd86762b1` |
+| `local/nomes.txt` (nomes dos 869 testes) | `2d2c1a052cab42b11b764f6f2823e6b33236c7f8c192a77058c287ba7d9c6ffd` |
+
+### Não verificado
+
+- Python 3.10, 3.11 e 3.12 no macOS; 3.14 em qualquer sistema; 3.15 no Linux; Linux ARM; Windows e WSL.
+- Agentes reais sobre este candidato (I6-R4). A suíte é offline e usa CLIs simuladas.
+- NO-GO para a Stable mantido. Pendentes, sem alteração: MEL-054 (parcial), A8, A10, A13 a A16 e as limitações residuais do I6-R3.10.

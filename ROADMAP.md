@@ -106,7 +106,9 @@ Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/age
 
 Pendências da auditoria independente a resolver antes da Stable: A8, A10 e A13 a A16 (BACKLOG).
 
-Redução de perfil na troca de journal (MEL-122), aberta no I6-R3: corrigida no I6-R3.10. O NO-GO continua até o I6-R4 com agentes reais e a validação em Linux.
+Redução de perfil na troca de journal (MEL-122), aberta no I6-R3: corrigida no I6-R3.10. O NO-GO continua até o I6-R4 com agentes reais; em Linux, só a suíte offline foi validada.
+
+Compatibilidade do candidato `f5355b7e843aaf49838c430c5bf4ed627b0c0f0f`: suíte offline de 869 testes sem falhas em seis ambientes (CI 52232914075 com Python 3.10 e 3.13 no Ubuntu e 3.13 no macOS; Docker com 3.11 e 3.12; macOS local com 3.15). Não substitui a validação com agentes reais. O CI passa a ter 3.11 e 3.12 no Ubuntu e limite de 30 minutos por job: configuração preparada, ainda não executada. Skips, limites e evidências em VALIDATION.md.
 
 Adiados para a v0.7.23: reaproveitamento de evidência em delta só documental e divisão do `sdd-workflow`.
 
