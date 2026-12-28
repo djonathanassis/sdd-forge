@@ -1,8 +1,10 @@
 """MEL-054 (partial): who reviewed, which target, and whether the archived text is the reviewer's own."""
 import json
+import shutil
+import sys
 import unittest
 
-from test_inventory_baseline_0721 import JournalFlow
+from test_inventory_baseline_0721 import ORIGIN, JournalFlow, signed
 
 
 class Origin(JournalFlow, unittest.TestCase):
@@ -15,15 +17,6 @@ class Origin(JournalFlow, unittest.TestCase):
     def report(self, axis, text=None):
         path = self.state / (axis + ".txt")
         path.write_text(text or f"{axis}: sem achados\nSDD-TARGET: {self.target}\nSDD-REVIEW: PASS\n")
-        return path
-
-    def transcript(self, axis, *blocks, agent=None, **row):
-        path = self.state / (axis + ".jsonl")
-        rows = [{"type": "user"}] + [
-            {"type": "assistant", "isSidechain": True, "agentId": agent or "agent-" + axis, "message": {
-                "id": str(n), "content": [block if isinstance(block, dict) else {"type": "text", "text": block}]}, **row}
-            for n, block in enumerate(blocks)]
-        path.write_text("\n".join(map(json.dumps, rows)))
         return path
 
     def result(self, *extra, expected=0, origin=("--standards-origin", "subagent", "--spec-origin", "human")):
@@ -115,6 +108,108 @@ class Origin(JournalFlow, unittest.TestCase):
         self.result()  # a refused attempt leaves the round open
 
 
+    def test_transcript_alone_archives_the_original_text(self):
+        text = f"parecer longo\n\nSDD-TARGET: {self.target}\nSDD-REVIEW: PASS\n"
+        for axis in ("standards", "spec"):
+            self.transcript(axis, axis + " " + text)
+        ids = ("--standards-transcript", "standards", "--spec-transcript", "agent-spec")
+        self.call("review-result", "--standards", "A", "--spec", "B", "--ref", "x", *ids, "--standards-origin", "subagent",
+                  "--spec-origin", "subagent")
+        entry = self.rounds()[0]
+        self.assertEqual("spec " + text, (self.journal.parent / f"review-{entry['report_files']['Spec']}.txt").read_text())
+        self.assertEqual({"igual ao da transcrição"}, {r["text"] for r in entry["reviewers"].values()})
+        self.assertEqual(64, len(entry["reviewers"]["Spec"]["transcript_sha256"]))
+        self.assertNotIn("sem origem comprovada", self.call("check", expected=1))
+
+    def test_transcript_from_elsewhere_or_earlier_proves_nothing(self):
+        text = self.report("standards").read_text()
+        self.report("spec")
+        for case, row, message in (("other project", {"cwd": str(self.state)}, "outro projeto"),
+                                   ("earlier round", {"timestamp": "2026-01-01T00:00:00.000Z"}, "anterior ao review-start"),
+                                   ("unknown format", {"timestamp": None}, "formato não reconhecido"),
+                                   ("no time zone", {"timestamp": "2999-01-01T00:00:00"}, "formato não reconhecido"),
+                                   ("other structure", {"message": {"id": "m", "content": "texto"}}, "formato não reconhecido")):
+            with self.subTest(case):
+                self.transcript("standards", text, **row)
+                self.assertIn(message, self.result("--standards-transcript", "standards", expected=2))
+        copy = shutil.copy(self.transcript("standards", text), self.state / "agent-copia.jsonl")
+        for value in (str(copy), "inexistente", "../x", "*"):
+            with self.subTest(value):
+                self.assertIn("-transcript", self.result("--standards-transcript", value, expected=2))
+        (self.state / "standards.txt").unlink()
+        p = self.call("review-result", "--standards", "A", "--spec", "B", "--ref", "x", "--spec-file",
+                      str(self.state / "spec.txt"), "--standards-origin", "subagent", "--spec-origin", "subagent", expected=2)
+        self.assertIn("--standards-transcript", p)
+
+    def test_round_opening_shows_the_command_and_a_declared_text_is_shown_as_such(self):
+        self.report("standards")
+        self.report("spec")
+        self.result()
+        self.assertIn("sem origem comprovada", self.call("check", expected=1))
+        self.assertIn("--standards-transcript ID", self.mark("review-start"))
+
+
+class Strict(JournalFlow, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.journal.unlink()
+        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",
+                  "--profile", "strict", "--criterion", "CA1:manual", "--ref", "plan")
+
+    def ready(self, proven):
+        self.review(proven=proven)
+        self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
+        self.decide("unlinked")
+
+    def decide(self, waiver):
+        self.mark("waiver-decision", "--waiver", waiver, "--answer", "sim")
+
+    def test_unproven_reports_need_a_human_decision(self):
+        self.ready(proven=False)
+        self.assertIn("unproven-review", self.mark("handoff", expected=2))
+        self.decide("unproven-review")
+        self.finish_strict()
+
+    def test_manual_review_does_not_inherit_the_proof_of_an_earlier_round(self):
+        self.mark("manual", "--ca", "CA1")
+        self.mark("read", "--name", "revisao")
+        started = self.mark("review-start")
+        for axis in ("standards", "spec"):
+            self.transcript(axis, signed(started, axis + "\nSDD-REVIEW: BLOCKED\n"))
+        self.call("review-result", "--standards", "a", "--spec", "b", "--ref", "review", "--standards-transcript", "standards",
+                  "--spec-transcript", "spec", *ORIGIN, expected=1)
+        self.mark("manual", "--ca", "CA1")
+        self.mark("read", "--name", "revisao")
+        self.mark("review-start")
+        self.call("event", data={"kind": "review-manual", "ref": "x", "authorization": "sim"})
+        self.mark("read", "--name", "verificacao")
+        self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
+        self.decide("unlinked")
+        self.assertIn("unproven-review", self.mark("handoff", expected=2))
+
+    def test_proven_reports_need_none(self):
+        self.ready(proven=True)
+        self.finish_strict()
+
+    def finish_strict(self):
+        self.mark("handoff")
+        self.call("close", "ATENDIDO", "checked")
+        self.call("check")
+
+    def test_journal_closed_before_the_rule_still_replays(self):
+        self.ready(proven=False)
+        self.decide("unproven-review")
+        self.finish_strict()
+        rows = [json.loads(line) for line in self.journal.read_text().splitlines()]
+        del rows[0]["disclosure"]
+        for row in rows:
+            row.get("event", {}).pop("notices_ack", None)
+        rows = [row for row in rows if row.get("event", {}).get("waiver") != "unproven-review"]
+        self.journal.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.call("check")
+        self.call("check", "--historical")
+
+
 class Earlier(JournalFlow, unittest.TestCase):
     def test_earlier_journal_keeps_its_rules(self):
         self.earlier_for_delivery()
@@ -125,7 +220,7 @@ class Earlier(JournalFlow, unittest.TestCase):
             (self.state / axis).write_text(axis + "\nSDD-REVIEW: PASS\n")
         options = ("review-result", "--standards", "A", "--spec", "B", "--standards-file", str(self.state / "standards"),
                    "--spec-file", str(self.state / "spec"), "--ref", "x")
-        self.assertIn("journal anterior", self.call(*options, "--spec-transcript", str(self.state / "spec"), expected=2))
+        self.assertIn("journal anterior", self.call(*options, "--spec-transcript", "spec", expected=2))
         self.call(*options)
         self.mark("read", "--name", "verificacao")
         self.finish()

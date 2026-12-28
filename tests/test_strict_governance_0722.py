@@ -84,7 +84,7 @@ class Waiver(JournalFlow, unittest.TestCase):
         self.call("init", *FLAGS, "--integrations", "core-only", "--profile", profile)
 
     def verified(self):
-        self.review()
+        self.review(proven=True)
         self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
 
     def decide(self, waiver="unlinked", answer="pode seguir sem tarefa", expected=0):
@@ -163,7 +163,7 @@ class Waiver(JournalFlow, unittest.TestCase):
         self.journal.unlink()
         self.call("init", *FLAGS[:3], "--integrations", "core-only", "--profile", "strict",
                   "--criterion", cid + ":manual", "--ref", "plan")
-        self.review(cid)
+        self.review(cid, proven=True)
         self.finish(close=False)
         self.call("close", "ATENDIDO", "checked", "--task", "F001-T001", "--delivery-file", name)
         self.assertNotIn("DISPENSA", self.call("check"))
@@ -192,7 +192,8 @@ class Regularize(JournalFlow, unittest.TestCase):
         self.assertIn("close-manual", out)
         self.regularize()
         self.assertIn("unlinked", self.call("close", "ATENDIDO", "checked", expected=2))
-        self.mark("waiver-decision", "--waiver", "unlinked", "--answer", "sim")
+        for waiver in ("unlinked", "unproven-review"):
+            self.mark("waiver-decision", "--waiver", waiver, "--answer", "sim")
         self.call("close", "ATENDIDO", "checked")
         self.assertIn("regularizado em 20", self.call("check"))
         self.regularize(expected=2)

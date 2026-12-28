@@ -3,6 +3,7 @@
 New journals record "inventory": "present" and hash only files on disk; journals
 without it (original verifier) keep the original fingerprint. Not semantic review.
 """
+from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
@@ -187,6 +188,9 @@ class JournalFlow:
         self.journal = self.state / "sdd-forge/journals/j/journal.jsonl"
         self.journal.parent.mkdir(parents=True, mode=0o700)
         self.root = self.state / "project"
+        env = patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(self.state / "claude")})
+        env.start()
+        self.addCleanup(env.stop)
         committed_repo(self.root)
         self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",
                   "--profile", "light", "--criterion", "CA1:manual", "--ref", "plan")
@@ -214,15 +218,30 @@ class JournalFlow:
     def mark(self, action, *args, expected=0):
         return self.call(action, "--ref", "fixture", *args, expected=expected)
 
-    def review(self, cid="CA1"):
+    def transcript(self, axis, *blocks, agent=None, **row):
+        """A subagent transcript as Claude Code stores it, one assistant message per block."""
+        path = self.state / f"claude/projects/p/s/subagents/agent-{axis}.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rows = [{"type": "user"}] + [
+            {"type": "assistant", "isSidechain": True, "agentId": agent or "agent-" + axis, "cwd": str(self.root),
+             "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "message": {
+                 "id": str(n), "content": [block if isinstance(block, dict) else {"type": "text", "text": block}]}, **row}
+            for n, block in enumerate(blocks)]
+        path.write_text("\n".join(map(json.dumps, rows)))
+        return path
+
+    def review(self, cid="CA1", proven=False):
         self.mark("manual", "--ca", cid)
         self.mark("read", "--name", "revisao")
         started = self.mark("review-start")
         a, b = self.state / "standards.txt", self.state / "spec.txt"
         a.write_text(signed(started, "Standards\nSDD-REVIEW: PASS\n"))
         b.write_text(signed(started, "Spec\nSDD-REVIEW: PASS\n"))
-        self.call("review-result", "--standards", "a", "--spec", "b",
-                  "--standards-file", str(a), "--spec-file", str(b), "--ref", "review",
+        for path in (a, b):
+            self.transcript(path.stem, path.read_text())
+        self.call("review-result", "--standards", "a", "--spec", "b", "--ref", "review",
+                  *(("--standards-transcript", "standards", "--spec-transcript", "spec") if proven else
+                    ("--standards-file", str(a), "--spec-file", str(b))),
                   *(ORIGIN if "reviewer_origin" in self.journal.read_text() else ()))
         self.mark("read", "--name", "verificacao")
 
@@ -231,6 +250,8 @@ class JournalFlow:
         report = subprocess.run([sys.executable, str(self.script), "report", str(self.journal)],
                                 cwd=self.root, text=True, capture_output=True)
         notices = json.loads(report.stdout).get("notices") or {}  # a removed file has to be acknowledged
+        for item in notices.get("items", []):
+            self.assertRegex(item, "^arquivo excluído: ")
         self.mark("handoff", *(["--ack-notices", notices["sha256"]] if notices.get("items") else []))
         if close:
             self.call("close", "ATENDIDO", "checked")

@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -348,6 +349,7 @@ def report_path(journal, sha):
 
 
 REVIEW_ORIGINS = ("subagent", "session", "human")
+PROVEN = "igual ao da transcrição"
 
 
 def verify_report_files(journal, files, partial=False):
@@ -379,12 +381,31 @@ def review_verdicts(contents, target=None):
     return verdicts
 
 
-def transcript_report(path):
-    """(agent ID, return) of a Claude Code subagent transcript: its last hand-back call or, without one, its final message."""
-    agent = message = handback = None
+def transcript_file(value):
+    """A subagent transcript where Claude Code keeps it, by path or agent ID; a copy elsewhere would prove nothing."""
+    base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+    found = [Path(value)]
+    if "/" not in value:
+        need(re.fullmatch(r"[\w-]+", value), "ID de subagente inválido em --*-transcript")
+        found = sorted(base.glob(f"*/*/subagents/agent-{value.removeprefix('agent-')}.jsonl"))
+    need(len(found) == 1 and found[0].is_file() and found[0].resolve().is_relative_to(base.resolve()),
+         f"transcrição de {value} não localizada em {base}; confira o ID ou registre sem --*-transcript (origem declarada)")
+    return found[0]
+
+
+TRANSCRIPT_FORMAT = "transcrição em formato não reconhecido; registre sem --*-transcript (origem declarada)"
+
+
+def transcript_report(path, root, started):
+    """(agent ID, return, SHA-256) of a Claude Code subagent transcript: its last hand-back call or, without one, its final message.
+
+    The return must have been given in this project after the round was opened.
+    """
+    agent = message = handback = final = None
     texts = []
-    with path.open(encoding="utf-8") as stream:
-        for line in stream:
+    content = path.read_bytes()  # read once: the transcript may still be growing
+    try:
+        for line in content.splitlines():
             try:
                 row = json.loads(line)
             except ValueError as error:
@@ -394,40 +415,78 @@ def transcript_report(path):
             need(row.get("isSidechain") is True and nonempty(row.get("agentId")) and agent in (None, row["agentId"]),
                  "a transcrição não é de um único subagente do Claude Code")
             agent = row["agentId"]
+            if handback is None:
+                final = row
             if row["message"].get("id") != message:  # one message may span several rows
                 message, texts = row["message"].get("id"), []
             for block in row["message"]["content"]:
                 if block.get("type") == "text":
                     texts.append(block["text"])
                 elif block.get("type") == "tool_use" and block.get("name") == "SubagentHandback":
-                    handback = block["input"].get("message")
+                    handback, final = block["input"].get("message"), row
+    except (AttributeError, KeyError, TypeError) as error:
+        raise JournalError(TRANSCRIPT_FORMAT) from error
     report = handback or "\n".join(texts)
     need("SDD-REVIEW:" in report, "o retorno do revisor na transcrição não tem parecer")
-    return agent, report
+    need(nonempty(final.get("cwd")) and nonempty(final.get("timestamp")),
+         TRANSCRIPT_FORMAT)
+    need(below(Path(final["cwd"]), root) is not None, "a transcrição é de um subagente de outro projeto")
+    try:
+        late = datetime.fromisoformat(final["timestamp"].replace("Z", "+00:00")) >= datetime.fromisoformat(started)
+    except (TypeError, ValueError) as error:  # no time zone or not a date
+        raise JournalError(TRANSCRIPT_FORMAT) from error
+    need(late, "o retorno na transcrição é anterior ao review-start desta rodada")
+    return agent, report, hashlib.sha256(content).hexdigest()
 
 
-def review_origin(args, contents):
+def review_returns(args, record, root):
+    """({axis: report bytes}, {axis: proof}): a transcript also dispenses with saving the report by hand."""
+    contents, proofs = {}, {}
+    for axis in ("Standards", "Spec"):
+        name = axis.lower()
+        source, transcript = getattr(args, name + "_file"), getattr(args, name + "_transcript")
+        need(source or transcript, f"informe --{name}-transcript (Claude Code) ou --{name}-file")
+        if transcript:
+            need(record.get("reviewer_origin"), "journal anterior não confere transcrição; registre sem --*-transcript")
+            path = transcript_file(transcript)
+            agent, original, sha256 = transcript_report(path, root, record["open_review_at"])
+            contents[axis] = original.encode()
+            proofs[axis] = {"text": PROVEN, "agent": agent, "transcript_sha256": sha256}
+        if source:
+            data = read_report(source)
+            need(axis not in proofs or data.strip() == contents[axis].strip(),
+                 f"{axis}: o arquivo difere do retorno do revisor na transcrição; registre o texto original, não um resumo")
+            contents[axis] = data
+    return contents, proofs
+
+
+def review_origin(args, proofs):
     """Who reviewed each axis. Declared by the executor; a transcript only proves the text was not rewritten."""
     reviewers = {}
-    for axis, data in contents.items():
+    for axis in ("Standards", "Spec"):
         name = axis.lower()
-        origin, transcript = getattr(args, name + "_origin"), getattr(args, name + "_transcript")
+        origin = getattr(args, name + "_origin")
         need(origin, f"informe --{name}-origin e identifique o revisor em --{name}")
-        reviewers[axis] = {"id": getattr(args, name), "origin": origin, "text": "origem declarada"}
-        if transcript is not None:
-            need(origin == "subagent", f"{axis}: transcrição de subagente não combina com origem {origin}")
-            agent, original = transcript_report(transcript)
-            need(original.strip().encode() == data.strip(),
-                 f"{axis}: o arquivo difere do retorno do revisor na transcrição; registre o texto original, não um resumo")
-            reviewers[axis].update(text="igual ao da transcrição", agent=agent)
+        need(axis not in proofs or origin == "subagent", f"{axis}: transcrição de subagente não combina com origem {origin}")
+        reviewers[axis] = {"id": getattr(args, name), "origin": origin, "text": "origem declarada", **proofs.get(axis, {})}
     return reviewers
+
+
+def proven_review(record):
+    """Whether both reports of the review in force are the reviewers' own text; a manual review has none."""
+    last = next((e["kind"] for e in reversed(record["events"]) if e["kind"] in ("review", "review-blocked", "review-manual")), None)
+    if last != "review":
+        return False
+    reviewers = record["review_rounds"][-1].get("reviewers", {}) if record.get("review_rounds") else {}
+    return bool(reviewers) and all(r["text"] == PROVEN for r in reviewers.values())
 
 
 def valid_reviewers(reviewers):
     if not (isinstance(reviewers, dict) and set(reviewers) == REVIEW_AXES
             and all(isinstance(r, dict) and nonempty(r.get("id")) and r.get("origin") in REVIEW_ORIGINS
                     and (set(r) == {"id", "origin", "text"} and r["text"] == "origem declarada"
-                         or set(r) == {"id", "origin", "text", "agent"} and r["text"] == "igual ao da transcrição"
+                         or set(r) - {"transcript_sha256"} == {"id", "origin", "text", "agent"} and r["text"] == PROVEN
+                         and valid_target(r.get("transcript_sha256", "0" * 64))
                          and r["origin"] == "subagent" and nonempty(r["agent"])) for r in reviewers.values())):
         return False
     agents = [r["agent"] for r in reviewers.values() if "agent" in r]
@@ -666,7 +725,7 @@ def require_ready(root, record):
          + ", ".join(missing) + "; registre cada CA pelo ID antes de abrir a revisão")
 
 
-WAIVERS = ("no-task", "unlinked", "no-delivery", "no-ponytail")
+WAIVERS = ("no-task", "unlinked", "no-delivery", "no-ponytail", "unproven-review")
 DECLARED = "declarada pelo agente, autoria humana não verificada"
 
 
@@ -685,6 +744,8 @@ def waiver_items(record):
         result["no-ponytail"] = "Ponytail não conferido antes da regularização; o evento posterior não prova as escritas anteriores"
     elif record["integrations"]["mode"] == "complete" and record["integrations"]["ponytail"] != "declared":
         result["no-ponytail"] = "modo complete sem evento ponytail"
+    if any(e["kind"] in ("review", "review-manual") for e in record["events"]) and not proven_review(record):
+        result["unproven-review"] = "pareceres sem origem comprovada: o texto arquivado pode não ser o original do revisor"
     return result
 
 
@@ -718,16 +779,18 @@ def regularized_mode(record):
     return "integrations" in record.get("regularized", {}).get("missing", ())
 
 
-def undecided(record, target):
+def undecided(record, target, replaying=False):
     """Strict only: waivers without a recorded answer for exactly this target."""
     if record.get("profile") != "strict":
         return []
     decisions = record["waiver_decisions"]
-    return [name for name in waiver_items(record) if decisions.get(name, {}).get("target") != target]
+    return [name for name in waiver_items(record) if decisions.get(name, {}).get("target") != target
+            # rows accepted before this rule existed keep replaying
+            and not (name == "unproven-review" and replaying and not record.get("disclosure"))]
 
 
-def require_decided(record, target):
-    names = undecided(record, target)
+def require_decided(record, target, replaying=False):
+    names = undecided(record, target, replaying)
     need(not names, "perfil strict: dispensa sem decisão humana para o alvo atual: " + ", ".join(names)
          + "; apresente a dispensa, aguarde a resposta e registre waiver-decision --waiver NOME --answer \"resposta citada\"")
 
@@ -1460,7 +1523,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                  "dispensa de snapshot exige motivo e exclui a entrega")
             if "no_delivery" in row:
                 record["no_delivery"] = row["no_delivery"]
-            require_decided(record, row["target"])
+            require_decided(record, row["target"], replaying=row is not extra)
             need(row is not extra or not unregularized(record),  # closed journals keep the rules they closed by
                  "journal anterior sem " + " e ".join(unregularized(record)) + ": com autorização da pessoa, registre "
                  "regularize --profile ... --integrations ... --authorization ... --ref ..., ou use close-manual autorizado")
@@ -1807,6 +1870,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     # Successful sequences from an earlier target are not reused.
                     record["copy_sequence"] = []
                 review_start = target
+                record["open_review_at"] = row.get("at")
                 record["last_started_review_target"] = target
                 if record.get("review_verdicts"):
                     record["open_review_target"] = target
@@ -1870,7 +1934,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                          "handoff exige snapshot das rejeições observadas")
                     record["rejection_ack"] = ack
                 need(target == reviewed == verified, "alvo atual não corresponde à revisão/verificação")
-                require_decided(record, target)
+                require_decided(record, target, replaying=row is not extra)
                 errors = check(dict(record, events=record["events"] + [e]))
                 need(not errors, "handoff inconsistente: " + "; ".join(errors))
             rejected = None  # receipt rejected by this red-reject
@@ -2128,7 +2192,7 @@ NEXT_ACTION = {
     "REJECTIONS_TO_REVIEW": "leia rejections.jsonl antes do handoff e siga as demais pendências",
     "FAILED_COMMANDS": "corrija e repita a tentativa com os mesmos --ref e --ca; Red que já passava: red-reject",
     "MISSING_CRITERIA_EVIDENCE": "registre a evidência dos critérios que faltam",
-    "OPEN_REVIEW": "registre os dois pareceres com review-result, ou review-interrupted",
+    "OPEN_REVIEW": "registre os dois pareceres com review-result (no Claude Code, --standards-transcript e --spec-transcript com o ID de cada subagente), ou review-interrupted",
     "ROUND_CHANGED": "arquivos mudaram com a rodada aberta; registre review-interrupted e só então change",
     "REVIEW_BLOCKED": "a última revisão foi BLOQUEADA; leia os pareceres e corrija os achados antes de nova rodada",
     "REVIEW_PENDING": "leia revisao, refaça a evidência dos CA afetados pela última escrita e abra a rodada com review-start",
@@ -2776,14 +2840,14 @@ def journal_main():
         if action in ("review-pass", "review-result"):
             p.add_argument("--standards", required=True, help="referência ao parecer Standards real")
             p.add_argument("--spec", required=True, help="referência ao parecer Spec real")
-            p.add_argument("--standards-file", type=Path, required=action == "review-result", help="texto integral Standards (UTF-8, sem segredos)")
-            p.add_argument("--spec-file", type=Path, required=action == "review-result", help="texto integral Spec (UTF-8, sem segredos); use ambos")
+            p.add_argument("--standards-file", type=Path, help="texto integral Standards (UTF-8, sem segredos)")
+            p.add_argument("--spec-file", type=Path, help="texto integral Spec (UTF-8, sem segredos); use ambos")
             p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres reais")
         if action == "review-result":
             for axis in ("standards", "spec"):
                 p.add_argument(f"--{axis}-origin", choices=REVIEW_ORIGINS, help="quem revisou; obrigatório em journals novos")
-                p.add_argument(f"--{axis}-transcript", type=Path,
-                               help="transcrição do subagente no Claude Code; recusa parecer diferente do retorno dele")
+                p.add_argument(f"--{axis}-transcript",
+                               help=f"ID do subagente no Claude Code, ou caminho da transcrição; dispensa --{axis}-file e comprova o texto")
         if action == "review-interrupted":
             p.add_argument("--reason", choices=REVIEW_INTERRUPTION_REASONS, required=True)
             p.add_argument("--ref", required=True, help="referência real à falha/limitação, sem segredos")
@@ -3200,13 +3264,11 @@ def run_action(args, path, command):
                 print(contents.decode("utf-8"), end="\n", flush=True)
                 print("REFERÊNCIA RECUPERADA (compreensão não comprovada): " + event["reference_sha256"], flush=True)
             if args.action == "review-result":
-                contents = {"Standards": read_report(args.standards_file), "Spec": read_report(args.spec_file)}
+                need(record.get("open_review_target") is not None, "review-result exige rodada aberta por review-start")
+                contents, proofs = review_returns(args, record, root)
                 verdicts = review_verdicts(contents, event["target"] if record.get("reviewer_origin") else None)
                 if record.get("reviewer_origin"):
-                    event["reviewers"] = review_origin(args, contents)
-                else:
-                    need(args.standards_transcript is None and args.spec_transcript is None,
-                         "journal anterior não confere transcrição; registre sem --*-transcript")
+                    event["reviewers"] = review_origin(args, proofs)
                 blocked = "BLOCKED" in verdicts.values()
                 event.update(kind="review-blocked" if blocked else "review", blocking=blocked,
                              verdicts=verdicts)
@@ -3289,6 +3351,13 @@ def run_action(args, path, command):
             print(f"ALVO SHA-256: {entry['event']['target']}")
         if args.action == "review-start":
             show_notices(record)
+            if record.get("reviewer_origin"):
+                print("DEPOIS DOS DOIS RETORNOS: python3 " + shlex.join([str(Path(__file__).resolve()), "review-result", str(path)])
+                      + " --standards ID --spec ID --standards-origin subagent --spec-origin subagent"
+                      " --standards-transcript ID --spec-transcript ID --ref \"conferência\"\n"
+                      "O ID é o do subagente no Claude Code; o verificador lê o parecer da transcrição, sem copiar nem resumir. "
+                      "Em outra interface, use --standards-file e --spec-file com o texto integral: fica como origem declarada"
+                      + (" e o G4 exige decisão humana (waiver-decision --waiver unproven-review)." if record.get("profile") == "strict" else "."))
         if args.action == "review-result" and entry["event"]["blocking"]:
             print("REVISÃO BLOQUEADA REGISTRADA — corrija achados e faça nova revisão; G4 pendente.")
             return 1
