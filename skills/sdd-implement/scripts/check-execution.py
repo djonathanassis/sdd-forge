@@ -2414,15 +2414,62 @@ def project_journals(root):
     return found, problems
 
 
+def choice_file(root):
+    return journals_dir().parent / "current" / (hashlib.sha256(str(root).encode("utf-8", "surrogateescape")).hexdigest() + ".json")
+
+
+def chosen(root):
+    """Journal that init or active --use selected for this project, or None; never proof that the choice is right."""
+    try:
+        data = json.loads(choice_file(root).read_text(encoding="utf-8"))
+        return Path(data["journal"]) if data["root"] == str(root) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def choose(root, path):
+    file = choice_file(root)
+    file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temporary = file.with_suffix(f".{os.getpid()}.tmp")
+    temporary.write_text(json.dumps({"root": str(root), "journal": str(path)}), encoding="utf-8")
+    os.replace(temporary, file)
+
+
+def show_work(record, current):
+    """What was already decided, so that a new session does not ask again."""
+    quoted = lambda text: json.dumps(text, ensure_ascii=False)
+    print("TRABALHO: " + (journal_tasks(record) - {None} and identity(record)
+                          or quoted(record.get("demand") or record.get("no_task") or "não identificado no init")))
+    print(f"PERFIL: {record.get('profile') or 'não declarado'}; integrações: {record.get('integrations', {}).get('mode') or 'não declaradas'}")
+    print("PLANO REGISTRADO NO INIT: " + quoted(record["events"][0]["ref"]))
+    for item in decided(record):
+        print(f"DECISÃO REGISTRADA sobre {item['waiver']}: {quoted(item['answer'])}"
+              + (" (vale para o alvo atual)" if item["target"] == current else " (alvo antigo; peça de novo se ainda for necessária)"))
+
+
+def concerns(owner, task):
+    """Whether an unusable journal may be this task's; owner is its header, or None when unreadable."""
+    return owner is None or bool(journal_tasks(owner) & {None, task})
+
+
+def project_open(root):
+    return [path for path, state in project_journals(root)[0] if not state[3]]
+
+
 def show_active(args):
     need(args.task is None or re.fullmatch(r"F[0-9]+-T[0-9]+", args.task),
          "ID inválido em --task; use o da tarefa, como F001-T001")
     root = git_root(args.root)
     found, problems = project_journals(root)
-    problems = [text for text, _ in problems]
+    problems = [text for text, owner in problems if not args.task or concerns(owner, args.task)]
     found = [item for item in found if not item[1][3]]
     others = []
-    if args.task:
+    if args.use is not None:
+        found = [item for item in found if item[0] == args.use.absolute()]
+        need(found, "--use exige um journal aberto, livre e legível deste projeto; rode active --root . para listar")
+        problems = []
+        choose(root, found[0][0])
+    elif args.task:
         others = [item for item in found if args.task not in journal_tasks(item[1][0])]
         found = [item for item in found if item not in others]
     unlinked = [path for path, state in others if None in journal_tasks(state[0])]
@@ -2431,11 +2478,12 @@ def show_active(args):
     if problems or len(found) > 1:
         print("RETOMADA RECUSADA: mais de um journal aberto, ou algum em uso, ilegível ou sem tarefa; confira com o usuário qual vale.")
         for path, state in found:
-            print(f"- {path}: {', '.join(c['id'] for c in state[0]['criteria'])}")
+            print(f"- {path}: {', '.join(c['id'] for c in state[0]['criteria'])}"
+                  + (f" ({json.dumps(state[0]['demand'], ensure_ascii=False)})" if "demand" in state[0] else ""))
         for problem in problems:
             print("- " + problem)
-        if len(found) > 1 and not args.task:
-            print("Use --task ID para escolher pela tarefa.")
+        if len(found) > 1 and not problems:
+            print("Se um deles é, sem dúvida, o seu trabalho: active --root . --use CAMINHO. Se nenhum é: init com o ID da tarefa ou --demand.")
         return 2
     if not found:
         print(f"NENHUM JOURNAL ATIVO {'para a tarefa ' + args.task if args.task else 'deste projeto'} em "
@@ -2446,8 +2494,17 @@ def show_active(args):
     for path in unlinked:
         print(f"AVISO: outro journal aberto, sem tarefa nos critérios: {path}")
     path, state = found[0]
+    if not args.task and args.use is None and (identity(state[0]) or "no_task" in state[0]):
+        print(f"CONFIRA O TRABALHO: há um journal aberto: {path}")
+        show_work(state[0], target_fingerprint(root, state[0]))
+        print(f"Se é o que vai continuar: active --root . --use {shlex.quote(str(path))}. Se é outro trabalho, abra o seu com init "
+              "(ID da tarefa ou --demand); este fica como está.")
+        return 3
     summary = resume_state(state, root, rejection_summary(path, state[0]))
     print(f"JOURNAL ATIVO: {path}")
+    show_work(state[0], target_fingerprint(root, state[0]))
+    if len(project_open(root)) > 1 and chosen(root) != path:
+        print(f"AVISO: há mais de um journal aberto; antes de editar, rode active --root . --use {shlex.quote(str(path))}")
     print("CRITÉRIOS: " + ", ".join(c["id"] for c in state[0]["criteria"]))
     show_notices(state[0])
     print("PENDÊNCIAS: " + (", ".join(summary["pending_checks"]) or "nenhuma"))
@@ -2516,14 +2573,17 @@ def guard_code(root):
     if not (root / ".git").exists():
         return "o projeto ainda não é um repositório Git, e sem ele não há journal"
     found, problems = project_journals(root)
-    found = [state[0] for _, state in found if not state[3]]
-    if problems:
-        return "; ".join(text for text, _ in problems)
-    if len(found) > 1:
-        return "mais de um journal aberto; rode active --root . e confira com o usuário qual vale"
-    if not found:
-        return "código exige journal aberto: carregue a skill sdd-implement e abra o journal da tarefa com init"
-    integrations = found[0].get("integrations", {})
+    found = {path: state[0] for path, state in found if not state[3]}
+    record = found.get(chosen(root))
+    if record is None:  # other journals of the project only matter while none was chosen
+        if problems:
+            return "; ".join(text for text, _ in problems)
+        if len(found) > 1:
+            return "mais de um journal aberto; escolha o do seu trabalho com active --root . --use CAMINHO"
+        if not found:
+            return "código exige journal aberto: carregue a skill sdd-implement e abra o journal da tarefa com init"
+        record, = found.values()
+    integrations = record.get("integrations", {})
     if integrations.get("mode") == "complete" and integrations["ponytail"] != "declared":
         return "falta o Ponytail: carregue a skill ponytail e registre o evento ponytail no journal"
     return None
@@ -2539,7 +2599,8 @@ def guard_record(root, before, after):
     found, problems = project_journals(root)
     for task in sorted(fresh):
         states = [state for _, state in found if task in journal_tasks(state[0]) and "abandoned" not in state[0]]
-        if problems or not states or not all(state[3] for state in states):
+        unclear = any(concerns(owner, task) for _, owner in problems)
+        if unclear or not states or not all(state[3] for state in states):
             return (f"{task} só pode ser concluída ou ter CA marcado depois do close do journal dela "
                     "(ATENDIDO ou manual); siga a próxima ação de active --root .")
     return None
@@ -2890,9 +2951,10 @@ def journal_main():
             p.add_argument("--task", help="ID da tarefa canônica para registro posterior")
             p.add_argument("--delivery-file", action="append", default=[], help="registro canônico existente; repita para roadmap")
             p.add_argument("--no-delivery", help="motivo real para fechar tarefa documentada sem snapshot de entrega")
-    p = sub.add_parser("active", description="Localize o journal aberto do projeto. Somente leitura.")
+    p = sub.add_parser("active", description="Localize o journal aberto do projeto. Somente leitura; --use só grava a escolha, fora do projeto.")
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--task", help="ID da tarefa (F001-T001)")
+    p.add_argument("--use", type=Path, help="journal do seu trabalho entre os abertos; o guard passa a usá-lo")
     sub.add_parser("guard", description="Avalia a edição de um agente, em JSON na entrada padrão. 0 permite; 2 recusa.")
     args = parser.parse_args(cli)
     if args.action == "guard":
@@ -2992,7 +3054,9 @@ def run_action(args, path, command):
                     print("GREEN ANTERIOR com arquivos iguais; basta regression nova: " + ", ".join(opened["inherited"]))
             print(policy)
             print(f"JOURNAL INICIADO: {path}")
-            if not in_journals_dir(path):
+            if in_journals_dir(path):
+                choose(root, journals_dir() / path.parent.name / path.name)
+            else:
                 print(f"AVISO: journal fora de {journals_dir()}/<pasta>/journal.jsonl; active não o encontra em nova sessão.")
             return 0
         state = replay(path)

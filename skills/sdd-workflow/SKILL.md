@@ -52,6 +52,8 @@ Registre requisitos de ambiente e critérios verificáveis na spec ou equivalent
 
 ## 1. Identifique o ponto de entrada
 
+Antes de classificar contexto ou perfil, procure trabalho em andamento: `active --root .` do verificador da `sdd-implement` (comando no preflight dela). Havendo journal, siga **Retomada**.
+
 Classifique o contexto por área afetada, não pela idade do repositório. Um novo módulo dentro de um produto existente é uma mudança Brownfield com descoberta local, não uma reconstrução do produto.
 
 ### Greenfield — projeto novo
@@ -159,7 +161,7 @@ Quando todas as propostas estiverem completas, uma resposta pode aprovar várias
 
 ### Retomada
 
-Na entrada ou retomada (interrupção, compactação, falha), confira fontes canônicas, Git quando houver, aprovações da revisão atual, diff e evidências; use tasks.md e task.md individuais no Strict. Derive o último gate comprovado; não repita módulos válidos nem entrevistas resolvidas. Resolva conflitos na fonte dona antes de avançar. Corrija instruções só com autorização, sem estado transitório em AGENTS.md. Localize o journal com `active --root .` do verificador da `sdd-implement` (comando no preflight dela), que mostra o caminho e a próxima ação ou recusa se houver dúvida; detalhes com `report --resume` (`references/retomada.md`), relatório integral/logs só conforme a pendência e no encerramento. Não repita leitura ou invocação comprovada para a mesma etapa sem mudança ou perda de contexto necessária ao contrato. CONSISTENTE_SEM_CLOSE não significa aprovação, ATENDIDO_HISTORICO não valida o alvo atual. O resumo não substitui decisão, revisão ou check atual.
+Na entrada ou retomada (interrupção, compactação, falha), confira fontes canônicas, Git quando houver, aprovações da revisão atual, diff e evidências; use tasks.md e task.md individuais no Strict. Derive o último gate comprovado; não repita módulos válidos nem entrevistas resolvidas. Resolva conflitos na fonte dona antes de avançar. Corrija instruções só com autorização, sem estado transitório em AGENTS.md. O journal localizado (`active`) mostra perfil, decisões e próxima ação: não peça de novo aprovação cujo alvo e revisão não mudaram; detalhes com `report --resume` (`references/retomada.md`), relatório integral/logs só conforme a pendência e no encerramento. Não repita leitura ou invocação comprovada para a mesma etapa sem mudança ou perda de contexto necessária ao contrato. CONSISTENTE_SEM_CLOSE não significa aprovação, ATENDIDO_HISTORICO não valida o alvo atual. O resumo não substitui decisão, revisão ou check atual.
 
 ### Autorização Git (separada)
 

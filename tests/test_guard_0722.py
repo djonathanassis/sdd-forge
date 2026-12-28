@@ -59,12 +59,28 @@ class Rules(Guarded, unittest.TestCase):
         self.mark("ponytail")
         self.write(0, "src/a.py")
         self.open("b", cid="F001-T002-CA01")
-        self.assertIn("mais de um", self.write(2, "src/a.py"))
+        self.write(0, "src/a.py")  # init chose it
+        current, = (self.state / "xdg/sdd-forge/current").iterdir()
+        saved = current.read_text()
+        for unusable in ("", "{}", saved.replace("/b/", "/c/"), saved.replace(str(self.root), "/outro")):
+            with self.subTest(choice=unusable):
+                current.write_text(unusable)
+                self.assertIn("--use", self.write(2, "src/a.py"))
         self.call("abandon", "--ref", "x")
         self.write(0, "src/a.py")
         with (self.journal.parent.parent / "a/journal.jsonl").open("r+b") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX)
             self.assertIn("aguarde", self.write(2, "src/a.py"))
+
+    def test_another_demand_does_not_block_the_chosen_one(self):
+        self.open(integrations="complete")
+        first = self.journal
+        self.open("b", cid="F001-T002-CA01")
+        with first.open("r+b") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            self.write(0, "src/a.py")
+        first.write_text(first.read_text() + "{quebrado\n")
+        self.write(0, "src/a.py")
 
     def test_administrative_edits_stay_free(self):
         for path in ("docs/prd.md", "README.md", "AGENTS.md", ".agent/settings.json", "agent.json", "apps/web/AGENTS.md", str(self.state / "fora/a.py"), DOC):

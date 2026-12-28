@@ -62,6 +62,39 @@ class Active(JournalFlow, unittest.TestCase):
         self.assertIn(str(self.journal), self.active(0, "--task", "F001-T001"))  # unlinked: said, not hidden
         self.assertIn(str(self.journal), self.active(2, "--task", "F001-T009"))
 
+    def test_other_work_is_shown_not_assumed(self):
+        self.open("a", "--no-task", "x", criterion="F001-T001-CA01")
+        first, before = self.journal, self.journal.read_bytes()
+        out = self.active(3)
+        self.assertIn("F001-T001", out)
+        self.assertIn("--use " + str(first), out)
+        self.open("b", "--demand", "corrigir rodapé")
+        second = self.journal
+        out = self.active(2)
+        self.assertIn("corrigir rodapé", out)
+        self.assertIn("--use CAMINHO", out)
+        self.assertIn("corrigir rodapé", self.active(0, "--use", str(second)))
+        self.assertIn("rode active --root . --use", self.active(0, "--task", "F001-T001"))  # the other one is chosen
+        self.assertNotIn("AVISO", self.active(0, "--use", str(first)))
+        self.assertEqual(before, first.read_bytes())
+
+    def test_only_an_open_journal_of_the_project_can_be_chosen(self):
+        self.open("a", "--demand", "corrigir rodapé")
+        for wrong in (self.state / "nada.jsonl", self.dir / "b/journal.jsonl"):
+            self.assertIn("--use exige", self.active(2, "--use", str(wrong)))
+        self.call("abandon", "--ref", "x")
+        self.assertIn("--use exige", self.active(2, "--use", str(self.journal)))
+
+    def test_recorded_decisions_are_shown_with_their_validity(self):
+        self.open("a", "--demand", "corrigir rodapé")
+        self.mark("waiver-decision", "--waiver", "unlinked", "--answer", "sem tarefa, sim")
+        out = self.active(0, "--use", str(self.journal))
+        self.assertIn('PLANO REGISTRADO NO INIT: "plan"', out)
+        self.assertIn('"sem tarefa, sim" (vale para o alvo atual)', out)
+        self.assertIn('"sem tarefa, sim" (vale para o alvo atual)', self.active(3))
+        (self.root / "a.txt").write_text("mudou")
+        self.assertIn("alvo antigo", self.active(0, "--use", str(self.journal)))
+
     def test_other_project_is_ignored(self):
         self.open("a")
         self.root = self.state / "outro"

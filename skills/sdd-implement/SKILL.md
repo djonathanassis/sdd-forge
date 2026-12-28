@@ -12,7 +12,7 @@ Módulo do Modular SDD v0.7.21, inspirado em implement da Full Cycle. Entrada vi
 
 `S` é o caminho absoluto de `scripts/check-execution.py` desta skill. Na raiz Git do projeto, com o plano já apresentado:
 
-1. `python3 "$S" active --root .` (com `--task F001-T001`, se a tarefa tiver ID). Código 0: `J` é o journal mostrado; não rode `init`, mas cumpra os passos 2 a 4 que faltarem nesta sessão. Código 1: abra um no passo 2. Código 2: pare e mostre a mensagem ao usuário.
+1. `python3 "$S" active --root .` (com `--task F001-T001`, se houver ID). Código 0: `J` é o journal mostrado; não rode `init`, mas cumpra os passos 2 a 4 que faltarem. Código 1: abra um no passo 2. Código 2 ou 3: siga a mensagem; na dúvida, mostre-a ao usuário.
 2. Leia `references/evidencias.md` integralmente uma vez, sem limite fixo de linhas, e, sem journal aberto, rode o `init` de lá (cria `J`) com `--integrations` conforme o AGENTS.md e `--profile` conforme o G0.
 3. No modo completo, invoque a skill `ponytail` e rode `python3 "$S" ponytail "$J" --ref "invocação, origem e nível"`.
 4. Havendo CA automatizável, invoque a skill `tdd` e rode `python3 "$S" tdd "$J" --ref "skill e seam"`.
