@@ -1,13 +1,13 @@
-# Atualizador de versões — v0.7.20 (MEL-023/024)
+# Atualizador de versões (MEL-023/024)
 
-A v0.7.20 é a versão estável no escopo Claude Code supervisionado; confirme sua publicação em Releases antes de selecioná-la. A atualização por update.sh contra a release v0.7.20 ainda não foi exercitada em ambiente real; migração do núcleo por install.sh em macOS e regressão offline foram validadas. OpenCode permanece experimental. Na anterior, v0.7.18, a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A v0.7.21 é a versão estável publicada, no escopo Claude Code supervisionado. Não há registro de atualização por update.sh contra as releases v0.7.20 e v0.7.21 em ambiente real; migração do núcleo por install.sh em macOS e regressão offline foram validadas. OpenCode permanece experimental. Na anterior, v0.7.18, a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --check --prerelease
-# Após publicação da v0.7.20; use uma cópia isolada:
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.20 --dry-run
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.20
+# Use uma cópia isolada:
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.21 --dry-run
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.21
 ```
 
 Use `--agent opencode --global` para OpenCode global. Agente e escopo são explícitos. `--latest` seleciona a maior versão numérica estável; `--prerelease` inclui pré-releases; uma tag explícita também autoriza selecionar a pré-release correspondente. Releases em rascunho são excluídas. `--check` apenas consulta e compara marcadores instalados; `--dry-run` baixa e valida a distribuição e verifica o conteúdo local, sem executar o instalador.
@@ -30,6 +30,8 @@ UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor 
 
 ## Ao passar para a v0.7.22 (em desenvolvimento)
 
+Ainda sem release: NO-GO para a Stable. No I6-R8, duas tarefas reais chegaram ao G4, mas em 3 de 7 sessões curtas o agente desfez código existente sem autorização (2 FAIL e 1 PASS com observação); a instrução foi corrigida e falta repetir os três casos. Leia os limites conhecidos no README antes de atualizar.
+
 - Encerre as tarefas abertas antes de atualizar; journals antigos continuam legíveis e seguem as próprias regras.
 - `init` passa a exigir `--integrations`, `--profile`, `--observe-writes`, `--review-verdicts` e `--target-evidence`, e lê o `AGENTS.md`: deixe um valor só em cada linha (`- Perfil padrão: strict.`, `- Modo de integrações: completo.`).
 - O parecer de revisão termina com `SDD-TARGET` e `SDD-REVIEW`, e `review-result` pede a origem de cada revisor.
@@ -39,6 +41,7 @@ UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor 
 - A proteção de `.env` no Claude Code também é opcional e separada: `install.sh --protect-env`.
 - Journal aberto de versão anterior, sem perfil ou integrações, exige `regularize` antes de `close ATENDIDO`; os fechados não mudam.
 - No Strict, parecer sem transcrição conferida exige decisão humana registrada antes do handoff.
+- Projeto existente: em tarefa documentada, a linha `- Status: ` aceita só A fazer, Em andamento, Bloqueada ou Concluída, e o mesmo ID de tarefa só pode estar em um documento dentro de `docs/features`. Mova versões antigas para fora dessa pasta, sem apagar.
 
 ## Preparação de futuras versões
 

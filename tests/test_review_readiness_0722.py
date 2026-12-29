@@ -33,9 +33,30 @@ class Readiness(JournalFlow, unittest.TestCase):
     def test_e4_t001_round_5_noncanonical_status_is_caught_before_review(self):
         self.begin(status="Em andamento, revisão 4")
         before = self.journal.read_bytes()
-        self.assertIn("status de tarefa fora do formato canônico", self.mark("review-start", expected=2))
+        out = self.mark("review-start", expected=2)
+        self.assertIn("status de tarefa fora do formato canônico", out)
+        for way_out in ("- Status: ", "A fazer, Em andamento, Bloqueada ou Concluída", "Evidências e bloqueios"):
+            self.assertIn(way_out, out)
         self.assertEqual(before, self.journal.read_bytes())
         self.write("Em andamento", "- CA01: ok no comando 1.")
+        self.mark("review-start")
+
+    def test_same_task_in_a_history_folder_says_how_to_go_on(self):
+        self.begin()
+        old = self.root / "docs/features/F001-x/historico/task.md"
+        old.parent.mkdir()
+        old.write_text("# F001-T001 — Y, versão antiga\n\n- Status: Aprovada na revisão 3\n")
+        self.mark("change", "--ca", CID, "--material", "no", "--environment", "no", "--path", "docs/features/F001-x/historico/task.md")
+        self.mark("manual", "--ca", CID)
+        out = self.mark("review-start", expected=2)
+        for text in ("mais de uma fonte canônica", "historico/task.md", "F001-T001-y/task.md", "fora de docs/features", "sem apagar", "autorização"):
+            self.assertIn(text, out)
+        kept = self.root / "docs/historico/task.md"
+        kept.parent.mkdir()
+        old.rename(kept)  # what the message says; the history stays in the project
+        self.mark("change", "--ca", CID, "--material", "no", "--environment", "no",
+                  "--path", "docs/features/F001-x/historico/task.md", "--path", "docs/historico/task.md")
+        self.mark("manual", "--ca", CID)
         self.mark("review-start")
 
     def test_e4_t002_round_1_missing_evidence_is_caught_before_review(self):

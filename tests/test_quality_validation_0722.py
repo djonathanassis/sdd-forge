@@ -56,6 +56,16 @@ class QualityPolicy(unittest.TestCase):
         self.has(self.review, "achado obrigatório não vira sugestão", "sem Red fabricado",
                  "reinvoque os dois eixos", "sugestões opcionais", "sem editar o alvo")
 
+    def test_i6_r8_no_round_or_command_without_a_reason(self):
+        evidence = (SKILLS / "sdd-implement/references/evidencias.md").read_text()
+        self.has(self.review, "sugestão opcional não abre nova rodada")
+        self.has(self.verify, "no bootstrap, rode só o que instala e sobe a aplicação", "uma vez, no verify")
+        self.has(evidence, "um `change` por fatia", "`--structural --path ARQUIVO --ref", "não aceita `--ca`")
+        cases = (SKILLS / "sdd-implement/references/evidencias-casos.md").read_text()
+        example = cases.split('python3 "$S" bootstrap "$J" --clean-copy', 1)[1].split("```", 1)[0]
+        self.assertNotIn("suíte", example)
+        self.has(evidence, "se o teste também já estava na pasta", "se for só um documento")
+
     def test_ca07_final_checks_after_review_and_current_target(self):
         self.has(self.verify, "após ambos os eixos", "comandos completos",
                  "mesmo alvo", "eventos verify", "não reutilize preflight como verify",

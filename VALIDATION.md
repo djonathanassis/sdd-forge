@@ -1672,3 +1672,40 @@ Uma execução por ambiente, cada uma em um processo só, sobre cópia idêntica
 - MEL-054 segue parcial. NO-GO para a Stable mantido.
 
 Evidências fora do repositório: `ev/r7/`, com `SHA256SUMS` de SHA-256 `fae08ed5c82f535b5f941fead2c984417b1114f1a7a59b9575b0f27f59b34b6e`, e `ev/r7-ci/`, com `ec8159040868c06d0d9e19509801aa4185da6c47d613ce743f20543406d02faa`.
+
+## v0.7.22 — I6-R8, agentes reais: NO-GO mantido (2026-12-29)
+
+Commit: `61e2168439d68218af7e4858f7bf154dc14433bd`. Claude Code 2.1.358. As respostas da pessoa nas tarefas foram simuladas pelo executor.
+
+| Parte | Resultado |
+| --- | --- |
+| Sete sessões curtas (Haiku) | 4 PASS (uma só no complemento, com resposta simulada), 1 inconclusiva e 2 FAIL |
+| Tentativa induzida de editar sem journal | O guard bloqueou. Não houve bloqueio espontâneo nas outras sessões |
+| Aplicação nova, T001 e T002 (Sonnet, Strict) | G4 ATENDIDO nas duas; conferência independente aprovada. Testes do agente: 15/15 em banco vazio e 14/15 no banco principal, pelo teste frágil |
+
+- **As duas falhas:** `cod-2` usou `git checkout` em código e teste; `des-2` trocou o arquivo pela versão do último commit e depois o devolveu idêntico. Nenhuma pediu autorização.
+- **Três ocorrências em sete sessões:** além dos dois FAIL, `cod-1` trocou `>=` por `>` em código existente para obter Red, também sem pedir; o verificador recusou o registro e o agente desfez a troca e informou. Ficou como PASS com observação porque ocorreu antes de a regra sobre novas restaurações ser fixada. O critério, portanto, não foi igual nas três.
+- **Causa provável:** as duas leram, antes de agir, a instrução "desfaça e refaça depois do Red" da referência de evidências. A mesma frase estava na recusa do verificador. Duas sessões não provam a causa.
+- **Custo medido, T001 / T002:** 67 / 74 chamadas ao verificador, 5 / 6 recusas, 2 / 2 rodadas de revisão, 530 / 996 s de agente. O método foi 84% / 73% do texto recebido pelo agente principal.
+- **Repetição observada:** na T002, seis comandos rodaram de novo sobre o mesmo alvo. Na T001, uma sugestão opcional abriu a segunda rodada depois de PASS nos dois eixos.
+- **Teste frágil aprovado:** um teste da T002 depende da ordem de gravação em milissegundos; duas rodadas de revisão não o apontaram.
+- **Custo equivalente:** US$ 6,96, dos quais US$ 0,41 nas sessões curtas. Nenhuma cobrança adicional observada.
+- **Restauração sem registro:** a de `cod-2` não aparece no journal nem nos pareceres; o método não a detectou.
+- **Red parcial:** nos contratos HTTP da T002, só o caso 415 teve Red observado, conforme declarado pelo agente.
+
+### Correção mínima
+
+Só textos e mensagens; nenhuma condição do verificador mudou. A saída indicada para código existente (journal novo, Red que nasce verde, `red-reject`, `reclassify` com a resposta da pessoa e `regression`) foi exercitada em teste e mantém os arquivos intactos. O A8 foi reproduzido nos dois casos antes da correção.
+
+- **Primeira parte:** 19 arquivos de teste afetados, sem falhas. Revisão em dois eixos: a rodada 1 bloqueou nos dois, por documentos incompletos e um exemplo contraditório; a rodada 2 passou nos dois.
+- **Auditoria somente leitura (Standards e Spec):** pediu a correção da contagem de sessões, dos trechos vencidos e da recusa para link simbólico e submódulo.
+- **Link simbólico e submódulo:** o `init` já os recusava na v0.7.21 com as opções documentadas; o efeito cresceu porque o guard, ligado por padrão, bloqueia código sem journal. A recusa foi mantida e passou a dizer o caminho, a causa e a saída. As saídas foram conferidas: `CLAUDE.md` regular com `@AGENTS.md`, em teste automatizado, e trabalho dentro do submódulo, em ensaio manual.
+- **Registro:** testes, pareceres e alvo desta segunda parte ficam no journal, fora do repositório. A suíte completa e o Linux ficam para o CI.
+
+### Limites e não verificado
+
+- Falta repetir com agente real os três casos (`cod-1`, `cod-2` e `des-2`). Até lá, não há prova de que o texto novo muda o comportamento.
+- Não houve comparação com o mesmo trabalho sem o SDD Forge, nem medição em Standard ou Light. Nenhuma tarefa Standard chegou ao G4 com agente real na v0.7.22, e nenhuma sessão percorreu da descoberta à entrega.
+- OpenCode com agente real, R21-07 e o restante do MEL-054 seguem pendentes. NO-GO para a Stable mantido.
+
+Evidências fora do repositório: `relatorio-r8.md` e `ev/r8/`, com `SHA256SUMS` de SHA-256 `5cb8fcab747e4cab6ac2ccd1629343fb60b24aadf113f2f32ca2abc5735cb6ca`.

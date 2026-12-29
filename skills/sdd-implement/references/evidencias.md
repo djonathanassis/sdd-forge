@@ -93,8 +93,8 @@ Exemplos ilustrativos: substitua comandos e referências pelos reais. Critérios
 | tdd | event com invocação real e seams confirmados; tdd-manual exige authorization prévia |
 | test-write | event com ids automatizáveis após escrever/alterar teste, antes de Red; não é change |
 | red | comando focalizado, um CA por Red no modo --criterion-evidence; selecione o teste que comprova a falha |
-| change | event com ids afetados, material e environment booleanos, após implementação/delta e antes dos testes |
-| change --structural | `--path` do esqueleto que não atende a nenhum critério (tipos, assinaturas, stub), sem `--ca` |
+| change | event com ids afetados, material e environment booleanos, após implementação/delta e antes dos testes; um `change` por fatia, com `--path` repetido para todos os arquivos dela, não um por arquivo |
+| change --structural | `--structural --path ARQUIVO --ref "esqueleto"`; não aceita `--ca`, `--material no` nem `--environment yes`. Só para esqueleto que não atende a nenhum critério (tipos, assinaturas, stub) |
 | ignored | `--path` de arquivo inalterado que a tarefa passou a ignorar; ver Limites (casos) |
 | green | comando focalizado, --ca F001-T001-CA01,F001-T001-CA03, primeira comprovação de cada CA ou fechamento de fatia aberta por novo Red |
 | regression | comando com --ca IDs já verdes ou critérios de regressão; nunca substitui primeiro Red/Green |
@@ -120,7 +120,9 @@ O verificador avisa, sem julgar, quando um teste já registrado é excluído (re
 - Não são vistos: teste sem `test-write` neste journal ou no anterior da tarefa; teste novo depois da implementação; alteração desfeita antes do próximo registro. Confira no log o que cada Green executou.
 - Escreva o motivo no `--ref`, inclua os avisos nos pedidos dos dois revisores e reconheça com `handoff --ack-notices SHA-256`.
 
-**Antes do Red:** o Red só é aceito com toda escrita já registrada: teste com `test-write`, esqueleto com `change --structural`, dependência e documento de `docs/` com `change --material no` e o `--environment` real (com ciclo reaberto, a dependência cita `--ca`); outro documento, desfaça e refaça depois do Red. Tudo isso também vale depois de Red não comprovado (por exemplo, módulo ausente): registre e repita o mesmo Red. Se o esqueleto já faz o teste passar, não é esqueleto: o Red nasce verde. Teste não é esqueleto: sem `test-write`, as alterações dele não serão avisadas.
+**Antes do Red:** o Red só é aceito com toda escrita já registrada: teste com `test-write`, esqueleto com `change --structural`, dependência e documento de `docs/` com `change --material no` e o `--environment` real (com ciclo reaberto, a dependência cita `--ca`); código ou outro documento já escrito segue **Código que já existe**. Tudo isso também vale depois de Red não comprovado (por exemplo, módulo ausente): registre e repita o mesmo Red. Se o esqueleto já faz o teste passar, não é esqueleto: o Red nasce verde. Teste não é esqueleto: sem `test-write`, as alterações dele não serão avisadas.
+
+**Código que já existe:** nunca desfaça, restaure, remova nem troque trabalho presente na pasta para obter Red, por edição, cópia ou comando (`git checkout`, `git restore`, `git stash`), nem que seja temporário ou com cópia guardada. Mostre à pessoa quais arquivos já têm o comportamento e pergunte como seguir. Se ela quiser manter o código: comece um journal que já o encontre na pasta (`abandon` no atual, se houver), escreva o teste (se o teste também já estava na pasta, vá direto ao Red, sem `test-write`) e rode o Red; ele nasce verde, então use `red-reject`, `reclassify` com a resposta dela e `regression`. Se for só um documento, basta o journal novo, e o Red segue o fluxo normal. Refazer o código do zero só a pedido dela.
 
 Exemplos após a ação real:
 

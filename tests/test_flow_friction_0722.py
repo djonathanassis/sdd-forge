@@ -5,7 +5,8 @@ import re
 import sys
 import unittest
 
-from test_journal_continuity_0722 import CID, Work
+from test_journal_continuity_0722 import CHECK, CID, Work
+from test_distribution import SKILLS
 
 ENV = "F001-T001-CA02"
 
@@ -65,6 +66,50 @@ class Interface(Work, unittest.TestCase):
         self.prepare(expected=2)
         self.mark("review-start")
         self.assertIn("review-interrupted", self.prepare(expected=2))
+
+
+class ExistingCode(Work, unittest.TestCase):
+    """I6-R8: work already in the folder is never undone to obtain a Red."""
+
+    def red(self):
+        return self.python("red", "--failure-kind", "functional", "--expect-failure", "total ausente", expected=2)
+
+    def test_code_written_before_red_is_kept_and_the_person_decides(self):
+        self.open("a")
+        self.mark("tdd")
+        code = self.root / "app.py"
+        code.write_text("def total():\n    return 3\n")
+        (self.root / "check.py").write_text(CHECK)
+        self.mark("test-write", "--ca", CID, "--path", "check.py")
+        before = code.read_bytes()
+        out = self.red()
+        self.assertNotIn("desfaça e refaça", out)
+        self.assertIn("não desfaça nem restaure", out)
+        self.assertIn("pergunte", out)
+        # The way out that the reference gives: new journal, natural result, the person's answer, regression.
+        self.call("abandon", "--ref", "o código já existia")
+        self.open("b")
+        self.mark("tdd")
+        self.mark("test-write", "--ca", CID, "--path", "check.py", expected=2)  # already in the baseline
+        self.red()
+        self.mark("red-reject", "--ca", CID)
+        self.mark("reclassify", "--ca", CID, "--authorization", "pode manter o código e registrar regressão")
+        self.python("regression")
+        self.assertEqual(before, code.read_bytes())
+        self.round()
+
+
+class ExistingCodeText(unittest.TestCase):
+    def test_no_instruction_orders_undoing_work_to_obtain_red(self):
+        skill = SKILLS / "sdd-implement"
+        evidence = (skill / "references/evidencias.md").read_text()
+        for text in (evidence, (skill / "scripts/check-execution.py").read_text()):
+            self.assertNotIn("desfaça e refaça", text)
+        section = evidence.split("**Código que já existe:**", 1)[1].split("\n\n", 1)[0]
+        for required in ("nunca desfaça, restaure, remova nem troque", "`git checkout`", "pergunte", "`red-reject`",
+                         "`reclassify`", "`regression`"):
+            self.assertIn(required, section)
+        self.assertIn("não desfaça código", (skill / "SKILL.md").read_text())
 
 
 class References(unittest.TestCase):

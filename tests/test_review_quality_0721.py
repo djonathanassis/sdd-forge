@@ -48,9 +48,9 @@ class ReviewQualityPolicy(unittest.TestCase):
         review = (SKILLS / 'sdd-implement/references/revisao.md').read_text()
         verify = (SKILLS / 'sdd-implement/references/verificacao.md').read_text()
         evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
-        for source in (review, verify):
-            self.assertIn('decimal negativo não nulo', source)
-            self.assertIn('custo de re-revisão', source)
+        for required in ('decimal negativo não nulo', 'custo de re-revisão'):
+            self.assertIn(required, review.split('## Correção focalizada de cobertura (M-03)', 1)[1])
+        self.assertIn('Correção focalizada de cobertura (M-03) de revisao.md', verify)  # one owner, one pointer
         self.assertIn('exit bruto do comando em report.commands.receipts', review)
         self.assertIn('não conte tentativa descartada como Red aceito', evidence)
         self.assertIn('NÃO MEDIDO ou NÃO CONSULTADO', evidence)

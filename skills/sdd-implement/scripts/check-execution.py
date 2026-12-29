@@ -651,7 +651,8 @@ def delivery_normalized(raw, task, name):
                 if re.match(r"^ {0,3}#{1," + str(level) + r"}(?:\s|$)", lines[i])), len(lines))
     status = [i for i in range(start + 1, end) if lines[i].startswith("- Status: ")]
     need(len(status) == 1 and lines[status[0]].strip()[10:] in
-         ("A fazer", "Em andamento", "Bloqueada", "Concluída"), "status de tarefa fora do formato canônico")
+         ("A fazer", "Em andamento", "Bloqueada", "Concluída"), "status de tarefa fora do formato canônico: use uma única linha "
+         "\"- Status: \" com A fazer, Em andamento, Bloqueada ou Concluída; o detalhe vai em Evidências e bloqueios")
     i = status[0]
     lines[i] = "- Status: <status>" + lines[i][len(lines[i].rstrip("\r\n")):]
     prefix = "#" * (4 if name == "tasks.md" else 2)
@@ -767,7 +768,8 @@ def canonical_task(root, record):
     tasks = journal_tasks(record) - {None}
     task = tasks.pop() if len(tasks) == 1 else None
     found = documents.get(task, [])
-    need(len(found) < 2, "tarefa em mais de uma fonte canônica: " + ", ".join(found))
+    need(len(found) < 2, "tarefa em mais de uma fonte canônica: " + ", ".join(found) + "; se uma é histórico, "
+         "mova-a, sem apagar e com autorização da pessoa, para fora de docs/features; se são trabalhos diferentes, use outro ID")
     return task, found[0] if found else None, bool(documents)
 
 
@@ -984,6 +986,22 @@ def replaced_by_directory(root, name):
     return bool(modes) and b"160000" not in modes
 
 
+LINK_WAY = ("é link simbólico ou passa por um, o que esta versão não suporta. Mostre à pessoa e não altere sem autorização: com ela, "
+            "troque o link pelo arquivo regular ou pela pasta real (um CLAUDE.md pode conter só @AGENTS.md)")
+
+
+def irregular(name, mode):
+    """Path, cause and way out for a refused symlink or submodule; the refusal itself is decided by the caller."""
+    if stat.S_ISLNK(mode):
+        way = LINK_WAY
+    elif stat.S_ISDIR(mode):
+        way = ("é submódulo ou repositório Git aninhado, que esta versão não suporta. Mostre à pessoa e não altere sem autorização: mudança só no código dele "
+               "pode ser feita com o agente aberto dentro dele; o repositório que o contém fica fora do alcance do journal")
+    else:
+        way = "está ignorado, dentro de link simbólico ou não é arquivo comum; use alternativa autorizada"
+    return f": {name} {way}"
+
+
 def fingerprint(root, restore=None, scoped=False, present=False):
     """Hash tracked and nonignored untracked files, retaining instruction files.
 
@@ -996,7 +1014,7 @@ def fingerprint(root, restore=None, scoped=False, present=False):
     for raw in sorted(target_paths(root, scoped)):
         path = root / os.fsdecode(raw)
         need(path.is_relative_to(root) and path.resolve().is_relative_to(root),
-             "caminho fora do worktree; use alternativa autorizada")
+             f"caminho fora do worktree: {os.fsdecode(raw)} {LINK_WAY}")
         try:
             info = path.lstat()
         except (FileNotFoundError, NotADirectoryError) as error:
@@ -1009,7 +1027,7 @@ def fingerprint(root, restore=None, scoped=False, present=False):
         if present and stat.S_ISDIR(info.st_mode) and replaced_by_directory(root, os.fsdecode(raw)):
             continue  # file -> directory: the new files are inventoried on their own
         need(stat.S_ISREG(info.st_mode) and not any(parent.is_symlink() for parent in path.parents if parent != root and parent.is_relative_to(root)),
-             "fingerprint não suporta symlink, submódulo ou arquivo especial; use alternativa autorizada")
+             "fingerprint não suporta symlink, submódulo ou arquivo especial" + irregular(os.fsdecode(raw), info.st_mode))
         h.update(len(raw).to_bytes(8, "big") + raw)
         name = os.fsdecode(raw)
         executable = bool(info.st_mode & 0o111)
@@ -1056,7 +1074,7 @@ def write_hash(root, name, inventory, scoped=False):
     need(path.resolve().is_relative_to(root)
          and not any(p.is_symlink() for p in path.parents
                      if p != root and p.is_relative_to(root)),
-         "caminho de escrita redirecionado")
+         f"caminho de escrita redirecionado: {name} {LINK_WAY}")
     try:
         before = path.lstat()
     except (FileNotFoundError, NotADirectoryError):
@@ -1066,7 +1084,7 @@ def write_hash(root, name, inventory, scoped=False):
         # files are written on their own. Only a submodule (gitlink) is still refused.
         return None
     need(name in inventory and stat.S_ISREG(before.st_mode),
-         "escrita exige arquivo regular rastreado ou não ignorado")
+         "escrita exige arquivo regular rastreado ou não ignorado" + irregular(name, before.st_mode))
     sha = digest(path)
     after = path.lstat()
     need((before.st_ino, before.st_size, before.st_mtime_ns, before.st_mode) ==
@@ -3575,7 +3593,8 @@ def run_action(args, path, command):
                         snapshot = write_snapshot(root, True)
                         need(snapshot == record["write_files"],
                              "antes do Red, registre o que já foi escrito: teste com test-write; esqueleto que não atende ao "
-                             "critério com change --structural --path; dependência (com --ca se o ciclo foi reaberto) e docs/ com change --material no; o resto, desfaça e refaça depois do Red; " + snapshot_gap(snapshot, record["write_files"]))
+                             "critério com change --structural --path; dependência (com --ca se o ciclo foi reaberto) e docs/ com change --material no; o resto (código ou outro documento já "
+                             "escrito), não desfaça nem restaure: mostre à pessoa e pergunte (evidencias.md, Código que já existe); " + snapshot_gap(snapshot, record["write_files"]))
                 expected = dict(intent, exit=1 if args.action == "red" else 0)
                 validate_prefix(record, criterion_events(expected, record["criteria"]), append=True)
                 if args.action in ("bootstrap", "verify"):
