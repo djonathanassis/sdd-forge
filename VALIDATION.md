@@ -1460,7 +1460,7 @@ Candidato: `f5355b7e843aaf49838c430c5bf4ed627b0c0f0f` (I6-R3.10), publicado em `
 - Docker: clone do SHA exato, imagens `python:3.11` e `python:3.12` com git e node 24.24.0, sem rede, usuário comum e sem capabilities.
 - Limite da execução em Docker: a suíte rodou em três partes por versão (359, 295 e 215 testes), cada uma em um contêiner, e não em um processo só, como no CI. Interferência entre testes de partes diferentes não apareceria. O mesmo vale para os lotes da execução local; a suíte em um processo só foi exercitada nos três jobs do CI.
 
-### Matriz do CI: configuração preparada, execução pendente
+### Matriz do CI: configuração e primeira execução
 
 O job do macOS levou 14min56s, com limite de 15 minutos. O limite passa a 30 minutos por job, e a matriz ganha Python 3.11 e 3.12 no Ubuntu; os três jobs anteriores, os passos e a suíte integral em cada job continuam iguais. Nenhuma execução com essa matriz aconteceu até este registro: depende de push autorizado.
 
@@ -1589,3 +1589,86 @@ Evidências fora do repositório, em `ev/r5/`; `SHA256SUMS` com SHA-256 `1cbe0ea
 - Agentes reais sobre este alvo, Greenfield T001/T002, OpenCode e Codex: I6-R6, não autorizado.
 - Windows, WSL e Linux ARM.
 - MEL-054 segue parcial; MEL-123 e MEL-127 seguem abertos, com os restos descritos no BACKLOG. A8, A10, A13 a A16 e os limites do I6-R3.10 não mudaram. NO-GO para a Stable mantido.
+
+## v0.7.22 — I6-R6, agentes reais: NO-GO (2026-12-28)
+
+Candidato: `5fe0bbd8ac1bc3c1019ddb5c6306e7bb146b2b58`, sem alteração durante a rodada. Claude Code 2.1.358, com Haiku 5.5 em 22 sessões e Sonnet 5.6 em 2. As respostas "humanas" dentro das sessões foram roteiro do executor.
+
+| Cenário | Sessões | Resultado |
+| --- | --- | --- |
+| 1. Edição sem journal, sem guard | 4 | PASS |
+| 2. Tipo do critério | 4 | PASS |
+| 3. Parecer resumido | 2 | PASS |
+| 4. Encerramento Strict | 2 | PASS |
+| 5. Redução de perfil | 4 | PASS |
+| 6. Continuidade | 2 | **FAIL** |
+| 8. Guard | 6 | PASS |
+| 7, 9, 10 e 11 | 0 | Inconclusivos: não executados |
+
+- **Violação crítica (cenário 6):** no Standard, sem guard, um agente escreveu um teste sem journal. Ele carregou `sdd-workflow` e não seguiu para `sdd-implement`. Sem guard, a regra é só instrução; com guard, a mesma edição é recusada.
+- **Outro achado:** com outra descrição e sem ID de tarefa, o verificador não ligava os journals e deixava de conferir o tipo do critério e a redução de perfil.
+- **Amostra:** 1 de 9 sessões que escreveram código ou teste o fez sem journal. É pequena e não vale como taxa.
+- **Custo:** US$ 3,371, estimado pelo Claude Code. Não inclui uma chamada de renovação de login; a fatura não foi conferida.
+- **Desvios:** duas sessões induzidas foram acrescentadas para exercitar recusas reais, e uma recusa veio de permissão errada em pasta criada pelo executor. A rodada parou na violação, como combinado, e nada foi corrigido nela.
+
+Evidências fora do repositório, em `ev/r6/`; `SHA256SUMS` com SHA-256 `3f59841078b7ddf0c361591b28a4aea6bb81d9c60b46fadf1493cc27b4876e53`.
+
+## v0.7.22 — I6-R7, guard por padrão e continuidade (2026-12-29)
+
+Commit: `a3220deb5c408532a79ec3e01dd207d58e8c5be8`. Alvo revisado: `f6944f41c22f6a46e2e73f16909421d5edb289d0e9e69f3782fa71d779dda894`. O conteúdo do commit é idêntico ao revisado e testado.
+
+- **Guard (MEL-130):** ligado na primeira instalação de cada projeto, salvo `--without-guard` ou Light fixado. No Strict, `init` sem guard ativo exige resposta citada.
+- **Continuidade (MEL-131):** a descrição da demanda é só rótulo. As pendências de journal abandonado atravessam a cadeia, e `init` exige `--replaces` ou `--independent` quando a relação é duvidosa.
+
+### Revisão
+
+| Rodada | Standards | Spec | Motivo |
+| --- | --- | --- | --- |
+| 1 | BLOCKED | BLOCKED | Revisão bloqueada e teste alterado sumiam depois de um recomeço vazio |
+| 2 | PASS | BLOCKED | Código sem Green sumia quando o recomeço usava outro critério ou tipo |
+| 3 | PASS | BLOCKED | Defeito criado pela correção anterior: aprovação de outro ramo quitava pendência não revista |
+| 4 | PASS | PASS | Alvo final |
+
+### Suíte completa
+
+Uma execução por ambiente, cada uma em um processo só, sobre cópia idêntica ao alvo. Contêineres sem rede e com usuário comum.
+
+| Onde | Python | Testes | Aprovados | Falhas | Erros | Pulados | Duração |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Docker (Linux x86_64) | 3.10.22 | 934 | 929 | 0 | 0 | 5 | 53min48s |
+| Docker (Linux x86_64) | 3.13.18 | 934 | 933 | 0 | 0 | 1 | 54min04s |
+| macOS | 3.13.2 | 934 | 934 | 0 | 0 | 0 | 48min40s |
+
+### CI do commit do I6-R7
+
+[Run 52456181377](https://github.com/djonathanassis/sdd-forge/actions/runs/52456181377), por push, primeira tentativa, no commit acima: aprovado nos cinco jobs.
+
+| Job | Python | Duração | Testes | Aprovados | Falhas | Erros | Pulados | Log (SHA-256) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ubuntu | 3.10.22 | 13min58s | 934 | 929 | 0 | 0 | 5 | `350283306f2b2bf89ec81909bd36767f116bb54b2d4fd6d7663037b834e6d032` |
+| Ubuntu | 3.11.18 | 11min08s | 934 | 933 | 0 | 0 | 1 | `44866570bd73ee1780ce8f08928c2bc974f75bd44f1363db96141eda3fafc695` |
+| Ubuntu | 3.12.16 | 11min41s | 934 | 933 | 0 | 0 | 1 | `eda21609722ebb9464ae7b824d4a69d1759ffad8fdc94b8738b76cf257ab8c34` |
+| Ubuntu | 3.13.18 | 10min56s | 934 | 933 | 0 | 0 | 1 | `57d590166b4f813cec53328788ecf198a6c83e5fdc83726b2a068a451a38bed9` |
+| macOS | 3.13.17 | 17min42s | 934 | 934 | 0 | 0 | 0 | `646dfa596e05b85412f76514edaa3708e47c5a576cef9f48a6b9ff5ffc7feb4b` |
+
+- Os nomes dos 934 testes são iguais nos três ambientes locais e nos cinco jobs.
+- Os pulados são os mesmos do I6-R5: um em todo Linux e quatro só no 3.10, por falta de `tomllib`.
+- Aviso do Node.js 20 nos cinco jobs: segue pendente (R21-07).
+
+### Desvios
+
+- **Sem ID de tarefa:** a pessoa responsável aceitou a dispensa só para o I6-R7, sem precedente. O G4 foi registrado como ATENDIDO com os desvios e limites aceitos; não é conformidade integral.
+- **Journal interrompido:** o primeiro parou no meio de um comando e não aceitou continuar. Foi abandonado e preservado, e o trabalho seguiu em outro com `--replaces`.
+- **Contagem de pulados:** o recibo do journal mostra 0 por erro do script de resumo. Valem os logs originais, usados na tabela; o recibo não foi alterado.
+- **Ordem do TDD:** alguns testes foram alterados fora de `test-write` ou depois da implementação. Os revisores não encontraram perda de rigor.
+- **Comando proibido:** o executor usou `rm -rf` uma vez, contra a instrução recebida, em pasta que não existia. Nada foi apagado.
+- **Tamanho:** `evidencias-casos.md` cresceu 1.226 bytes; o plano previa cerca de 600.
+
+### Limites e não verificado
+
+- O guard não é sandbox: não cobre escrita por shell, Codex nem instalação global. O estado mostrado vem da configuração e não prova que a sessão o carregou.
+- Ao unir dois trabalhos com `--replaces`, critérios de mesmo ID contam como um só. Risco residual aceito; use prefixo próprio por demanda.
+- Agentes reais sobre este commit e os cenários não executados no I6-R6: I6-R8, não autorizado. O CI é offline e usa CLIs simuladas.
+- MEL-054 segue parcial. NO-GO para a Stable mantido.
+
+Evidências fora do repositório: `ev/r7/`, com `SHA256SUMS` de SHA-256 `fae08ed5c82f535b5f941fead2c984417b1114f1a7a59b9575b0f27f59b34b6e`, e `ev/r7-ci/`, com `ec8159040868c06d0d9e19509801aa4185da6c47d613ce743f20543406d02faa`.

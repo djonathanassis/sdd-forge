@@ -218,9 +218,11 @@ Requer Python 3.10+. O pacote é criado em um diretório separado e o script imp
 ## Estratégia de testes deste repositório
 
 - **Durante o desenvolvimento:** só os testes dos componentes alterados, por exemplo `cd tests && python3 -B -m unittest test_guard_0722`.
-- **Na consolidação, antes do commit:** suíte completa obrigatória em Linux com Python 3.10, Linux com Python 3.13 e macOS com Python 3.13. Python 3.11 e 3.12 são opcionais localmente.
-- **No GitHub Actions:** suíte completa nos cinco ambientes (Ubuntu com 3.10, 3.11, 3.12 e 3.13; macOS com 3.13), com limite de 30 minutos por job.
-- **Reuso:** o resultado vale para o mesmo alvo e o mesmo ambiente. Não repita a suíte completa sem justificativa técnica.
+- **Antes da revisão:** os módulos afetados, no macOS, com paralelismo moderado. Se a mudança tocar shell, instalação ou compatibilidade de Python, rode-os também em Linux com Python 3.10.
+- **Depois do push:** suíte completa no GitHub Actions, nos cinco ambientes (Ubuntu com 3.10, 3.11, 3.12 e 3.13; macOS com 3.13), com limite de 30 minutos por job.
+- **Aceite final:** só com o CI verde no commit exato.
+- **Suíte completa local:** só em situação excepcional, como CI indisponível ou falha que só aparece em um ambiente.
+- **Reuso:** o resultado vale para o mesmo alvo e o mesmo ambiente. Não repita testes aprovados sem justificativa técnica.
 - **Registro:** informe aprovados, falhas, erros e pulados em separado, com o motivo de cada pulado.
 
 ## Segurança e manutenção
