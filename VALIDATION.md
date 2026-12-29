@@ -1464,6 +1464,8 @@ Candidato: `f5355b7e843aaf49838c430c5bf4ed627b0c0f0f` (I6-R3.10), publicado em `
 
 O job do macOS levou 14min56s, com limite de 15 minutos. O limite passa a 30 minutos por job, e a matriz ganha Python 3.11 e 3.12 no Ubuntu; os três jobs anteriores, os passos e a suíte integral em cada job continuam iguais. Nenhuma execução com essa matriz aconteceu até este registro: depende de push autorizado.
 
+Atualização: a matriz rodou depois do push, no commit `a9c2d076a10c9fc749d2ff4d87bd5d49aef3b4d4`, e os cinco jobs passaram na primeira tentativa ([run 52330560611](https://github.com/djonathanassis/sdd-forge/actions/runs/52330560611)). A execução no commit do I6-R5 está na seção dele.
+
 ### Evidências
 
 Ficam fora do repositório, em diretório privado; caminhos relativos a ele. Os arquivos de `ci/` e `compat/` têm hash em `compat/SHA256SUMS` (SHA-256 `22b099551ba4d292a51195ff60c98dd43eec466cabb3a538e8607e577d49c70f`).
@@ -1507,7 +1509,7 @@ Hashes das sessões: `ev/r4/SHA256SUMS` (SHA-256 `5958aa663e7dbab8dc57fa98b56823
 
 ## v0.7.22 — I6-R5, correção dos achados do I6-R4 (2026-12-28)
 
-Base `a9c2d076a10c9fc749d2ff4d87bd5d49aef3b4d4`. Alterações locais, sem commit, push ou CI até este registro. Validação offline, com CLIs simuladas: nenhum agente real rodou sobre este alvo.
+Base `a9c2d076a10c9fc749d2ff4d87bd5d49aef3b4d4`. Commit `556193ce9ec5c04fb914fda860fcd7674ab84545`, publicado na branch de trabalho em 2026-12-28. Validação offline, com CLIs simuladas: nenhum agente real rodou sobre este alvo.
 
 | Parte | Regra nova | Limite |
 | --- | --- | --- |
@@ -1552,10 +1554,29 @@ Alvo de código e testes: SHA-256 `5ceb14fad5365a523a7e64e0bfaa06bab4a714c7f4caa
 - Contêineres sem rede, usuário comum, sobre cópia do diretório de trabalho com as alterações sem commit; a árvore Git terminou igual.
 - Pulado em todo Linux: `test_letter_case_does_not_hide_the_project`. Só no 3.10: os quatro testes de `pyproject.toml` do MCPDoc, que dependem de `tomllib`.
 - No Docker, os pulados foram medidos à parte, só nos sete testes que podem ser pulados, porque o script da suíte ainda não os contava.
-- Cada teste rodou em processo próprio: interferência entre testes não apareceria. A suíte em um processo só, como no CI, não rodou neste alvo.
-- Depois das suítes mudaram só este arquivo e a linha do I6-R6 no ROADMAP.
+- Cada teste rodou em processo próprio: interferência entre testes não apareceria. A suíte em um processo só rodou depois, no CI (abaixo).
+- Entre as suítes locais e o commit mudaram só este arquivo e a linha do I6-R6 no ROADMAP.
 
 Evidências fora do repositório, em `ev/r5/`; `SHA256SUMS` com SHA-256 `1cbe0ea25204afac7f132aba90f4b14f73fc57473b9ad4adc365d75b85934c5b`.
+
+### CI do commit do I6-R5
+
+[Run 52412352747](https://github.com/djonathanassis/sdd-forge/actions/runs/52412352747), por push, primeira tentativa, no commit `556193ce9ec5c04fb914fda860fcd7674ab84545`: aprovado nos cinco jobs.
+
+| Job | Python | Duração | Testes | Aprovados | Falhas | Erros | Pulados | Log (SHA-256) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ubuntu 26.04 | 3.10.22 | 9min03s | 914 | 909 | 0 | 0 | 5 | `4c36ed7e4384f160525b1c14c5a3df33e536610b5232458eff57ad6f42259f3d` |
+| Ubuntu 26.04 | 3.11.18 | 7min59s | 914 | 913 | 0 | 0 | 1 | `98c1eee8972d401dd93bee9cebc937554dca29808f7cb129dbabbaec04ff1578` |
+| Ubuntu 26.04 | 3.12.16 | 7min54s | 914 | 913 | 0 | 0 | 1 | `282ac6f7898ce21c8b25335a810c0b5ab212ef8f0818daa11624d494c16b5ee1` |
+| Ubuntu 26.04 | 3.13.18 | 13min35s | 914 | 913 | 0 | 0 | 1 | `0410fbc68e9f60e4bcf9c896223c331f96ffacc09a1ef79410f75acb9a7a1793` |
+| macOS 26 (ARM) | 3.13.17 | 18min52s | 914 | 914 | 0 | 0 | 0 | `78b4a3252989faac994d68868a1e4cdb7bd6d08211690567ae4c9ecf83b58a56` |
+
+- Soma dos cinco jobs: 4.570 testes contabilizados, 4.562 aprovados e 8 pulados. São os mesmos 914 testes em cada ambiente, não testes distintos.
+- Cada job rodou a suíte inteira em um processo só. Não apareceu interferência entre testes, o que a execução local, com um processo por teste, não podia mostrar.
+- Os nomes dos 914 testes em cada log são iguais à lista local, sem faltas, sobras ou repetidos. Os pulados são os mesmos da suíte local: em todo Ubuntu, `test_letter_case_does_not_hide_the_project`, que só vale para sistema de arquivos que não diferencia maiúsculas; no 3.10, também os quatro que dependem de `tomllib` (3.11+).
+- `sync-version.py --check` aprovado nos cinco jobs.
+- Aviso nos cinco jobs: `actions/checkout@v4` e `actions/setup-python@v5` visam o Node.js 20, descontinuado, e rodam no 24. A atualização segue como manutenção pendente (ROADMAP, R21-07).
+- O CI é offline e usa CLIs simuladas: não substitui a rodada com agentes reais e não muda o NO-GO.
 
 ### Desvios
 
@@ -1566,5 +1587,5 @@ Evidências fora do repositório, em `ev/r5/`; `SHA256SUMS` com SHA-256 `1cbe0ea
 ### Não verificado
 
 - Agentes reais sobre este alvo, Greenfield T001/T002, OpenCode e Codex: I6-R6, não autorizado.
-- CI neste alvo, Windows, WSL e Linux ARM.
-- MEL-054 segue parcial. A8, A10, A13 a A16 e os limites do I6-R3.10 não mudaram. NO-GO para a Stable mantido.
+- Windows, WSL e Linux ARM.
+- MEL-054 segue parcial; MEL-123 e MEL-127 seguem abertos, com os restos descritos no BACKLOG. A8, A10, A13 a A16 e os limites do I6-R3.10 não mudaram. NO-GO para a Stable mantido.

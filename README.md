@@ -6,7 +6,7 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Status desta branch:** `feature/v0.7.22` está em desenvolvimento, sem release. Implementa MEL-111 (A01–A08), MEL-112, MEL-114–126 e, em parte, MEL-127 e MEL-129; suíte offline aprovada em `f5355b7` com Python 3.10 a 3.13 no Linux e 3.13 no macOS (CI 52232914075 e Docker). No 3.10, a detecção de `pyproject.toml` do MCPDoc não está disponível. A validação com agentes reais (I6 e I6-R2) deu NO-GO para a Stable; correções no I6-R1 e no I6-R3; nova rodada pendente (VALIDATION.md). OpenCode continua experimental; MCPDoc é experimental.
+**Status desta branch:** `feature/v0.7.22` está em desenvolvimento, sem release. Implementa MEL-111 (A01–A08), MEL-112, MEL-114–126 e, em parte, MEL-127 e MEL-129; suíte offline aprovada em `556193c` com Python 3.10 a 3.13 no Linux e 3.13 no macOS (CI 52412352747). No 3.10, a detecção de `pyproject.toml` do MCPDoc não está disponível. A validação com agentes reais deu NO-GO para a Stable (I6 e I6-R2) e ficou inconclusiva no I6-R4; correções no I6-R1, no I6-R3 e no I6-R5; I6-R6 pendente (VALIDATION.md). OpenCode continua experimental; MCPDoc é experimental.
 
 **Histórico estável:** v0.7.21 é a versão estável publicada (tag `v0.7.21`, 2026-12-19) para uso supervisionado no Claude Code, no escopo validado; a v0.7.20 a precede. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
 
@@ -212,6 +212,14 @@ OpenCode: a documentação do EGM descreve um adaptador experimental para **1.18
 ```
 
 Requer Python 3.10+. O pacote é criado em um diretório separado e o script imprime o comando de inicialização específico. Inspecione os manifests antes de iniciar. Não integra configurações automaticamente; a existência dos arquivos não demonstra isolamento nem compatibilidade do bootstrap. Use a alternativa manual ou revisão humana registrada se a integração não estiver disponível. Não trate uma revisão manual como EGM.
+
+## Estratégia de testes deste repositório
+
+- **Durante o desenvolvimento:** só os testes dos componentes alterados, por exemplo `cd tests && python3 -B -m unittest test_guard_0722`.
+- **Na consolidação, antes do commit:** suíte completa obrigatória em Linux com Python 3.10, Linux com Python 3.13 e macOS com Python 3.13. Python 3.11 e 3.12 são opcionais localmente.
+- **No GitHub Actions:** suíte completa nos cinco ambientes (Ubuntu com 3.10, 3.11, 3.12 e 3.13; macOS com 3.13), com limite de 30 minutos por job.
+- **Reuso:** o resultado vale para o mesmo alvo e o mesmo ambiente. Não repita a suíte completa sem justificativa técnica.
+- **Registro:** informe aprovados, falhas, erros e pulados em separado, com o motivo de cada pulado.
 
 ## Segurança e manutenção
 
