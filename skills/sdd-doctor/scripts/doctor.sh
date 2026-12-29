@@ -280,6 +280,13 @@ if [[ "$SCOPE" == project ]]; then
    esac
   done < <(python3 -I "$HERE/scripts/mcpdoc.py" check "$PROJECT" 2>/dev/null || true)
  fi
+ line="$(python3 -I "$HERE/../sdd-implement/scripts/guard_status.py" "$PROJECT/$LOCAL" 2>/dev/null || true)"
+ case "$line" in
+  '[OK] '*) report OK "${line#\[OK\] }";;
+  '[INFO] '*) report INFO "${line#\[INFO\] }";;
+  '[WARN] '*) report WARN "${line#\[WARN\] }";;
+  *) report UNKNOWN 'Guard: estado não conferido';;
+ esac
  for f in docs/agents/issue-tracker.md docs/agents/domain.md; do if [[ -f "$PROJECT/$f" ]]; then report INFO "$f presente; conteúdo não validado"; else if ((NO_MATT)); then report INFO "$f ausente; Matt opcional neste diagnóstico"; else prep_warn "$f ausente; configuração Matt pode estar pendente"; fi; fi; done
  for f in CONTEXT.md GLOSSARY.md docs/concepts_brief.md docs/hld.md docs/lld.md docs/roadmap.md docs/adr docs/features; do if [[ -e "$PROJECT/$f" ]]; then report INFO "$f presente"; else report INFO "$f ainda não existe no caminho padrão (pode ser criado quando necessário)"; fi; done
 else report INFO 'Escopo global: configuração de projeto não inspecionada; use --project PATH para isso.'; fi

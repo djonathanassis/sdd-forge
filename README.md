@@ -105,14 +105,16 @@ Após instalação, reinicie o agente e confirme o modo em sdd-setup; o diagnós
 
 As opções `--no-ponytail` e `--no-untangle` pulam a cópia (por exemplo, se já instalada), não dispensam o uso obrigatório no modo completo. O atualizador de releases permanece core-only. Não há garantia mecânica de invocação/isolamento por estas regras; a validação em Claude Code/OpenCode permanece pendente.
 
-## Guard de edição (opcional, v0.7.22 em desenvolvimento)
+## Guard de edição (v0.7.22 em desenvolvimento)
 
-Bloqueia, antes de gravar, edição de código sem journal aberto (e, no modo completo, sem o Ponytail registrado) e conclusão de tarefa sem o journal dela fechado. Só por projeto e só se você pedir:
+Bloqueia, antes de gravar, edição de código sem journal aberto (e, no modo completo, sem o Ponytail registrado) e conclusão de tarefa sem o journal dela fechado. Só por projeto. Vem ligado na primeira instalação em cada projeto, exceto com `--without-guard` ou quando o `AGENTS.md` fixa o perfil Light. Em projeto que já tinha o SDD Forge, nada é acrescentado: o instalador mostra o estado e você decide:
 
 ```bash
 ./install.sh --agent claude-code --project /caminho/projeto --with-guard
 ./install.sh --agent claude-code --project /caminho/projeto --remove-guard
 ```
+
+No Strict, o journal só abre com o guard ativo ou com sua resposta citada (`--guard-authorization`), que aparece nos relatórios e pede confirmação no fechamento. O `sdd-doctor` diz se ele está ativo, ausente, desligado ou incorreto; isso vem dos arquivos de configuração e não prova que a sessão o carregou. Codex e instalação global não têm guard.
 
 `--with-guard` faz a instalação normal do projeto e acrescenta o guard; `--remove-guard` só remove o guard.
 

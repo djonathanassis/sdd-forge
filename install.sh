@@ -29,7 +29,7 @@ usage() {
   cat <<'HELP'
   ./install.sh [--agent opencode|claude-code] [--global|--project PATH]
                [--core-only] [--no-egm] [--no-matt] [--no-untangle] [--no-ponytail] [--dry-run] [--no-doctor] [--matt-ref REF]
-               [--experimental-egm --egm-ref COMMIT] [--with-guard]
+               [--experimental-egm --egm-ref COMMIT] [--with-guard|--without-guard]
   ./install.sh [--agent opencode|claude-code] --project PATH --remove-guard [--dry-run]
   ./install.sh --agent claude-code --project PATH --protect-env|--unprotect-env [--dry-run]
 Padrão: OpenCode global. EGM OpenCode experimental exige versão 1.18.29
@@ -42,7 +42,8 @@ Ponytail: somente a skill, sem plugins, hooks ou alteração de configurações.
 --no-ponytail pula a cópia (ex.: plugin existente); não dispensa uso onde obrigatório.
 Matt usa SHA fixado por padrão; --matt-ref permite selecionar outro ref.
 Diagnóstico automático após instalação (inclusive parcial); conflito no preflight não instala nem executa doctor. --no-doctor desativa.
---with-guard instala também, só no projeto, o bloqueio opcional de edição de código sem journal aberto.
+Guard: bloqueio de edição de código sem journal aberto, só por projeto. Vem ligado na primeira instalação do projeto,
+        salvo com --without-guard ou se o AGENTS.md fixa o perfil Light. Instalação existente: só com --with-guard.
 --remove-guard só remove esse bloqueio, preservando as demais configurações; não instala nada.
 --protect-env só acrescenta à configuração local do projeto a regra nativa do Claude Code contra leitura de .env; não instala nada.
 --unprotect-env retira essa regra, preservando as demais configurações.
@@ -67,6 +68,7 @@ while (($#)); do
     --no-doctor) DOCTOR=0; shift;;
     --experimental-egm) EXPERIMENTAL=1; shift;;
     --with-guard) GUARD=install; shift;;
+    --without-guard) GUARD=skip; shift;;
     --remove-guard) GUARD=remove; shift;;
     --protect-env) ENV_RULE=install; shift;;
     --unprotect-env) ENV_RULE=remove; shift;;
@@ -108,7 +110,7 @@ if [[ -n "$ENV_RULE" ]]; then
   fi
   python3 -B "$ROOT/scripts/protect_env.py" "$ENV_RULE" "$PROJECT"; exit
 fi
-if [[ -n "$GUARD" ]]; then
+if [[ $GUARD == install || $GUARD == remove ]]; then
   [[ $SCOPE == project ]] || fail 'O guard é só por projeto: use --project PATH'
   need python3
   # Before any copy: a conflict in the agent settings must not leave a partial installation.
@@ -192,6 +194,12 @@ if ((CONFLICT)); then
   warn 'Núcleo bloqueado antes de qualquer instalação/migração (código 2); resolva conflitos antes de usar.'
   exit 2
 fi
+GUARD_DEFAULT=0
+if [[ $SCOPE == project && -z "$GUARD" ]]; then
+  FIRST=1
+  for name in "${OWN[@]}"; do if [[ -e "$DEST/$name" ]]; then FIRST=0; fi; done
+  if ((FIRST)) && python3 -B "$ROOT/scripts/guard.py" wanted "$AGENT" "$PROJECT"; then GUARD=install; GUARD_DEFAULT=1; fi
+fi
 if ((DRY)); then
   printf 'Módulos próprios: %s\n' "${OWN[*]}"
   printf 'Migração: snapshots anteriores reconhecidos automaticamente; alterações locais preservadas.\n'
@@ -202,7 +210,7 @@ if ((DRY)); then
   if ((!NO_EGM)); then printf 'EGM: comandos para instalação pelo usuário (Claude Code) ou candidato experimental (OpenCode); referência v%s (%s)\n' "$EGM_DEFAULT_VERSION" "$EGM_DEFAULT_REF"; else printf 'EGM: ignorado por opção.\n'; fi
   if ((!NO_UNTANGLE)); then printf 'Untangle Codebase: untangle-codebase (ref %s)\n' "$UNTANGLE_REF"; else printf 'Untangle Codebase: ignorado por opção.\n'; fi
   if ((!NO_PONYTAIL)); then printf 'Ponytail: skill (ref %s), sem hooks\n' "$PONYTAIL_REF"; else printf 'Ponytail: ignorado por opção.\n'; fi
-  if [[ -n "$GUARD" ]]; then printf 'Guard: seria instalado em %s\n' "$BASE"; fi
+  if [[ $GUARD == install ]]; then printf 'Guard: seria instalado em %s\n' "$BASE"; fi
   if ((DOCTOR)); then printf 'Doctor: seria executado após instalação (não executado em dry-run).\n'; else printf 'Doctor: desativado.\n'; fi
   exit 0
 fi
@@ -369,7 +377,15 @@ if ((!NO_EGM)); then
   fi
 else printf 'EGM: instalação ignorada por opção; plugins existentes não são desativados.\n'; fi
 printf 'Módulos próprios: %s\n' "$DEST"
-if [[ -n "$GUARD" ]]; then python3 -B "$ROOT/scripts/guard.py" install "$AGENT" "$PROJECT" || exit 2; fi
+if [[ $GUARD == install ]]; then
+  if ! python3 -B "$ROOT/scripts/guard.py" install "$AGENT" "$PROJECT"; then
+    ((GUARD_DEFAULT)) || exit 2
+    PENDING=1  # nobody asked for it by name, so the skills stay installed
+    warn 'Skills instaladas sem o guard. Depois de corrigir a configuração, repita com --with-guard.'
+  fi
+elif [[ $SCOPE == project ]]; then
+  python3 -B "$ROOT/skills/sdd-implement/scripts/guard_status.py" "$BASE" 2>/dev/null || true
+fi
 RESULT=0
 if ((PENDING)); then warn 'Instalação parcial ou validação pendente (código 2).'; RESULT=2; fi
 if ((DOCTOR)); then

@@ -242,7 +242,7 @@ class Active(JournalFlow, unittest.TestCase):
         self.active(0)
 
     def test_init_warns_when_the_journal_will_not_be_found(self):
-        self.assertNotIn("AVISO", self.open("a", "--demand", "outro trabalho"))
+        self.assertNotIn("AVISO: journal fora", self.open("a", "--demand", "outro trabalho"))
         self.journal = self.state / "solto.jsonl"
         self.assertIn("active não o encontra", self.call(
             "init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",

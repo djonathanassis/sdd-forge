@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -207,13 +208,26 @@ class JournalFlow:
         self.earlier("--observe-writes", "--review-verdicts", "--target-evidence", "--criterion", "CA1:manual", "--ref", "plan")
 
     def call(self, action, *args, expected=0, data=None):
-        if self.regularizes and self.script == SCRIPT:  # the original verifier does not know the event
+        if action == "init" and "strict" in args and self.script == SCRIPT:
+            self.install_guarded()
+        if self.regularizes and self.script in (SCRIPT, self.guarded):  # the original verifier does not know the event
             regularize_earlier(self.root, self.journal, action, args)
         p = subprocess.run([sys.executable, str(self.script), action, str(self.journal), *args],
                            cwd=self.root, text=True, capture_output=True,
                            input=json.dumps(data) if data is not None else None)
         self.assertEqual(p.returncode, expected, p.stdout + p.stderr)
         return p.stdout
+
+    guarded = None
+
+    def install_guarded(self):
+        """Strict asks for the guard: use the verifier from an ignored project installation, as an agent would."""
+        with (self.root / ".git/info/exclude").open("a") as stream:
+            stream.write(".claude/\n")
+        shutil.copytree(SCRIPT.parents[1], self.root / ".claude/skills/sdd-implement")
+        subprocess.run([sys.executable, "-B", str(SCRIPT.parents[3] / "scripts/guard.py"), "install", "claude-code", str(self.root)],
+                       check=True, capture_output=True)
+        self.guarded = self.script = self.root / ".claude/skills/sdd-implement/scripts/check-execution.py"
 
     def mark(self, action, *args, expected=0):
         return self.call(action, "--ref", "fixture", *args, expected=expected)

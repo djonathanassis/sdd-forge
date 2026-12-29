@@ -69,7 +69,7 @@ fi
                 self.assertEqual((base/'skills/ponytail/SKILL.md').read_text(), PONYTAIL_FIXTURE)
                 self.assertEqual((base/'skills/untangle-codebase/SKILL.md').read_text(), UNTANGLE_FIXTURE)
                 self.assertEqual((base/'modular-sdd-ponytail-ref').read_text().strip(), PONYTAIL_PIN)
-                self.assertFalse((base/'hooks').exists())
+                self.assertEqual(['sdd-guard.py'] if agent == 'claude-code' else [], [p.name for p in base.glob('hooks/*')])
                 self.assertFalse((base/'settings.json').exists())
                 self.assertFalse((self.project/'opencode.json').exists())
                 self.assertIn('Já instalado: ponytail', self.install(agent))

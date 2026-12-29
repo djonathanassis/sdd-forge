@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install or remove the optional edit guard of one project; called by install.sh. Never touches global settings."""
+"""Install or remove the edit guard of one project; called by install.sh. Never touches global settings."""
 import json
 import os
 from pathlib import Path
@@ -8,10 +8,9 @@ import sys
 import tempfile
 
 ADAPTERS = Path(__file__).resolve().parents[1] / "adapters"
-HOOK = {"matcher": "Edit|Write|NotebookEdit",
-        "hooks": [{"type": "command", "command": "python3",
-                   "args": ["-B", "${CLAUDE_PROJECT_DIR}/.claude/hooks/sdd-guard.py"],
-                   "timeout": 30, "onFailure": "block"}]}
+sys.dont_write_bytecode = True  # a cache inside the skill would look like a changed installation
+sys.path.insert(0, str(ADAPTERS.parent / "skills/sdd-implement/scripts"))
+from guard_status import HOOK, fixed_profile  # noqa: E402
 
 
 def need(ok, message):
@@ -50,6 +49,8 @@ def replace(path, raw):
 
 
 def main(action, agent, project):
+    if action == "wanted":  # default of a first installation: only a project fixed in Light goes without
+        sys.exit(int(fixed_profile(project) == "light"))
     base = Path(project) / {"claude-code": ".claude", "opencode": ".opencode"}[agent]
     name = {"claude-code": "hooks/sdd-guard.py", "opencode": "plugins/sdd-guard.js"}[agent]
     source, target, settings = ADAPTERS / agent / Path(name).name, base / name, base / "settings.local.json"
@@ -72,12 +73,11 @@ def main(action, agent, project):
         return
     if action == "install":
         merged = json.dumps(added(data), ensure_ascii=False, indent=2).encode() + b"\n" if data is not None else None
-        if agent == "claude-code" and not ours:
+        if raw is not None and not ours:
             backups.mkdir(parents=True, exist_ok=True)
             folder = Path(tempfile.mkdtemp(dir=backups, prefix="guard."))
             (folder / ".gitignore").write_text("*\n")  # settings may hold secrets
-            if raw is not None:
-                shutil.copy2(settings, folder / settings.name)
+            shutil.copy2(settings, folder / settings.name)
         target.parent.mkdir(parents=True, exist_ok=True)
         if not target.exists():
             replace(target, source.read_bytes())
@@ -95,6 +95,8 @@ def main(action, agent, project):
                 settings.unlink()
             else:
                 replace(settings, original)
+        elif not removed(data):  # nothing was there before, or nothing is left
+            settings.unlink()
         else:
             replace(settings, (json.dumps(removed(data), ensure_ascii=False, indent=2) + "\n").encode())
     existed = target.exists()

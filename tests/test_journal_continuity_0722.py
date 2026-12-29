@@ -5,11 +5,12 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
 
-from test_inventory_baseline_0721 import ORIGIN, JournalFlow, signed
+from test_inventory_baseline_0721 import ORIGIN, SCRIPT, JournalFlow, signed
 
 CID = "F001-T001-CA01"
 CHECK = "import app; assert app.total() == 3, 'total deve ser 3'\n"
@@ -394,8 +395,8 @@ class Profile(Work, unittest.TestCase):
         for name in "ab":
             self.journal = self.journal.parents[1] / name / "journal.jsonl"
             self.call("abandon", "--ref", "x")
-        self.assertIn("menor que o strict", self.open("c", "--demand", "corrigir rodapé", cid="CA1", expected=2))
-        self.open("c", "--demand", "corrigir topo", cid="CA1")
+        self.assertIn("menor que o strict", self.open("c", "--demand", "corrigir rodapé", "--independent", "não é o topo", cid="CA1", expected=2))
+        self.open("c", "--demand", "corrigir topo", "--independent", "não é o rodapé", cid="CA1")
 
     def test_regularizing_does_not_declare_a_lower_profile(self):
         self.ended("a", "strict")
@@ -416,14 +417,14 @@ class Profile(Work, unittest.TestCase):
         journal = lambda name: str(self.journal.parents[1] / name / "journal.jsonl")
         other = {"cid": "CA1"}
         self.ended("a", "strict")
-        self.ended("b", "strict", "--demand", "outra", **other)
-        self.ended("c", "light", "--demand", "outra", "--authorization", "sim, para a outra", **other)
+        self.ended("b", "strict", "--demand", "outra", "--independent", "não", **other)
+        self.ended("c", "light", "--demand", "outra", "--authorization", "sim, para a outra", "--independent", "não", **other)
         self.assertIn("strict de " + journal("a"), self.open("d", "--replaces", journal("c"), expected=2))
-        self.ended("e", "strict", "--demand", "terceira", **other)
-        self.ended("f", "light", "--authorization", "sim")
-        self.assertIn("strict de " + journal("e"), self.open("g", "--replaces", journal("e"), expected=2))
-        self.ended("g", "light", "--replaces", journal("e"), "--authorization", "sim, para as duas")
-        self.open("h")
+        self.ended("e", "strict", "--demand", "terceira", "--independent", "não", **other)
+        self.ended("f", "light", "--authorization", "sim", "--independent", "não")
+        self.assertIn("strict de " + journal("e"), self.open("g", "--replaces", journal("e"), "--independent", "não", expected=2))
+        self.ended("g", "light", "--replaces", journal("e"), "--authorization", "sim, para as duas", "--independent", "não")
+        self.open("h", "--independent", "não")
 
     def test_close_shows_the_reduction(self):
         work = ("--demand", "corrigir rodapé")
@@ -621,7 +622,7 @@ class CriterionKind(Work, unittest.TestCase):
         self.open("um", "--demand", "um", cid="CA1")
         first = self.journal
         self.call("abandon", "--ref", "recomeçar")
-        self.open("dois", "--demand", "dois", cid="CA1")
+        self.open("dois", "--demand", "dois", "--independent", "não", cid="CA1")
         self.call("abandon", "--ref", "recomeçar")
         self.open("tres", "--demand", "dois", "--replaces", str(first), cid="CA1")
         previous = json.loads(self.journal.read_text().splitlines()[0])["previous"]
@@ -696,6 +697,151 @@ class CriterionKind(Work, unittest.TestCase):
         header["changed_kind"]["ids"] = ["outro"]
         self.journal.write_text("\n".join([json.dumps(header), *rows[1:]]) + "\n")
         self.assertIn("mudança de tipo", self.call("check", expected=2))
+
+
+class OtherDescription(Work, unittest.TestCase):
+    """MEL-131: the description is a label; what an abandoned journal owes does not vanish with another one."""
+
+    def ended(self, name, *extra, cid="CA1", **work):
+        self.open(name, *extra, cid=cid, **work)
+        self.call("abandon", "--ref", "recomeçar")
+        return str(self.journal)
+
+    def test_new_description_does_not_drop_what_is_owed(self):
+        for number, (before, after, kind) in enumerate((("standard", "standard", "regression"), ("standard", "light", "new"),
+                                                        ("light", "light", "manual"))):
+            with self.subTest(after=after, kind=kind):
+                first = self.ended(f"{number}a", "--profile", before, "--demand", f"frete grátis {number}")
+                out = self.open(f"{number}b", "--profile", after, "--demand", f"entrega sem custo {number}", cid="CA1", kind=kind, expected=2)
+                for text in (first, f"frete grátis {number}", before, "CA1", "--replaces", "--independent"):
+                    self.assertIn(text, out)
+                self.assertFalse(self.journal.exists())
+                shutil.rmtree(self.state / "xdg")
+
+    def test_person_may_say_that_the_works_are_independent(self):
+        first = self.ended("a", "--profile", "standard", "--demand", "frete")
+        other = ("--demand", "rodapé", "--independent")
+        self.assertIn("resposta citada", self.open("b", *other, " ", cid="CA1", expected=2))
+        self.open("b", *other, "não, são duas coisas", cid="CA1", kind="manual")
+        report = json.loads(self.call("report", expected=1))
+        self.assertEqual([], report["notices"]["previous"])
+        self.assertEqual([], report["notices"]["items"])
+        waiver, = [text for text in report["waivers"] if "independente" in text]
+        for text in (first, "não, são duas coisas", "não verificada"):
+            self.assertIn(text, waiver)
+        self.call("abandon", "--ref", "x")
+        self.assertIn("retire a opção", self.open("c", "--demand", "frete", "--independent", "não", cid="CA1", expected=2))
+
+    def test_the_chain_is_the_work_whatever_the_description(self):
+        first = self.ended("a", "--profile", "standard", "--demand", "um")
+        second = self.ended("b", "--profile", "standard", "--demand", "dois", "--replaces", first)
+        for name, text in (("c", "um"), ("c", "dois")):
+            self.assertIn("menor que o standard", self.open(name, "--demand", text, cid="CA1", expected=2))
+        third = self.ended("c", "--profile", "standard", "--demand", "três", "--replaces", second)
+        self.open("d", "--profile", "standard", "--demand", "um", cid="CA1")
+        self.assertEqual([first, second, third],
+                         [item["path"] for item in json.loads(self.call("report", expected=1))["notices"]["previous"]])
+        self.assertIn("já há journal aberto", self.open("e", "--profile", "standard", "--demand", "dois", cid="CA1", expected=2))
+
+    def test_active_and_init_show_the_other_works(self):
+        first = self.ended("a", "--demand", "frete")
+        done = self.ended("b", "--demand", "nota", "--independent", "não", kind="manual")
+        active = lambda *task: subprocess.run([sys.executable, "-B", str(SCRIPT), "active", "--root", str(self.root), *task],
+                                              text=True, capture_output=True)
+        for task in ((), ("--task", "F001-T009")):
+            p = active(*task)
+            self.assertEqual(1, p.returncode, p.stderr)
+            for text in ("NENHUM JOURNAL ATIVO", first, "frete", "--replaces", "--independent"):
+                self.assertIn(text, p.stdout)
+            self.assertNotIn(done, p.stdout)
+        own = self.ended("e", "--independent", "não", cid=CID)
+        self.assertIn(own, active("--task", "F001-T001").stdout)
+        self.assertNotIn(own, active("--task", "F001-T009").stdout)
+        self.open("c", "--demand", "frete", "--independent", "não", cid="CA1")
+        self.assertNotIn(first, active().stdout.replace(str(self.journal), ""))
+        self.assertIn(str(self.journal), self.open("d", "--demand", "rodapé", "--independent", "não", cid="CA1"))
+
+    def test_empty_restart_does_not_hide_what_is_owed(self):
+        def blocked():
+            self.implement()
+            self.python("regression")
+            self.round("BLOCKED")
+
+        def weakened():
+            self.implement()
+            (self.root / "check.py").write_text("import app\n")
+            self.mark("test-write", "--ca", CID, "--path", "check.py")
+        for owed, text in ((blocked, "última revisão bloqueada"), (weakened, "teste alterado")):
+            with self.subTest(owed=text):
+                self.open("a")
+                owed()
+                self.call("abandon", "--ref", "recomeçar")
+                self.assertIn(text, self.open("c", "--demand", "outra", cid="CA1", kind="manual", expected=2))
+                second = self.ended("b", cid=CID)
+                out = self.open("c", "--demand", "outra", cid="CA1", kind="manual", expected=2)
+                self.assertIn(text, out)
+                self.assertIn(second, out)
+                shutil.rmtree(self.state / "xdg")
+                (self.root / "app.py").unlink(), (self.root / "check.py").unlink()
+
+    def test_code_without_green_crosses_other_criteria_and_kinds(self):
+        for later in (("CA2", "regression"), ("CA1", "manual")):
+            with self.subTest(later=later):
+                self.open("a", "--demand", "frete", cid="CA1", kind="regression")
+                self.mark("tdd")
+                (self.root / "check.py").write_text(CHECK)
+                self.mark("test-write", "--ca", "CA1", "--path", "check.py")
+                (self.root / "app.py").write_text("x = 1\n")
+                self.mark("change", "--ca", "CA1", "--material", "yes", "--environment", "no", "--path", "app.py")
+                self.call("abandon", "--ref", "x")
+                self.ended("b", "--demand", "frete", cid=later[0], kind=later[1])
+                self.assertIn("código sem Green: CA1", self.open("c", "--demand", "outra", cid="CA1", kind="manual", expected=2))
+                shutil.rmtree(self.state / "xdg")
+                (self.root / "app.py").unlink(), (self.root / "check.py").unlink()
+
+    def test_later_approval_settles_the_blocked_review(self):
+        self.open("a")
+        self.implement()
+        self.python("regression")
+        self.round("BLOCKED")
+        self.call("abandon", "--ref", "x")
+        self.open("b")
+        self.mark("tdd")
+        self.python("regression")
+        self.round()
+        self.call("abandon", "--ref", "x")
+        self.ended("c", cid=CID)
+        self.open("d", "--demand", "outra", cid="CA1", kind="manual")
+
+    def test_approval_of_another_branch_settles_nothing(self):
+        """Its reviewers never saw the blocked work, even when a later journal takes both over."""
+        self.open("a")
+        self.implement()
+        self.python("regression")
+        self.round("BLOCKED")
+        self.call("abandon", "--ref", "x")
+        blocked = str(self.journal)
+        self.open("b", "--demand", "dois", "--independent", "não", cid="CA1", kind="manual")
+        self.mark("manual", "--ca", "CA1")
+        self.round()
+        self.call("abandon", "--ref", "x")
+        self.ended("c", "--demand", "dois", "--replaces", blocked, cid="CA1", kind="manual")
+        self.assertIn("última revisão bloqueada", self.open("d", "--demand", "outra", cid="CA1", kind="manual", expected=2))
+
+    def test_only_a_doubtful_relation_is_asked(self):
+        task = self.ended("a", cid=CID)
+        self.open("b", cid="F001-T002-CA01")
+        self.call("abandon", "--ref", "x")
+        self.assertIn(task, self.open("c", "--demand", "sem ID", cid="CA1", expected=2))
+        shutil.rmtree(self.state / "xdg")
+        self.ended("a", "--demand", "nada feito", kind="manual")
+        self.open("b", "--demand", "outro", cid="CA1")
+
+    def test_strict_asks_for_a_decision_on_the_independence(self):
+        self.ended("a", "--demand", "frete")
+        self.open("b", "--profile", "strict", "--demand", "rodapé", "--independent", "não", cid="CA1", kind="manual")
+        self.mark("waiver-decision", "--waiver", "independent", "--answer", "sim, outro trabalho")
+        self.assertIn("sim, outro trabalho", self.call("report", expected=1))
 
 
 if __name__ == "__main__":

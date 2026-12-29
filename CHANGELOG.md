@@ -68,6 +68,10 @@
   - Retomada (MEL-129): com outros trabalhos abertos e identificados, `active` lista as saídas em vez de recusar; mudança só documental, sem tarefa, segue sem journal.
   - Antes da revisão (MEL-119): **muda o uso:** `review-start` recusa número de comando na evidência e tipo de CA diferente do journal; avisa se não há suíte completa registrada.
 
+- Correções após o NO-GO do I6-R6 (I6-R7), ainda sem nova rodada com agentes reais. Journals existentes não mudam.
+  - Guard (MEL-130): **muda o uso:** vem ligado na primeira instalação de cada projeto, salvo `--without-guard` ou Light fixado; instalador, doctor e `init` dizem o estado dele. No Strict, `init` sem guard ativo exige `--guard-authorization "resposta citada"`, dispensa visível que pede decisão humana.
+  - Identidade do trabalho (MEL-131): **muda o uso:** a descrição de `--demand` é só rótulo. Com journal abandonado pendente de relação duvidosa, `init` exige `--replaces` ou `--independent "resposta citada"`; `active` o mostra.
+
 ## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19)
 
 ### Confiabilidade operacional
