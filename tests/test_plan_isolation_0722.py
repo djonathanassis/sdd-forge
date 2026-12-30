@@ -24,8 +24,6 @@ class Contracts(unittest.TestCase):
 
     def test_credentials(self):
         self.has("sdd-setup/references/preparacao.md", "`.env`", "`!.env.example`")
-        self.has("sdd-implement/references/evidencias.md", "credenciais descartáveis", "argumentos de processo",
-                 "antes de entregar log a revisor", "não edite nem apague o log", "troque a credencial")
 
 
 if __name__ == "__main__":

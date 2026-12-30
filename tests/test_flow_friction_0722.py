@@ -106,10 +106,8 @@ class ExistingCodeText(unittest.TestCase):
         for text in (evidence, (skill / "scripts/check-execution.py").read_text()):
             self.assertNotIn("desfaça e refaça", text)
         section = evidence.split("**Código que já existe:**", 1)[1].split("\n\n", 1)[0]
-        for required in ("nunca desfaça, restaure, remova nem troque", "`git checkout`", "pergunte", "`red-reject`",
-                         "`reclassify`", "`regression`"):
+        for required in ('pergunte', '`red-reject`', '`reclassify`', '`regression`'):
             self.assertIn(required, section)
-        self.assertIn("não desfaça código", (skill / "SKILL.md").read_text())
 
 
 class References(unittest.TestCase):

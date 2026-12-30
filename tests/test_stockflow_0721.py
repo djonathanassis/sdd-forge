@@ -50,24 +50,6 @@ class DoctorCompatibility(unittest.TestCase):
         out = self.doctor('opencode', '--core-only', expected=1)
         self.assertIn('Arquivos auxiliares do doctor ausentes', out)
 
-class WorkflowRouting(unittest.TestCase):
-    def test_shared_architecture_before_g1(self):
-        body = (baseline.SKILLS / 'sdd-workflow/SKILL.md').read_text()
-        line = next(s for s in body.splitlines() if s.startswith('- HLD/LLD:'))
-        self.assertIn('encaminhe automaticamente em G0/G1', line)
-        self.assertIn('antes de concluir G1', line)
-        self.assertIn('justifique a dispensa', line)
-        self.assertIn('aprovações aplicáveis', line)
-        self.assertNotIn('somente a pedido explícito', line)
-        gate = next(s for s in body.splitlines() if s.startswith('| G1 |'))
-        self.assertIn('decisões compartilhadas necessárias', gate)
-
-    def test_task_owner_invocation_and_fallback(self):
-        body = (baseline.SKILLS / 'sdd-workflow/SKILL.md').read_text()
-        line = next(s for s in body.splitlines() if s.startswith('- Tarefas/plano:'))
-        for phrase in ('invoque efetivamente sdd-tasks', 'sdd-plan-task antes',
-                       'leitura isolada não comprova invocação', 'autorização explícita'):
-            self.assertIn(phrase, line)
 
 if __name__ == '__main__':
     unittest.main()

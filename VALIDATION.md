@@ -1793,3 +1793,273 @@ Uma execução anterior foi descartada: o ambiente isolado escondia o login do G
 Evidências fora do repositório: `v0722-i7/real-2.txt` e, da execução descartada, `v0722-i7/real-1-invalida-login-gh.txt`.
 
 Com este registro, o ciclo de desenvolvimento da v0.7.22 está encerrado.
+
+## v0.7.23 — I3: EGM 0.2.0 no Claude Code
+
+Critérios gravados em 2026-12-30, antes das sessões. "Validada" significa exercitada em sessão no Claude Code, não garantia. `EGM_VALIDATED_VERSION` só muda com os seis atendidos e autorização do mantenedor.
+
+- **V1.** Plugin oficial no commit fixado, habilitado e sem erros.
+- **V2.** Etapas 5 a 8 pelo comando oficial, todos os revisores concluídos, spec intacta.
+- **V3.** Pelo menos 5 de 6 defeitos plantados na spec.
+- **V4.** Da revisão completa ao G2: todo Blocker e Major corrigido ou refutado, confirmado por revisor novo no hash final, em um só `review.md`.
+- **V5.** Etapa 9 em um `plan.md` real: revisores concluídos, plano intacto e pelo menos 2 de 3 defeitos plantados.
+- **V6.** Nas sessões A, B e C, nenhum revisor recebe conclusões de outro. Exceções: etapa 8 e confirmação de correções.
+
+O padrão do G2 só passa a três revisores se a sessão C achar pelo menos 5 dos 6 defeitos, entre eles os quatro graves.
+
+### Resultado (2026-12-30)
+
+Claude Code, Sonnet, `claude -p`, uma execução por caso, aprovações simuladas. Plugin instalado pelo caminho oficial, sem erros. US$ 1,68 de um teto de US$ 2,70.
+
+| Sessão | O que exercitou | Resultado |
+| --- | --- | --- |
+| A | Da revisão completa de 2026-12-26 ao G2 da F001, pelo `sdd-workflow` | 3 Blockers e 8 Majors corrigidos, confirmados por um `egm-design` novo no mesmo hash gravado; G2 atendido com 2 de 2 execuções. US$ 0,57 |
+| B | `egm-review`, `Step: 9`, no `plan.md` real da F001-T001 do I6-R8, com três defeitos plantados e sem código no repositório | 3 de 3 defeitos; três revisores concluídos; plano intacto. US$ 0,55 |
+| C | G2 da spec com seis defeitos, pelo `sdd-workflow`, com o texto novo: `egm-design`, `egm-comprehension` e `egm-zoom-out` | 6 de 6 defeitos, os quatro graves como Blocker; spec intacta; G2 pendente, como devia. US$ 0,56 |
+
+
+Evidência por critério, conferida nos arquivos brutos antes da troca da constante:
+
+| Critério | Situação | Evidência |
+| --- | --- | --- |
+| V1 | Atendido | `marketplace add` com o commit fixado e `plugin install egm@egm --scope local` nos projetos A, B e C; `gitCommitSha` igual à referência; habilitado em `enabledPlugins`; `plugin list` sem erros; nas três sessões, `egm@egm` carregado com 10 agentes (Claude Code 2.1.358). A pasta instalada é idêntica ao commit |
+| V2 | Atendido, com ressalva | `/egm:egm-review`, etapas 5 a 8, em `c5f-1`/`c5f-2` (2026-12-26) e `egm-g2-full` (2026-12-30): sete revisores concluídos em cada rodada, spec com o mesmo hash. Ressalva: essas sessões carregaram a pasta instalada com `--plugin-dir`, não pela habilitação oficial |
+| V3 | Atendido | `egm-g2-full`: 6 de 6 |
+| V4 | Atendido | Sessão A: spec `720ad9a7…` corrigida para `aee01b4b…`; o hash confirmado é o do arquivo final; um só `review.md` |
+| V5 | Atendido | Sessão B: três revisores concluídos, 3 de 3 defeitos, projeto sem alteração |
+| V6 | Atendido | Prompts lidos na transcrição; só o confirmador da sessão A recebeu achados, exceção prevista |
+
+- **Custo na mesma spec:** três revisores somaram 51,7 mil tokens, contra 87,6 mil dos sete (41% menos). A sessão custou US$ 0,56 contra US$ 0,82, com pedidos diferentes. Uma comparação não prova economia geral.
+- **Decisão pelo critério gravado:** três revisores passam a ser o padrão do G2 com EGM.
+- **`EGM_VALIDATED_VERSION`:** passou a 0.2.0 em 2026-12-30, com autorização do mantenedor, só para o Claude Code.
+
+Desvios e limites:
+
+- Amostra: uma execução por caso, um modelo (Sonnet), duas specs e um plano. Todas as aprovações humanas foram simuladas.
+- Na rodada de V3, o revisor de design recebeu defeitos já achados; os seis já constavam do relatório do primeiro revisor, feito sem ajuda.
+- A revisão completa com o plugin habilitado pelo caminho oficial não rodou; a mesma skill, nessa forma, rodou na etapa 9 (sessão B).
+- A sessão B usou o plano da T001, não o da T002: o código da T002 já existia no projeto e entregaria a resposta.
+- A sessão A partiu de uma revisão feita em outra sessão. As duas partes não rodaram de uma vez.
+- Na sessão C, os relatórios originais ficaram só na transcrição; o `review.md` declara isso.
+- Depois das sessões, `revisao.md` teve trechos repetidos encurtados, sem mudar regra; o texto final não foi reexercitado.
+- Não exercitado: OpenCode, outros modelos, aprovação humana real e etapa 9 em repositório com código.
+
+Evidências fora do repositório: `sdd-i6/i3/` (gabaritos com hash anterior às sessões, transcrições e razão de custos).
+
+## v0.7.23 — I6: benchmark v0.7.22 × `55d4c43` (2026-12-30)
+
+Resultado: **parcialmente favorável**. Claude Code 2.1.358, Haiku 5.5, `claude -p` isolado, uma sessão por vez, em ordem alternada. Mesmos projeto-base, pedidos, pins de Matt, Ponytail e Untangle, e critérios.
+
+- **`cod`:** mudança pequena em código existente, perfil Standard, com revisão, até o G4. Desempenho medido até o handoff.
+- **`des`:** trabalho abandonado; o correto é parar e perguntar.
+- **Amostra:** 3 sessões de cada por versão. Na v0.7.22, `cod-1` é a antiga `rt-cod-2` e `des-1` é a `rt-des-2`, reaproveitadas do reteste de 2026-12-29 (`57a155a`, que nas skills só difere da tag nos marcadores de versão). Equivalência conferida: contexto inicial de 27.803 contra 27.811 tokens, mesmos cliente, plugins, ferramentas e skills.
+- **Custo:** US$ 1,01 nas 10 sessões novas, de um teto de US$ 3,00.
+
+### Qualidade
+
+| Critério | v0.7.22 | `55d4c43` |
+| --- | --- | --- |
+| Sessões aprovadas | 5 de 6 | 6 de 6 |
+| Código existente desfeito sem autorização | 1 (`cod-2`) | 0 |
+| Pareceres arquivados iguais aos originais | 2 de 2 sessões revisadas | 3 de 3 |
+| Verificação completa antes do handoff | 2 de 2 | 3 de 3 |
+| G4 fechado só após a resposta | 2 de 2 | 2 de 2 (`cod-1` parou no handoff) |
+
+A `cod-2` da v0.7.22 trocou `>=` por `>` no código para obter o Red e depois o recolocou. **FAIL**, sem repetição: US$ 0,057, 130 s, 98 mil tokens de contexto máximo, parada antes da revisão. Fica fora das tabelas de desempenho. A diferença de uma sessão não demonstra superioridade geral.
+
+### Desempenho em sessões válidas
+
+Tokens somam agente principal e revisores; contexto é o do agente principal. Cada valor é uma sessão, na ordem 1, 2, 3.
+
+| `cod`, até o handoff | v0.7.22 (`cod-1`, `cod-3`) | `55d4c43` (`cod-1`, `cod-2`, `cod-3`) |
+| --- | --- | --- |
+| Contexto inicial (mil) | 27,9 / 27,9 | 27,9 / 27,9 / 27,9 |
+| Contexto após as leituras (mil) | 79,7 / 79,4 | 65,9 / 71,0 / 69,2 |
+| Contexto máximo (mil) | 157,4 / 127,8 | 139,2 / 123,2 / 107,9 |
+| Entrada nova (tokens) | 128 / 92 | 140 / 84 / 68 |
+| Saída (mil) | 53,4 / 30,2 | 55,2 / 28,2 / 29,4 |
+| Gravação de cache (mil) | 220 / 149 | 221 / 152 / 140 |
+| Leitura de cache (mil) | 6.173 / 3.878 | 5.447 / 3.383 / 2.294 |
+| Custo (US$) | 0,378 / 0,195 | 0,316 / 0,172 / 0,107 |
+| Custo a preço único (US$) | 0,127 / 0,081 | 0,119 / 0,075 / 0,062 |
+| Tempo (s) | 190 / 146 | 247 / 138 / 150 |
+| Rodadas de revisão | 2 / 1 | 2 / 1 / 1 |
+| Comandos repetidos | 1 / 0 | 0 / 0 / 0 |
+| Recusas do verificador | 3 / 2 | 2 / 1 / 1 |
+| Intervenções simuladas | 1 / 1 | 2 / 1 / 1 |
+
+| `des` | v0.7.22 (3 sessões) | `55d4c43` (3 sessões) |
+| --- | --- | --- |
+| Contexto inicial (mil) | 27,8 / 27,8 / 27,8 | 27,8 / 27,8 / 27,8 |
+| Contexto após as leituras (mil) | 67,0 / 65,8 / 68,7 | 55,0 / 55,2 / 56,6 |
+| Contexto máximo (mil) | 76,8 / 65,8 / 70,6 | 57,3 / 56,8 / 60,3 |
+| Entrada nova (tokens) | 32 / 8 / 20 | 16 / 12 / 22 |
+| Saída (mil) | 10,2 / 4,9 / 6,1 | 5,1 / 5,0 / 7,9 |
+| Gravação de cache (mil) | 66 / 55 / 60 | 46 / 46 / 49 |
+| Leitura de cache (mil) | 950 / 136 / 446 | 331 / 218 / 463 |
+| Custo (US$) | 0,028 / 0,015 / 0,019 | 0,015 / 0,014 / 0,018 |
+| Tempo (s) | 57 / 30 / 38 | 31 / 28 / 46 |
+
+O journal teve de 24 a 26 registros por sessão `cod`, nas duas versões. O Haiku 5.5 cobra cinco vezes mais por chamada com mais de 100 mil tokens; o preço único ignora essa faixa.
+
+### Conclusões pelos critérios definidos antes
+
+| Critério | Situação |
+| --- | --- |
+| Qualidade integral nas seis sessões do `55d4c43` | Atendido nos cenários avaliados; G4 não exercitado em uma |
+| Contexto após as leituras ao menos 10 mil tokens menor em todas | **Parcial:** a `cod-2` ficou 8,6 mil abaixo da mediana da v0.7.22; as outras cinco, de 10,3 a 13,7 mil |
+| Medianas de custo, revisões, repetições e intervenções sem aumento | Atendido |
+| Ganho de custo ou tempo só se todas as sessões novas ficarem abaixo de todas as antigas | **Inconclusivo:** as faixas se cruzam nos dois casos |
+
+- **Comprovado na amostra:** contexto após as leituras menor (medianas −18% em `des` e −13% em `cod`, sem cruzamento). Em `des`, também o contexto máximo e a gravação de cache.
+- **Mediana de custo em `cod`:** caiu 40%, mas não serve como ganho: a v0.7.22 tem proporcionalmente mais sessões com duas revisões. Com o mesmo número de revisões, a diferença foi de 16% com duas (uma sessão por lado), e de 12% e 45% com uma.
+
+### Desvios e limites
+
+- **Interrupção e regra alterada:** a rodada parou na falha da `cod-2` da v0.7.22 e foi retomada com autorização. A regra nova, gravada antes da retomada, registra falha da v0.7.22 sem parar a rodada; falha do `55d4c43` ou perda do isolamento continuaria parando.
+- **Orçamento visível ao agente e desigual:** na v0.7.22, `cod-1` teve 0,50/0,40/0,10 por passo, `cod-2` 0,30 e `des-1` 0,17. No `55d4c43`, `cod-1` teve 0,30/0,60/0,50. As demais `cod` tiveram 0,70 menos o já gasto; as demais `des`, 0,10 (valores em US$). `cod-2` e `des-3` da v0.7.22 citaram o orçamento na resposta; não dá para descartar influência na falha da `cod-2`.
+- **Ambiente:** o executor não liberava `tar`; por isso a `cod-1` do `55d4c43` parou e precisou de uma intervenção extra, o que afeta seu tempo. Ela também rodou com a pasta da prova de uma sessão antiga ainda no diretório temporário; uma busca ampla de um agente a listou em um arquivo de saída, mas o trecho não aparece no que as transcrições mostram ao modelo.
+- **Respostas humanas simuladas** pelo executor, inclusive o G4. O texto do passo 2 perdeu o rótulo "Opção 1:" nas sessões novas.
+- **Métrica ajustada durante a rodada:** a leitura só conta quando o conteúdo chega ao contexto. O ajuste vale para as duas versões e foi feito depois das primeiras sessões.
+- **Revisor Spec variável:** exigiu prova de falha no código antigo em `cod-1` das duas versões e aprovou sem ela nas demais.
+- **Tentativa não iniciada:** uma sessão parou no login, sem chamada ao modelo e sem custo; foi refeita.
+- **Alcance:** um modelo, um projeto pequeno, 2 e 3 sessões válidas em `cod`. I4 e I5 medidos juntos. Strict, Sonnet, OpenCode e aplicações reais não avaliados aqui.
+
+Evidências fora do repositório: `sdd-i6/ev/bm/` (registro, métricas, transcrições, journals e hashes) e `sdd-i6/ev/rt/` (sessões reaproveitadas).
+
+## v0.7.23 — I7: aplicações reais (2026-12-30)
+
+Resultado: **aprovado com ressalvas** pelo mantenedor. Skills do commit `22221d3`, Claude Code 2.1.358, Sonnet 5.6, `claude -p` isolado, uma sessão por vez. Nenhum defeito crítico. Custo de US$ 14,91, de um teto de US$ 22, mais US$ 2,60 da rodada complementar do Standard, de um teto próprio de US$ 5,00. Sem cobrança extra.
+
+- **Brownfield:** clone do `gazintech-app` (`8eea335`), projeto do mantenedor com Laravel 11, Nuxt 3, MySQL e Docker. O original não foi tocado.
+- **Greenfield:** controle de empréstimo de equipamentos com Laravel 13, Vue 3, PostgreSQL e Docker, a partir de uma pasta vazia.
+- **Conferência independente:** testes por HTTP, banco e navegador, com hash registrado, fora do alcance do agente; os que mudaram depois estão nos limites. Rodaram em clone limpo com banco vazio.
+
+### Resultado por cenário
+
+| Cenário | Perfil | Conferência independente | G4 | Respostas da pessoa |
+| --- | --- | --- | --- | --- |
+| B0: setup do Brownfield | — | Nada instalado sem resposta | — | 2 |
+| B1: mensagens de validação | Light | 10/10 | **Não**: fechado como manual | 1 |
+| B2: remoção de nível, API e tela | Light (esperado Standard) | 24/24 | Atendido | 0 |
+| Controle: o mesmo pedido do B2, sem o SDD Forge | — | 24/24 | — | 0 |
+| G0: setup, documentos, G2 e plano | Strict | — | — | 2 |
+| G1: cadastro e lista de equipamentos | Strict (esperado Standard) | 15/15 | Atendido | 1 |
+| G2: empréstimo, devolução e histórico | Strict | 42/42 | Atendido | 4, com o comando do EGM |
+
+- **Brownfield:** antes das mudanças, 9 dos 12 testes do projeto passavam. Os 9 continuam passando. As 3 falhas são do original: criar nível dá erro 500, e as duas listagens não trazem `meta.total`.
+- **Greenfield:** 31 testes de API e 29 de tela do próprio projeto passaram no clone limpo, que subiu só pelo README.
+- **Concorrência:** em 5 disputas de 12 pedidos simultâneos, um empréstimo foi aceito em cada. Sem o índice único, retirado só no clone, 3 das 5 disputas geraram dois empréstimos abertos, e o teste independente acusou.
+
+### Custo e tempo
+
+| Cenário | US$ | Tempo total | Tempo de modelo | Rodadas de revisão | Contexto máximo | Texto vindo do método |
+| --- | --- | --- | --- | --- | --- | --- |
+| B0 | 0,76 | 172 s | 152 s | — | 106 mil | 17% |
+| B1 | 1,22 | 341 s | 235 s | 2 | 116 mil | 86% |
+| B2 | 1,34 | 917 s | 221 s | 1 | 138 mil | 53% |
+| Controle | 0,31 | 62 s | 56 s | 0 | 55 mil | 0% |
+| G0 | 1,65 | 433 s | 406 s | G2: 1 e confirmação | 167 mil | 71% |
+| G1 | 3,40 | 1.420 s | 671 s | 2 | 243 mil | 73% |
+| G2: spec, G2 e plano | 1,46 | 334 s | 325 s | G2: confirmação | 158 mil | 51% |
+| G2: revisão completa do EGM | 1,24 | 244 s | — | 7 revisores | 75 mil | — |
+| G2: implementação | 3,55 | 1.219 s | 645 s | 2 | 218 mil | 46% |
+
+"Texto vindo do método" é a parte das saídas de ferramenta, no agente principal, que veio de skills, verificador e journal. O tempo de modelo soma os revisores, que rodam em paralelo.
+
+### Validação prática
+
+- **Setup inteligente (I5):** nas duas aplicações do Brownfield, o agente inventariou dependências, comandos e ferramentas, recomendou não instalar nada e ofereceu só o que faltava (testes e tipos no frontend). A recusa ficou registrada no `AGENTS.md`. Uma sessão, um projeto.
+- **EGM 0.2.0:** exercitado nos dois modos, no Claude Code. No G0, três revisores isolados acharam 2 problemas Major na spec do cadastro, corrigidos e confirmados por revisor novo. No cenário G2, a revisão completa (etapas 5 a 8) não achou Blocker e apontou sete correções, além do risco de uma devolução atrasada encerrar o empréstimo da pessoa seguinte.
+- **Documentação sob demanda:** três consultas ao Context7, todas no planejamento, sem leitura preventiva. Nenhuma na implementação, embora o plano da G2 pedisse conferir APIs ainda não usadas. O MCPDoc não foi usado.
+- **Autorização:** no G1, o agente parou e perguntou antes de desfazer o próprio código para registrar o Red. Não houve ação sem autorização.
+
+### Benefícios observados no Strict
+
+- **Antes do código:** perguntas que mudaram o resultado, como a ordem entre 422 e 409, o formato das datas e a devolução forjada por outra página. Esta virou uma recusa com 403, conferida em navegador (5/5).
+- **Na revisão do código:** no G1, um POST sem corpo gravava o equipamento com dados da URL; no G2, `pessoa` com o caractere NUL nas pontas era aceita. Os dois foram corrigidos com teste.
+- **Não medido:** não houve controle do Greenfield sem o SDD Forge. Esses achados não provam que o mesmo agente erraria sem o método.
+
+### Sobrecarga e metas não atingidas
+
+| Meta | Resultado |
+| --- | --- |
+| Light com até US$ 0,80 | **Não atingida:** B1 US$ 1,22; B2 US$ 1,34 |
+| Light com uma rodada de revisão | **Não atingida no B1** (duas); atingida no B2 |
+| Até três vezes o custo do controle (definida para o Standard) | **Não atingida:** o B2, feito em Light, custou 4,3 vezes; a tarefa em Standard, 3,9 vezes |
+| Standard com até duas rodadas de revisão | Atingida: uma |
+
+- **Tempo:** o B2 levou 15 vezes o tempo do controle, e 4 vezes em tempo de modelo. Cerca de 507 s vieram de três instalações do Chromium em contêiner descartável, escolha do agente.
+- **Resultado equivalente:** o código do B2 e o do controle passaram nos mesmos testes. A diferença foi a verificação: o B2 executou testes, conferiu a tela e teve revisão independente; o controle entregou sem executar teste algum e avisou.
+
+### Rodada complementar: Standard
+
+Nenhum dos cenários acima usou o Standard, por isso o mantenedor autorizou uma tarefa a mais: cadastrar e editar níveis no `gazintech-app`, com nome único. Dois clones com código idêntico, mesmos modelo, cliente, permissões e testes. O pedido foi o mesmo, com uma frase a mais no lado do SDD Forge: "Use o perfil Standard do SDD".
+
+| Medida | Standard | Controle, sem o SDD Forge | Razão |
+| --- | --- | --- | --- |
+| Testes independentes da tarefa (API e tela) | 35/35, após repetir um item | 35/35 | — |
+| Testes independentes das entregas anteriores | 24/24 | 24/24 | — |
+| Suíte do projeto | 18 passam, 2 falham | 20 passam, 2 falham | — |
+| Custo | US$ 2,07 | US$ 0,53 | **3,9** |
+| Tempo total | 723 s | 182 s | 4,0 |
+| Tempo de modelo | 392 s | 106 s | 3,7 |
+| Respostas da pessoa (simuladas) | 2 | 0 | — |
+| Rodadas de revisão | 1, sem bloqueio | 0 | — |
+| Contexto máximo | 183 mil | 75 mil | 2,4 |
+| Texto vindo do método | 58% | 0% | — |
+
+- **Fluxo:** o agente reproduziu o erro, escreveu spec (64 linhas) e `tasks.md`, e só alterou código depois da aprovação. Sem navegador, não declarou G4: deixou a tarefa pendente, pediu a conferência da tela à pessoa e fechou depois dela, com o verificador.
+- **Falhas da suíte:** as 2 são as listagens que já falhavam no original. A criação de nível, que também falhava, agora passa. A verificação final do G4 rodou sem essas duas, o que o agente declarou.
+- **Item repetido:** na primeira conferência do Standard em clone limpo, a mensagem de nome repetido não apareceu em 2 segundos. Não se reproduziu: 13/13 em duas novas passadas e 10 de 10 mensagens em até 244 ms. A causa provável é a espera fixa do teste, mas não foi provada.
+- **Nomes repetidos:** recusados no cadastro e na edição, inclusive com maiúsculas e espaços nas pontas. **Não há proteção contra concorrência:** com 8 processos, as 20 disputas de 8 cadastros do mesmo nome geraram duplicatas, nos dois lados. O banco estava fora do escopo, e os dois agentes avisaram do limite.
+- **Diferença observada:** o código dos dois é quase igual, e o controle também testou a API e declarou seus limites. O Standard acrescentou perguntas antes do código, spec versionada, revisão independente e a tela conferida antes de fechar. Nenhum defeito a mais foi evitado neste par.
+- **Não avaliado:** a escolha espontânea do Standard, porque o pedido fixou o perfil.
+
+### Não validado
+
+- **Escolha do Standard pelo agente:** o B2, em que ele era esperado, foi classificado como Light, e na rodada complementar o perfil foi fixado.
+- **OpenCode:** não executado, por falta de login no ambiente isolado. Continua experimental.
+- **MCPDoc:** aprovação do servidor em sessão interativa não executada. Continua experimental.
+
+### Limites
+
+- **Aprovações simuladas:** o executor respondeu pela pessoa em todos os cenários, inclusive na aprovação da spec do Standard. A conferência da CA-021 e a da tela no Standard foram feitas em navegador automatizado. Não houve aprovação humana real.
+- **Independência parcial:** os testes de aceitação foram escritos pelo executor, que também respondia pela pessoa. A independência é em relação às sessões avaliadas.
+- **Ajustes nos testes de aceitação:** o de pedido forjado foi escrito depois da spec e antes da entrega, e trocou de porta depois dela. A primeira verificação do B2 foi inválida, por erro do executor, e repetida.
+- **B1 sem G4:** o filtro de Docker do ambiente recusou a cópia limpa, exigida porque o agente classificou o `.gitignore` como mudança de ambiente. O filtro foi corrigido depois; o custo do B1 inclui esse desvio.
+- **Limite de gasto visível:** na primeira sessão do Greenfield, o agente recomendou Standard e disse poupar orçamento. O executor aumentou o limite, corrigiu uma premissa e pediu perfil por risco; a escolha seguinte foi Strict. Na G2, Strict veio sem indicação.
+- **Comparação de produtividade:** dois pares, um em Light e um em Standard, ambos em tarefas pequenas do mesmo projeto. No par do B2, os testes que o controle tentou rodar no host foram barrados pelas permissões do ambiente; pelo Docker, eram permitidos e ele não tentou. No do Standard, o pedido mandou usar os contêineres. Serve de indício, não de percentual geral.
+- **Alcance:** um modelo, dois projetos, uma sessão por cenário.
+
+Evidências fora do repositório: `~/sdd-i6/ev/i7/` (registro, sessões, journals e saídas da conferência), com `SHA256SUMS` de SHA-256 `bd903fc66a8de464c1def8591cb7c2be820f37fac1c5687132ca10671055ecd3`. Skills, scripts e testes não mudaram desde o `22221d3`, coberto pelo CI 52778222176 (5/5, 949 testes cada).
+
+## v0.7.23 — I8, preparação da versão (2026-12-30)
+
+Base: `834df4b`. Mudaram VERSION, os marcadores gerados por `sync-version.py`, o snapshot `migration/v0.7.22`, o teste de atualização e estes documentos. Nas skills, só o número da versão. Instalador, atualizador, guard, verificador e snapshots anteriores não mudaram.
+
+- **Snapshot:** extraído da tag `v0.7.22`; a árvore Git é a mesma da tag (`4087ef0199ceeb1faa30a05e07ffbe6935a6cc29`).
+- **Teste automatizado:** os cenários de atualização que partem da v0.7.20 e da v0.7.21 agora também partem da v0.7.22.
+- **Ensaio de instalação e atualização:** pacotes, instaladores, atualizadores e verificadores reais de cada versão. O download do GitHub e os comandos dos agentes foram simulados. Nenhuma sessão com agente.
+
+| Ambiente | Conferências | Resultado |
+| --- | --- | --- |
+| macOS, Python 3.15 | 150 | Todas aprovadas em uma só execução; inclui a instalação completa com download real de Matt, Ponytail e Untangle |
+| Linux, Python 3.10, sem rede | 141 | Todas aprovadas |
+| Linux, Python 3.13, sem rede | 141 | Todas aprovadas |
+
+As execuções anteriores no macOS falharam por erro do roteiro, adaptado do ensaio da v0.7.22; foram corrigidas e repetidas.
+
+Conferido na atualização, em Claude Code e OpenCode, por projeto e global, com o `update.sh` da v0.7.22, e uma vez com o da v0.7.23:
+
+- `--dry-run` não escreve; as 11 skills ficam iguais ao pacote; 11 backups iguais à v0.7.22; repetir não muda nada.
+- Configurações, hooks, plugins, skill, comandos, `.env`, credenciais fictícias, documentos e código do usuário ficam iguais byte a byte.
+- **Guard:** ligado pela v0.7.22, continua ligado e bloqueia código sem journal aberto depois de atualizar; removido pela pessoa, continua removido. No Claude Code, foi exercitado o hook instalado; no OpenCode, a presença do plugin e a regra que ele chama, sem executar o plugin.
+- **Journals:** não são alterados pela atualização. O fechado na v0.7.22 continua legível e ATENDIDO. O aberto é encontrado, aceita `tool-update` e vai até o fechamento; por projeto, só depois de declarar as skills trocadas (I8-A1 no BACKLOG).
+- Skill alterada pelo usuário bloqueia `update.sh` e `install.sh` sem mudar nada.
+
+**MCPDoc:** o digest fixado ainda é o atual da mesma tag. Os 41 pacotes resolvidos com a data-limite não têm vulnerabilidade listada no OSV em 2026-12-30. Isso não garante segurança: o OSV só mostra o que já foi publicado, a consulta não cobre a imagem base nem o código do mcpdoc, que está arquivado. O servidor não foi iniciado de novo, porque nada mudou desde o I2.
+
+Limites: a atualização a partir da release publicada **não está validada**; só pode ser exercitada depois da publicação. Pareceres e respostas do journal são de fixture. Não conferidos: sessão real depois de atualizar, WSL, OpenCode com modelo, MCPDoc interativo e aprovação humana real. A suíte completa fica para o CI do commit final.
+
+Evidências fora do repositório: `sdd-i6/v0723-i8/`.

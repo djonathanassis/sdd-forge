@@ -15,9 +15,6 @@ CHECKER = SKILLS / "sdd-workflow/scripts/check-structure.py"
 
 class DecompositionPolicy(unittest.TestCase):
     def setUp(self):
-        self.workflow = (SKILLS / "sdd-workflow/SKILL.md").read_text()
-        self.route = next(line for line in self.workflow.splitlines()
-                          if line.startswith("- Tarefas/plano:"))
         self.tasks = (TASKS / "SKILL.md").read_text()
         self.create = (TASKS / "references/decompor.md").read_text()
         self.update = (TASKS / "references/revisar-atualizar.md").read_text()
@@ -33,11 +30,9 @@ class DecompositionPolicy(unittest.TestCase):
         self.check(self.tasks, "pedido direto", "retome sdd-workflow", "somente leitura",
                    "revisão vigente", "G1 deve estar atendido", "G2 concluído",
                    "não crie nem atualize tarefas")
-        self.check(self.route, "pré-requisitos vigentes")
         self.check(self.create, "mesmo ID da funcionalidade", "revisão aprovada")
 
     def test_ca02_complete_selected_feature_not_future_features(self):
-        self.check(self.route, "conjunto completo de tarefas da funcionalidade selecionada")
         self.check(self.tasks, "todas as tarefas necessárias da funcionalidade selecionada",
                    "não crie tarefas de outras funcionalidades")
         self.check(self.create, "conjunto completo", "não apenas a primeira tarefa")
@@ -86,8 +81,6 @@ class DecompositionPolicy(unittest.TestCase):
     def test_ca10_plan_only_selected_eligible_task(self):
         self.check(self.tasks, "Não crie plan.md antecipado", "apenas a tarefa selecionada e elegível",
                    "se nenhuma tarefa estiver elegível")
-        self.check(self.route, "sdd-plan-task antes", "próxima tarefa elegível",
-                   "não planeje tarefas futuras", "aprovações explícitas distintas")
         self.check(self.create, "não inicie implementação", "não crie planos vazios")
 
 

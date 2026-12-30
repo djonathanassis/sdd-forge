@@ -134,8 +134,12 @@ esac
         self.assertEqual(u.tree(external), {'keep': b'preserve'})
 
 
-class UpdateFromLastStable(CandidateUpdate):
+class UpdateFromV0721(CandidateUpdate):
     previous = 'v0.7.21'
+
+
+class UpdateFromLastStable(CandidateUpdate):
+    previous = 'v0.7.22'
 
 
 if __name__ == '__main__':

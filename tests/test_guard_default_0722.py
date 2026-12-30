@@ -10,6 +10,7 @@ import unittest
 
 from test_distribution import ROOT, SKILLS
 from test_guard_0722 import Guarded
+from test_inventory_baseline_0721 import refusals_ack
 
 STATUS = SKILLS / "sdd-implement/scripts/guard_status.py"
 SETTINGS = {"claude-code": ".claude", "opencode": ".opencode"}
@@ -104,7 +105,7 @@ class Strict(Guarded, unittest.TestCase):
         self.mark("waiver-decision", "--waiver", "unlinked", "--answer", "sim")
         self.assertIn("no-guard", self.mark("handoff", expected=2))
         self.mark("waiver-decision", "--waiver", "no-guard", "--answer", "sim, visto")
-        self.mark("handoff")
+        self.mark("handoff", *refusals_ack(self.root, self.journal))
 
     def test_guard_lost_before_the_review_is_said(self):
         self.begin("a", "strict")

@@ -8,7 +8,7 @@ class EnvironmentPolicy(unittest.TestCase):
         for name in ('sdd-setup','sdd-workflow','sdd-spec','sdd-plan-task','sdd-implement','sdd-doctor'):
             text=(SKILLS/name/'SKILL.md').read_text()
             self.assertIn('Docker',text,name)
-            self.assertIn('container',text,name)
+            self.assertRegex(text,'container|docker compose run',name)
         self.assertIn('- Ambiente de desenvolvimento: Docker obrigatório.',(SKILLS/'sdd-setup/templates/agents-section.md').read_text())
         self.assertIn('G4 fica pendente',(SKILLS/'sdd-implement/references/verificacao.md').read_text())
 

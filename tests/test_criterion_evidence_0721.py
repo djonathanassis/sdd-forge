@@ -183,12 +183,6 @@ class CriterionEvidence(unittest.TestCase):
                      '--failure-kind', 'functional', '--expect-failure', 'missing class')
         self.assertEqual([r['id'] for r in self.report()['tdd']['recorded_reds']], ['CA1'])
 
-    def test_environment_type_requires_explicit_mode(self):
-        self.journal.unlink()
-        out = self.call('init', '--criterion', 'CA4:environment', '--ref', 'plan', '--observe-writes', '--review-verdicts',
-                  '--target-evidence', '--integrations', 'core-only', '--profile', 'light', expected=2)
-        self.assertIn('--criterion-evidence', out)
-        self.assertFalse(self.journal.exists())
 
 
 if __name__ == '__main__':

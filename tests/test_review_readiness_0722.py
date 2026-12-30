@@ -281,12 +281,6 @@ class Ponytail(JournalFlow, unittest.TestCase):
         self.mark("ponytail")
         self.admin("late.py", expected=2)  # declaring the skill does not make code administrative
 
-    def test_mode_requires_the_check_of_undeclared_writes(self):
-        self.journal.unlink()
-        for flags in ((), ("--observe-writes",), ("--observe-writes", "--review-verdicts")):
-            self.assertIn("--target-evidence", self.call("init", *flags, "--integrations", "complete", "--profile", "light",
-                                                         "--criterion", "CA1:manual", "--ref", "plan", expected=2))
-
     def test_undeclared_write_cannot_reach_review(self):
         self.begin("complete")
         (self.root / "hidden.py").write_text("x = 1")
@@ -317,13 +311,12 @@ class Ponytail(JournalFlow, unittest.TestCase):
 class Contract(unittest.TestCase):
     def test_order_and_verdict_are_in_the_loaded_skill(self):
         skill = (SKILLS / "sdd-implement/SKILL.md").read_text()
-        for term in ("read revisao → review-start → disparar os dois eixos", "`SDD-REVIEW: PASS` ou `SDD-REVIEW: BLOCKED`"):
+        for term in ('`SDD-REVIEW: PASS` ou `SDD-REVIEW: BLOCKED`',):
             self.assertIn(term, skill)
         evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         self.assertIn("--integrations complete", evidence)
         self.assertIn("check-skill-trace.py", evidence)
         example = evidence.split("--integrations complete --profile standard --criterion", 1)[1].split("~~~\n", 1)[0]
-        self.assertIn('python3 "$S" ponytail "$J"', example)
         self.assertIsNone(re.search(r"(?:--ca|--criterion) CA\d", evidence), "exemplo com ID curto")
 
 

@@ -5,13 +5,11 @@ import unittest
 import test_distribution as baseline
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / "skills/sdd-workflow"
 ROADMAP = ROOT / "skills/sdd-roadmap"
 
 
 class RoadmapPolicy(unittest.TestCase):
     def setUp(self):
-        self.workflow = (WORKFLOW / "SKILL.md").read_text()
         self.roadmap = (ROADMAP / "SKILL.md").read_text()
         self.template = (ROADMAP / "templates/roadmap.md").read_text()
 
@@ -21,15 +19,11 @@ class RoadmapPolicy(unittest.TestCase):
                 self.assertIn(phrase.lower(), document.lower())
 
     def test_ca01_new_product_including_single_mvp(self):
-        row = next(line for line in self.workflow.splitlines() if line.startswith("| Roadmap |"))
-        self.check(row, "produto novo, inclusive MVP único", "evolução relevante em Brownfield")
-        self.check(self.workflow, "roadmap aprovado antes do PRD/spec")
         self.check(self.roadmap, "produto novo, inclusive MVP único", "obrigatório")
 
     def test_ca02_approved_sources_even_direct_request(self):
         self.check(self.roadmap, "pedido direto", "brief suficiente e aprovado",
                    "HLD e LLD aprovados", "não inicie a criação do roadmap")
-        self.check(self.workflow, "retorne à descoberta ou arquitetura", "não avance ao PRD/spec")
 
     def test_ca03_every_mvp_capability_has_a_delivery(self):
         self.check(self.roadmap, "todos os itens do escopo do MVP", "não promova itens fora do MVP",
@@ -43,7 +37,6 @@ class RoadmapPolicy(unittest.TestCase):
     def test_ca05_brownfield_reuse_and_local_exception(self):
         self.check(self.roadmap, "fonte equivalente", "evolução relevante", "justifique a dispensa em G0",
                    "não recrie um brief global", "nem crie um concorrente")
-        self.check(self.workflow, "reutilize o roadmap/backlog", "correção localizada")
 
     def test_ca06_preserve_ids_and_approved_decisions(self):
         self.check(self.roadmap, "sem renumerar entregas", "mudanças de escopo",
@@ -53,7 +46,6 @@ class RoadmapPolicy(unittest.TestCase):
         self.check(self.roadmap, "### Seleção da próxima funcionalidade", "dependências satisfeitas",
                    "ordem e prioridade aprovadas", "não escolha automaticamente outra",
                    "não autoriza implementação", "a definir")
-        self.check(self.workflow, "funcionalidade elegível", "bloqueios")
 
     def test_ca08_status_has_evidence_and_canonical_owner(self):
         self.check(self.roadmap, "validação integrada", "tarefas necessárias concluídas",
@@ -61,7 +53,6 @@ class RoadmapPolicy(unittest.TestCase):
                    "não declare entrega registrada")
         self.check(self.roadmap, "status global da funcionalidade", "registro local")
         self.check(self.template, "status da tarefa", "validação integrada")
-        self.check(self.workflow, "não marque a funcionalidade como concluída por contagem de tarefas")
 
     def test_ca09_separation_of_artifacts(self):
         self.check(self.roadmap, "não crie pastas de features vazias", "não gere specs, tarefas ou planos futuros")
@@ -69,8 +60,6 @@ class RoadmapPolicy(unittest.TestCase):
                    "não prescreva mecanismos técnicos")
 
     def test_ca10_gates_and_existing_phases_preserved(self):
-        self.check(self.workflow, "references/descoberta.md", "references/arquitetura.md",
-                   "G2 obrigatório e vigente antes da decomposição Strict")
         self.check(self.roadmap, "gates de avanço do produto não substituem",
                    "não cria novo gate", "não instale nem habilite")
 

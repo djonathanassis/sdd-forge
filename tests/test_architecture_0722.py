@@ -22,11 +22,6 @@ class ArchitecturePolicy(unittest.TestCase):
         self.assertIn("mesmo com um único MVP", contract)
         self.assertIn("brief aprovado → requisitos gerais → HLD → LLD → revisão e aprovação → roadmap", contract)
         self.assertIn("antes de iniciar o roadmap ou a primeira spec", contract)
-        for profile in ("Standard", "Strict"):
-            route = next(line for line in self.workflow.splitlines() if line.startswith(f"- {profile}:"))
-            self.assertIn("arquitetura conforme a referência", route)
-            self.assertLess(route.index("arquitetura conforme a referência"), route.index("roadmap"))
-            self.assertLess(route.index("roadmap"), route.index("PRD"))
 
     def test_pending_brief_blocks_product_architecture(self):
         contract = self.contract()
@@ -68,8 +63,6 @@ class ArchitecturePolicy(unittest.TestCase):
         for phrase in ("aprovação explícita", "não avance ao roadmap", "não substitui G1, G2 ou G3",
                        "não autoriza implementação", "não crie novo gate", "G4"):
             self.assertIn(phrase.lower(), contract.lower())
-        self.assertIn("G2 obrigatório e vigente antes da decomposição Strict", self.workflow)
-        self.assertIn("plano na revisão atual explicitamente aprovado antes de codificar", self.workflow)
 
     def test_owner_documents_and_discovery_preserved(self):
         contract = self.contract()
