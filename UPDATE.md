@@ -1,13 +1,13 @@
 # Atualizador de versões (MEL-023/024)
 
-A v0.7.22 é a estável publicada, no escopo Claude Code supervisionado. A atualização da v0.7.21 para ela, pela release real, foi validada no macOS, por projeto e global, nos destinos do Claude Code e do OpenCode, com os comandos dos agentes simulados. No Linux, só houve ensaio com o download simulado; o WSL não foi testado. Abrir uma sessão real depois de atualizar não foi conferido. Não há registro de atualização por update.sh para as releases v0.7.20 e v0.7.21 em ambiente real. Nas versões anteriores, foram validadas a migração do núcleo por install.sh em macOS e a regressão offline. OpenCode permanece experimental. Na v0.7.18, a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A v0.7.23 está preparada para publicação; os comandos abaixo só funcionam depois que a tag `v0.7.23` aparecer em releases. A última publicada antes dela é a v0.7.22, no escopo Claude Code supervisionado. Da v0.7.22 para a v0.7.23, o ensaio usou os pacotes, instaladores e atualizadores reais, com o download do GitHub simulado: a atualização pela release real não está validada. Da v0.7.21 para a v0.7.22, ela foi validada no macOS, por projeto e global, nos destinos do Claude Code e do OpenCode, com os comandos dos agentes simulados. No Linux, só houve ensaio; o WSL não foi testado. Abrir uma sessão real depois de atualizar não foi conferido. OpenCode permanece experimental. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --check --prerelease
 # Use uma cópia isolada:
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.22 --dry-run
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.22
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.23 --dry-run
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.23
 ```
 
 Use `--agent opencode --global` para OpenCode global. Agente e escopo são explícitos. `--latest` seleciona a maior versão numérica estável; `--prerelease` inclui pré-releases; uma tag explícita também autoriza selecionar a pré-release correspondente. Releases em rascunho são excluídas. `--check` apenas consulta e compara marcadores instalados; `--dry-run` baixa e valida a distribuição e verifica o conteúdo local, sem executar o instalador.
@@ -27,6 +27,17 @@ v0.7.19: atualização real v0.7.18 → v0.7.19 **aprovada** em projeto Claude C
 Histórico da v0.7.18:
 
 UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. UPD-04: revalidação da candidata sincronizada aprovada (86/86, 100,396 s, commit 57b69c4). TEST-UPD-01: migração real v0.7.17 → v0.7.18 aprovada por projeto Claude Code, 11 skills e 11 backups íntegros, dry-run reproduzido duas vezes sem alterações, Doctor core-only sem erros/avisos, preservação da skill externa e configuração, repetição idempotente e Doctor carregado na sessão. OpenCode, escopo global e carregamento efetivo das demais skills permanecem pendentes. Para outros ambientes, valide primeiro em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
+
+## Ao passar para a v0.7.23
+
+Quem vem da v0.7.21 ou anterior deve ler também a seção seguinte.
+
+- **Encerre as tarefas abertas antes de atualizar.** Os journals fechados não mudam. Um journal aberto continua utilizável, mas pede `tool-update` autorizado, nova revisão e nova verificação. Na instalação por projeto, as skills trocadas e os backups também entram no inventário dele: declare cada caminho com `change --path` antes da revisão. No ensaio foram mais de cem arquivos.
+- `init` exige só `--integrations` e `--profile`; as demais opções de evidência ficam sempre ligadas. Comandos antigos continuam aceitos.
+- "CA01: pendente" deixa de valer como evidência na abertura da revisão, exceto em critério manual.
+- O guard fica como estava: ligado continua ligado, removido continua removido.
+- MCPDoc já configurado é preservado. `mcpdoc.py check` avisa que a entrada mudou; aprove a nova gerada por `render`. Em projeto novo, ele só é proposto se você pedir.
+- Com EGM, o G2 passa a usar três revisores por padrão. O atualizador não instala nem atualiza o plugin; a referência é a 0.2.0.
 
 ## Ao passar para a v0.7.22
 

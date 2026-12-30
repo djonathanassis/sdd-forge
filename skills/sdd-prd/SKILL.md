@@ -3,10 +3,10 @@ name: sdd-prd
 description: Cria, revisa e atualiza requisitos de produto de uma funcionalidade, com descoberta, personas, histórias de usuário, regras de negócio, critérios de aceitação verificáveis e riscos de produto. Use quando pedirem PRD ou detalhamento funcional de uma entrega.
 ---
 
-<!-- Modular SDD release: 0.7.22 -->
+<!-- Modular SDD release: 0.7.23 -->
 # SDD PRD — requisitos de produto
 
-Módulo Modular SDD v0.7.22, inspirado na skill PRD da Full Cycle. Respeite Light, Standard, Strict e os gates aplicáveis. Em pedido direto de criação ou atualização sem entrada confirmada, retome sdd-workflow; consulta somente leitura é exceção. Confirme seleção elegível no roadmap aplicável e fontes de descoberta, arquitetura e planejamento aprovadas quando aplicáveis, ou dispensa justificada em G0 para mudança local. Se pendente ou fora do escopo, não crie nem atualize o PRD até o workflow resolver. Não implemente código.
+Módulo Modular SDD v0.7.23, inspirado na skill PRD da Full Cycle. Respeite Light, Standard, Strict e os gates aplicáveis. Em pedido direto de criação ou atualização sem entrada confirmada, retome sdd-workflow; consulta somente leitura é exceção. Confirme seleção elegível no roadmap aplicável e fontes de descoberta, arquitetura e planejamento aprovadas quando aplicáveis, ou dispensa justificada em G0 para mudança local. Se pendente ou fora do escopo, não crie nem atualize o PRD até o workflow resolver. Não implemente código.
 
 O Concepts Brief define a visão do produto; o roadmap define a ordem de entrega; o PRD define a necessidade e o comportamento observável da funcionalidade; a spec define a solução técnica. Não antecipe arquitetura, desenho de integrações, contratos técnicos, bibliotecas, tabelas, arquivos de implementação ou tarefas no PRD. Requisitos de comportamento e restrições percebidas pelo usuário pertencem ao PRD; mecanismos técnicos pertencem à spec/HLD/LLD.
 

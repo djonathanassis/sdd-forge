@@ -2033,3 +2033,33 @@ Nenhum dos cenários acima usou o Standard, por isso o mantenedor autorizou uma 
 - **Alcance:** um modelo, dois projetos, uma sessão por cenário.
 
 Evidências fora do repositório: `~/sdd-i6/ev/i7/` (registro, sessões, journals e saídas da conferência), com `SHA256SUMS` de SHA-256 `bd903fc66a8de464c1def8591cb7c2be820f37fac1c5687132ca10671055ecd3`. Skills, scripts e testes não mudaram desde o `22221d3`, coberto pelo CI 52778222176 (5/5, 949 testes cada).
+
+## v0.7.23 — I8, preparação da versão (2026-12-30)
+
+Base: `834df4b`. Mudaram VERSION, os marcadores gerados por `sync-version.py`, o snapshot `migration/v0.7.22`, o teste de atualização e estes documentos. Nas skills, só o número da versão. Instalador, atualizador, guard, verificador e snapshots anteriores não mudaram.
+
+- **Snapshot:** extraído da tag `v0.7.22`; a árvore Git é a mesma da tag (`4087ef0199ceeb1faa30a05e07ffbe6935a6cc29`).
+- **Teste automatizado:** os cenários de atualização que partem da v0.7.20 e da v0.7.21 agora também partem da v0.7.22.
+- **Ensaio de instalação e atualização:** pacotes, instaladores, atualizadores e verificadores reais de cada versão. O download do GitHub e os comandos dos agentes foram simulados. Nenhuma sessão com agente.
+
+| Ambiente | Conferências | Resultado |
+| --- | --- | --- |
+| macOS, Python 3.15 | 150 | Todas aprovadas em uma só execução; inclui a instalação completa com download real de Matt, Ponytail e Untangle |
+| Linux, Python 3.10, sem rede | 141 | Todas aprovadas |
+| Linux, Python 3.13, sem rede | 141 | Todas aprovadas |
+
+As execuções anteriores no macOS falharam por erro do roteiro, adaptado do ensaio da v0.7.22; foram corrigidas e repetidas.
+
+Conferido na atualização, em Claude Code e OpenCode, por projeto e global, com o `update.sh` da v0.7.22, e uma vez com o da v0.7.23:
+
+- `--dry-run` não escreve; as 11 skills ficam iguais ao pacote; 11 backups iguais à v0.7.22; repetir não muda nada.
+- Configurações, hooks, plugins, skill, comandos, `.env`, credenciais fictícias, documentos e código do usuário ficam iguais byte a byte.
+- **Guard:** ligado pela v0.7.22, continua ligado e bloqueia código sem journal aberto depois de atualizar; removido pela pessoa, continua removido. No Claude Code, foi exercitado o hook instalado; no OpenCode, a presença do plugin e a regra que ele chama, sem executar o plugin.
+- **Journals:** não são alterados pela atualização. O fechado na v0.7.22 continua legível e ATENDIDO. O aberto é encontrado, aceita `tool-update` e vai até o fechamento; por projeto, só depois de declarar as skills trocadas (I8-A1 no BACKLOG).
+- Skill alterada pelo usuário bloqueia `update.sh` e `install.sh` sem mudar nada.
+
+**MCPDoc:** o digest fixado ainda é o atual da mesma tag. Os 41 pacotes resolvidos com a data-limite não têm vulnerabilidade listada no OSV em 2026-12-30. Isso não garante segurança: o OSV só mostra o que já foi publicado, a consulta não cobre a imagem base nem o código do mcpdoc, que está arquivado. O servidor não foi iniciado de novo, porque nada mudou desde o I2.
+
+Limites: a atualização a partir da release publicada **não está validada**; só pode ser exercitada depois da publicação. Pareceres e respostas do journal são de fixture. Não conferidos: sessão real depois de atualizar, WSL, OpenCode com modelo, MCPDoc interativo e aprovação humana real. A suíte completa fica para o CI do commit final.
+
+Evidências fora do repositório: `sdd-i6/v0723-i8/`.

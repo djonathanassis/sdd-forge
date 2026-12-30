@@ -1,4 +1,4 @@
-# SDD Forge v0.7.22
+# SDD Forge v0.7.23
 
 **From specification to software.**
 
@@ -6,9 +6,9 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Status desta versão:** v0.7.22 é a estável publicada ([release](https://github.com/djonathanassis/sdd-forge/releases/tag/v0.7.22), 2026-12-29), para uso supervisionado no Claude Code. O Codex não foi validado. Implementa MEL-111 (A01–A08), MEL-112, MEL-114–126, MEL-130 e MEL-131, com MEL-054, MEL-123, MEL-127 e MEL-129 ainda parciais. O commit da tag (`b9dad4a`) passou no CI 52651237633, com Python 3.10 a 3.13 no Linux e 3.13 no macOS. No 3.10, a detecção de `pyproject.toml` do MCPDoc não está disponível. A instalação nova e a atualização a partir da v0.7.21, pela release real, foram validadas no macOS, com 129 verificações e os comandos dos agentes simulados; isso não valida o comportamento dos agentes. Com agentes reais, no Claude Code: duas tarefas Strict e uma demanda Standard pequena chegaram ao G4, com respostas humanas simuladas. No I6-R8, em 3 de 7 sessões curtas o agente desfez código existente sem autorização; a instrução foi corrigida e, no reteste dos três casos, isso não se repetiu. São três sessões com um só modelo: é indício, não garantia. Leia os limites conhecidos abaixo e VALIDATION.md. OpenCode e MCPDoc são experimentais.
+**Status desta versão:** v0.7.23 está preparada para publicação. Só é uma release depois que a tag `v0.7.23` aparecer em [releases](https://github.com/djonathanassis/sdd-forge/releases); até lá, a estável publicada é a v0.7.22. O escopo é o uso supervisionado no Claude Code; OpenCode e MCPDoc são experimentais e o Codex não foi validado. O ciclo reduziu a leitura obrigatória da implementação, tornou o setup capaz de inventariar cada aplicação, validou o EGM 0.2.0 no Claude Code e estabilizou o MCPDoc (I1 a I8, no ROADMAP). Python 3.10 a 3.13 no Linux e 3.13 no macOS; no 3.10, a detecção de `pyproject.toml` do MCPDoc não está disponível. Com agentes reais, cinco tarefas em duas aplicações Laravel passaram em conferência independente, nos três perfis, com respostas humanas simuladas; quatro chegaram ao G4. Light e Standard custaram mais que as metas. O ensaio de atualização da v0.7.22 usou download simulado: a atualização pela release real não está validada. Leia os limites conhecidos abaixo e VALIDATION.md.
 
-**Histórico estável:** a anterior, v0.7.21 (tag `v0.7.21`, 2026-12-19), foi publicada para uso supervisionado no Claude Code, no escopo validado; a v0.7.20 a precede. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
+**Histórico estável:** a v0.7.22 (tag `v0.7.22`, 2026-12-29) foi publicada para uso supervisionado no Claude Code, no escopo validado; a v0.7.21 (2026-12-19) a precede. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -151,17 +151,18 @@ Acrescenta à configuração local do projeto (`.claude/settings.local.json`) a 
 
 O que foi alterado ou apagado por shell aparece no journal, no registro seguinte: é detecção posterior, não bloqueio. Para limite real, use a sandbox do próprio agente.
 
-## Limites conhecidos da v0.7.22
+## Limites conhecidos da v0.7.23
 
 - **Guard não é sandbox.** Não vê gravação por shell; não cobre Codex nem instalação global; não impede que o agente edite a configuração que o desliga.
 - **Links simbólicos e submódulos.** Repositório que os contém não abre journal e, com o guard ligado, o código fica bloqueado. A recusa diz o arquivo e a saída. No caso comum, troque o link `CLAUDE.md` por um arquivo com `@AGENTS.md`.
 - **Instrução não é garantia.** As skills proíbem desfazer código existente para obter Red, mas nada impede tecnicamente um agente de fazer isso por shell. No reteste de 2026-12-29 isso não ocorreu em três sessões, com um só modelo (Haiku). Em uma delas, o agente alterou um teste sem carregar a skill `tdd` nem registrar a escrita, e parou antes da revisão. Faça commit ou cópia do que importa antes de uma sessão.
 - **O journal não prova autoria.** Ele mostra comandos, resultados e pareceres. Não comprova quem respondeu, nem que os revisores eram independentes.
 - **Exit 0 não é prova do requisito.** O verificador não interpreta o resultado dos testes, e duas rodadas de revisão já deixaram passar um teste frágil.
-- **Custo de governança.** Em duas tarefas Strict medidas no I6-R8, textos e respostas do método foram 84% e 73% do que o agente principal recebeu. Em Standard e Light essa proporção não foi medida, nem o mesmo trabalho sem o SDD Forge.
-- **Pouca prova com agentes reais.** Uma aplicação pequena (duas tarefas Strict) e uma demanda Standard de uma linha de código chegaram ao G4, só com modelos Claude e com aprovações simuladas. Nenhuma sessão percorreu da descoberta à entrega.
-- **Defeitos menores conhecidos.** A10, A13, A14 e A16, na lista da auditoria do BACKLOG.
-- **OpenCode e MCPDoc são experimentais.** Na v0.7.22, o OpenCode não passou por rodada completa com agente real; na v0.7.21, passou por uma, core-only.
+- **Custo de governança.** Na mesma tarefa pequena, o Light custou 4,3 vezes e o Standard 3,9 vezes o trabalho sem o SDD Forge, com código equivalente; é um par de cada, indício e não média. O Light também passou da meta de US$ 0,80 nas duas tarefas medidas (US$ 1,22 e 1,34). O Strict não teve comparação. Para mudança trivial, pese se o registro e a revisão compensam.
+- **Pouca prova com agentes reais.** Cinco tarefas em duas aplicações Laravel e uma aplicação pequena anterior, só com modelos Claude e aprovações simuladas. O agente classificou como Light uma tarefa em que se esperava Standard, e o Standard só foi exercitado com o perfil fixado no pedido.
+- **Defeitos menores conhecidos.** A10, na lista da auditoria, e os atritos I7-A1 a I7-A12, no BACKLOG.
+- **OpenCode e MCPDoc são experimentais.** O OpenCode não passou por rodada completa com agente real desde a v0.7.21 (uma, core-only). A aprovação do MCPDoc em sessão interativa não foi exercitada.
+- **Atualizar com tarefa aberta dá trabalho.** O journal aberto pede `tool-update` e, na instalação por projeto, a declaração das skills trocadas. Encerre as tarefas antes ([UPDATE.md](UPDATE.md)).
 
 ## MCPDoc (opcional, experimental)
 
@@ -181,13 +182,13 @@ O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI au
 gh auth status
 ./update.sh --agent claude-code --project /caminho/copia-isolada --check --prerelease
 # Em cópia isolada:
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.22 --dry-run
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.22
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.23 --dry-run
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.23
 ```
 
 Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
 
-A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; escopo global, OpenCode, Linux e WSL não foram exercitados naquela versão. Da v0.7.21 para a v0.7.22, a atualização pela release real foi validada no macOS, por projeto e global, nos destinos do Claude Code e do OpenCode, com os comandos dos agentes simulados. No Linux, só houve ensaio com o download simulado; o WSL não foi testado. Na v0.7.19, um conflito em `install.sh` podia deixar o núcleo misto. A v0.7.20 verifica todos os módulos próprios antes da instalação/migração; se detectar conflito, retorna 2 sem escrever e sem executar doctor. Também recusa a base de configuração (inclusive com barras finais ou `/.`), o diretório skills e o diretório de backups se forem symlinks. O `--dry-run` realiza o preflight do núcleo, retorna 2 diante de conflito e não escreve. A comparação continua exata: arquivos adicionais como `.DS_Store` e um `sdd-design` desconhecido bloqueiam a instalação inteira. Revise a origem e preserve alterações locais; em cópia descartável, remova somente metadados do Finder reconhecidos antes de repetir. Não há proteção contra todos os symlinks em ancestrais ou alterações concorrentes. Não há rollback transacional em caso de interrupção ou falha de I/O. O atualizador continua apontando para releases publicadas, não para branches de desenvolvimento.
+A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; escopo global, OpenCode, Linux e WSL não foram exercitados naquela versão. Da v0.7.21 para a v0.7.22, a atualização pela release real foi validada no macOS, por projeto e global, nos destinos do Claude Code e do OpenCode, com os comandos dos agentes simulados. No Linux, só houve ensaio com o download simulado; o WSL não foi testado. O ensaio da v0.7.22 para a v0.7.23 cobriu os mesmos destinos no macOS e no Linux, também com o download simulado. Na v0.7.19, um conflito em `install.sh` podia deixar o núcleo misto. A v0.7.20 verifica todos os módulos próprios antes da instalação/migração; se detectar conflito, retorna 2 sem escrever e sem executar doctor. Também recusa a base de configuração (inclusive com barras finais ou `/.`), o diretório skills e o diretório de backups se forem symlinks. O `--dry-run` realiza o preflight do núcleo, retorna 2 diante de conflito e não escreve. A comparação continua exata: arquivos adicionais como `.DS_Store` e um `sdd-design` desconhecido bloqueiam a instalação inteira. Revise a origem e preserve alterações locais; em cópia descartável, remova somente metadados do Finder reconhecidos antes de repetir. Não há proteção contra todos os symlinks em ancestrais ou alterações concorrentes. Não há rollback transacional em caso de interrupção ou falha de I/O. O atualizador continua apontando para releases publicadas, não para branches de desenvolvimento.
 
 Histórico da v0.7.18:
 

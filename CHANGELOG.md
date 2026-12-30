@@ -1,5 +1,25 @@
 # Changelog — SDD Forge
 
+## v0.7.23 — preparada para publicação; é release só com a tag `v0.7.23`
+
+Eficiência, simplicidade e estabilidade das integrações. As 11 skills, os três perfis e os gates G0–G4 não mudaram. Medições e limites em VALIDATION.md; diagnósticos em BACKLOG.md.
+
+- **Muda o uso:**
+  - Journal (I4): `init` exige só `--integrations` e `--profile`. As oito opções de evidência ficam sempre ligadas; as antigas são aceitas sem efeito. Journals existentes mantêm o modo em que foram abertos.
+  - Evidência por critério (I4): `review-start` aceita intervalo ("CA01 a CA03") e recusa "CA01: pendente", exceto em critério manual, que pode aguardar a pessoa.
+  - MCPDoc (I2): só é configurado quando a pessoa pedir; sem ele, a documentação sob demanda usa o Context7. Imagem por digest, pacotes com data-limite e contêiner com privilégios reduzidos. A entrada gerada até a v0.7.22 precisa de novo `render`.
+  - Documentação sob demanda (I2): quando um provedor falha, o agente deve dizer qual.
+  - G2 com EGM (I3): o padrão passa a três revisores isolados; a revisão completa fica para pedido ou risco que a justifique.
+- **Novidades:**
+  - Setup inteligente (I5, MEL-102): inventário somente leitura por aplicação (`inventory.py`) e recomendações justificadas, com aprovação item por item e recusa registrada. Nada é instalado por rotina.
+  - EGM 0.2.0 (I3, MEL-032): validado no Claude Code, em amostra pequena e com aprovações simuladas.
+- **Correções (I4):** `--ca` repetido soma os critérios em vez de ficar só com o último; o `handoff` sem reconhecimento mostra as recusas e o hash, sem registrar nova recusa; ressalva sobre o que `docker compose -p` não isola (A13); intervalo e pendência na evidência (A14); cálculo do hash da arquitetura aprovada (A16).
+- **Menos leitura obrigatória (I4, MEL-030):** os cinco arquivos lidos em toda implementação caíram de 119,8 KB para 74,9 KB. Testes de frase exata deram lugar a um contrato dos controles críticos.
+- **Medições (I1, I6, MEL-103):** menos contexto que a v0.7.22 na amostra; custo e tempo inconclusivos. Headroom avaliado só pela documentação e não integrado (MEL-104).
+- **Aplicações reais (I7, MEL-039):** cinco tarefas em uma aplicação Laravel existente e uma nova passaram na conferência independente, nos três perfis. **Light e Standard ficaram acima das metas de custo:** 4,3 e 3,9 vezes o mesmo pedido sem o SDD Forge, um par de cada. Os 12 atritos encontrados estão no BACKLOG, sem correção nesta versão.
+- **Distribuição (I8):** VERSION e marcadores 0.7.23; snapshot integral da tag v0.7.22 em `migration/v0.7.22`; ensaio de instalação nova e de atualização da v0.7.22, com configurações, hooks, plugins, arquivos do usuário, credenciais fictícias e journals preservados. O download foi simulado: a atualização pela release real não está validada. O instalador, o atualizador, o guard e os snapshots anteriores não mudaram neste ciclo.
+- **Escopo:** uso supervisionado no Claude Code. OpenCode e MCPDoc experimentais; Codex não validado.
+
 ## v0.7.22 — publicada (Stable Release, tag `v0.7.22`, 2026-12-29)
 
 - MEL-112 (Ponytail/Untangle): instalação completa fixa e copia a skill oficial Ponytail, sem instalar plugins/hooks, e preserva Untangle manual-only, ambos no mesmo escopo do núcleo. Ponytail é obrigatório para implementar; Untangle para refatoração estrutural Brownfield autorizada. Core-only preservado; diagnóstico G0 somente leitura, nenhum gate/journal alterado. Doctor diferencia presença e invocação. CI aprovado (cumulativo em 51868564713, `d5f7703`, 3/3); validação em agentes reais parcial, no Claude Code (I6).

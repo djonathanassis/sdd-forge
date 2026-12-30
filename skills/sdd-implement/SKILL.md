@@ -3,10 +3,10 @@ name: sdd-implement
 description: Executa uma tarefa ou mudança autorizada conforme seu plano, delega TDD e revisão, verifica critérios e contratos, sincroniza documentos e prepara entrega sem antecipar a conclusão. Use após planejamento ou para retomar uma implementação elegível.
 ---
 
-<!-- Modular SDD release: 0.7.22 -->
+<!-- Modular SDD release: 0.7.23 -->
 # SDD IMPLEMENT — execução de uma tarefa
 
-Módulo do Modular SDD v0.7.22, inspirado em implement da Full Cycle. Entrada via sdd-workflow; em pedido direto sem entrada confirmada retome sdd-workflow antes de escrever. Execute só a tarefa escolhida. Não substitui tdd, code-review nem a revisão de design G2.
+Módulo do Modular SDD v0.7.23, inspirado em implement da Full Cycle. Entrada via sdd-workflow; em pedido direto sem entrada confirmada retome sdd-workflow antes de escrever. Execute só a tarefa escolhida. Não substitui tdd, code-review nem a revisão de design G2.
 
 ## 0. Preflight: antes da primeira escrita, em todos os perfis (inclusive Light)
 
