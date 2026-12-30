@@ -98,7 +98,7 @@ class Package(unittest.TestCase):
         for path in (ROOT/'DEPENDENCIES', SKILLS/'sdd-doctor/DEPENDENCIES'):
             self.assertEqual([line for line in path.read_text().splitlines() if line.startswith('EGM_')],
                              ['EGM_DEFAULT_VERSION=0.2.0', f'EGM_DEFAULT_REF={commit}',
-                              'EGM_VALIDATED_VERSION=0.1.1'])  # 0.2.0 has no full session exercise yet
+                              'EGM_VALIDATED_VERSION=0.2.0'])  # Claude Code only; evidence in VALIDATION.md, v0.7.23 I3
         self.assertIn(f'claude plugin marketplace add {REPO}@{commit}\n', (ROOT/'README.md').read_text())
 
     def test_claude_installation_is_delegated_and_nothing_is_changed(self):
@@ -239,6 +239,15 @@ class NormativeText(unittest.TestCase):
         for phrase in ('EGM 0.2.0', 'Step: feature_spec', 'GoldfishContext', 'EGM artifact directory'):
             self.assertIn(phrase, review)
         self.assertNotIn('0.1.1', review + (SKILLS/'sdd-workflow/SKILL.md').read_text())
+        self.assertIn('A etapa 9 não faz parte do G2', review)
+        self.assertIn('`plan.md`', review)
+        self.assertIn('o padrão do G2 é o despacho direto de `egm-design`, `egm-comprehension` e `egm-zoom-out`, isolados', review)
+
+    def test_strict_spec_asks_for_the_rejected_alternative(self):
+        """EGM blocks a spec without alternatives; the template must ask for them."""
+        self.assertIn('no Strict, uma ou duas linhas com a alternativa rejeitada e o motivo', (SKILLS/'sdd-spec/templates/spec.md').read_text())
+
+    def test_reference_details(self):
         self.assertIn('omitClaudeMd', (SKILLS/'sdd-doctor/references/compatibility.md').read_text())
 
 

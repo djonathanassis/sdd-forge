@@ -15,7 +15,7 @@
 | CA-001 | RF-001 | <resultado verificável> |
 
 ## 2. Design e contratos
-<!-- Delta por módulo, interfaces, dados, estados, erros, segurança, concorrência, idempotência, observabilidade, alternativas e ambiente Docker quando afetado. Referencie fontes donas. Mermaid de fluxo/sequência/estado se útil. -->
+<!-- Delta por módulo, interfaces, dados, estados, erros, segurança, concorrência, idempotência, observabilidade, alternativas (no Strict, uma ou duas linhas com a alternativa rejeitada e o motivo) e ambiente Docker quando afetado. Referencie fontes donas. Mermaid de fluxo/sequência/estado se útil. -->
 
 ## 3. Testes e rastreabilidade
 <!-- Seams, precedentes reais, confirmação, cenários e níveis. Referencie CA individualmente, sem copiar a condição canônica. -->

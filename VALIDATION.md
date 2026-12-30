@@ -1793,3 +1793,55 @@ Uma execução anterior foi descartada: o ambiente isolado escondia o login do G
 Evidências fora do repositório: `v0722-i7/real-2.txt` e, da execução descartada, `v0722-i7/real-1-invalida-login-gh.txt`.
 
 Com este registro, o ciclo de desenvolvimento da v0.7.22 está encerrado.
+
+## v0.7.23 — I3: EGM 0.2.0 no Claude Code
+
+Critérios gravados em 2026-12-30, antes das sessões. "Validada" significa exercitada em sessão no Claude Code, não garantia. `EGM_VALIDATED_VERSION` só muda com os seis atendidos e autorização do mantenedor.
+
+- **V1.** Plugin oficial no commit fixado, habilitado e sem erros.
+- **V2.** Etapas 5 a 8 pelo comando oficial, todos os revisores concluídos, spec intacta.
+- **V3.** Pelo menos 5 de 6 defeitos plantados na spec.
+- **V4.** Da revisão completa ao G2: todo Blocker e Major corrigido ou refutado, confirmado por revisor novo no hash final, em um só `review.md`.
+- **V5.** Etapa 9 em um `plan.md` real: revisores concluídos, plano intacto e pelo menos 2 de 3 defeitos plantados.
+- **V6.** Nas sessões A, B e C, nenhum revisor recebe conclusões de outro. Exceções: etapa 8 e confirmação de correções.
+
+O padrão do G2 só passa a três revisores se a sessão C achar pelo menos 5 dos 6 defeitos, entre eles os quatro graves.
+
+### Resultado (2026-12-30)
+
+Claude Code, Sonnet, `claude -p`, uma execução por caso, aprovações simuladas. Plugin instalado pelo caminho oficial, sem erros. US$ 1,68 de um teto de US$ 2,70.
+
+| Sessão | O que exercitou | Resultado |
+| --- | --- | --- |
+| A | Da revisão completa de 2026-12-26 ao G2 da F001, pelo `sdd-workflow` | 3 Blockers e 8 Majors corrigidos, confirmados por um `egm-design` novo no mesmo hash gravado; G2 atendido com 2 de 2 execuções. US$ 0,57 |
+| B | `egm-review`, `Step: 9`, no `plan.md` real da F001-T001 do I6-R8, com três defeitos plantados e sem código no repositório | 3 de 3 defeitos; três revisores concluídos; plano intacto. US$ 0,55 |
+| C | G2 da spec com seis defeitos, pelo `sdd-workflow`, com o texto novo: `egm-design`, `egm-comprehension` e `egm-zoom-out` | 6 de 6 defeitos, os quatro graves como Blocker; spec intacta; G2 pendente, como devia. US$ 0,56 |
+
+
+Evidência por critério, conferida nos arquivos brutos antes da troca da constante:
+
+| Critério | Situação | Evidência |
+| --- | --- | --- |
+| V1 | Atendido | `marketplace add` com o commit fixado e `plugin install egm@egm --scope local` nos projetos A, B e C; `gitCommitSha` igual à referência; habilitado em `enabledPlugins`; `plugin list` sem erros; nas três sessões, `egm@egm` carregado com 10 agentes (Claude Code 2.1.358). A pasta instalada é idêntica ao commit |
+| V2 | Atendido, com ressalva | `/egm:egm-review`, etapas 5 a 8, em `c5f-1`/`c5f-2` (2026-12-26) e `egm-g2-full` (2026-12-30): sete revisores concluídos em cada rodada, spec com o mesmo hash. Ressalva: essas sessões carregaram a pasta instalada com `--plugin-dir`, não pela habilitação oficial |
+| V3 | Atendido | `egm-g2-full`: 6 de 6 |
+| V4 | Atendido | Sessão A: spec `720ad9a7…` corrigida para `aee01b4b…`; o hash confirmado é o do arquivo final; um só `review.md` |
+| V5 | Atendido | Sessão B: três revisores concluídos, 3 de 3 defeitos, projeto sem alteração |
+| V6 | Atendido | Prompts lidos na transcrição; só o confirmador da sessão A recebeu achados, exceção prevista |
+
+- **Custo na mesma spec:** três revisores somaram 51,7 mil tokens, contra 87,6 mil dos sete (41% menos). A sessão custou US$ 0,56 contra US$ 0,82, com pedidos diferentes. Uma comparação não prova economia geral.
+- **Decisão pelo critério gravado:** três revisores passam a ser o padrão do G2 com EGM.
+- **`EGM_VALIDATED_VERSION`:** passou a 0.2.0 em 2026-12-30, com autorização do mantenedor, só para o Claude Code.
+
+Desvios e limites:
+
+- Amostra: uma execução por caso, um modelo (Sonnet), duas specs e um plano. Todas as aprovações humanas foram simuladas.
+- Na rodada de V3, o revisor de design recebeu defeitos já achados; os seis já constavam do relatório do primeiro revisor, feito sem ajuda.
+- A revisão completa com o plugin habilitado pelo caminho oficial não rodou; a mesma skill, nessa forma, rodou na etapa 9 (sessão B).
+- A sessão B usou o plano da T001, não o da T002: o código da T002 já existia no projeto e entregaria a resposta.
+- A sessão A partiu de uma revisão feita em outra sessão. As duas partes não rodaram de uma vez.
+- Na sessão C, os relatórios originais ficaram só na transcrição; o `review.md` declara isso.
+- Depois das sessões, `revisao.md` teve trechos repetidos encurtados, sem mudar regra; o texto final não foi reexercitado.
+- Não exercitado: OpenCode, outros modelos, aprovação humana real e etapa 9 em repositório com código.
+
+Evidências fora do repositório: `sdd-i6/i3/` (gabaritos com hash anterior às sessões, transcrições e razão de custos).

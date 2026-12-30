@@ -303,8 +303,9 @@ Os oito incrementos estão no ROADMAP.md. Nenhum ID novo: as pendências abaixo 
 - **EGM 0.2.0, validação parcial:** revisão da spec nas etapas 5 a 8, com revisores isolados, em duas rodadas (I6 e 2026-12-30), uma execução e um modelo (Sonnet) em cada. Nas duas a spec ficou intacta. Na segunda, os 6 defeitos plantados aparecem no relatório.
   - Carregamento: no I6, plugin instalado pelo caminho oficial em configuração isolada; na segunda rodada, só por `--plugin-dir`.
   - Descoberta: chegou ao Concepts Brief, ainda rascunho; a revisão dele não foi feita.
-  - Sem execução: etapa 9, por falta de plano detalhado na spec; ciclo de correção e nova revisão na spec da segunda rodada; OpenCode.
-  - `EGM_VALIDATED_VERSION` continua 0.1.1. Esta evidência não autoriza a troca.
+  - Correção ao I1: a correção até o G2 já tinha sido feita no I6 (`c5-t1` e `c5-t2`), com três revisores e não com a revisão completa.
+  - Sem execução até o I1: etapa 9; correção até o G2 a partir da revisão completa; OpenCode. As duas primeiras foram feitas no I3 (VALIDATION.md).
+  - `EGM_VALIDATED_VERSION` passou a 0.2.0 no I3, só para o Claude Code.
 
 ### Classificação das pendências
 
@@ -315,7 +316,7 @@ Defeito comprovado: contradiz o texto ou o comportamento esperado, com reproduç
 | Defeito comprovado | O setup afirma, sem ressalva, que `docker compose -p` separa volumes; não separa volume de nome fixo ou externo, `container_name` nem portas (A13) | Confirmado no I6; texto atual conferido | MEL-015, MEL-120 | I4 |
 | Defeito comprovado | "CA01 a CA03" é recusado, por faltar o CA02, e "CA01: pendente" é aceito como evidência (A14) | Regra do verificador executada com os dois textos | MEL-119 | I4 |
 | Defeito comprovado | A aprovação de arquitetura pede o "hash da versão revisada" sem dizer como calculá-lo (A16) | Texto atual conferido | MEL-117 | I4 |
-| Defeito comprovado | O README cita só a 0.1.1 como última revisão completa do EGM em sessão, no mesmo escopo (etapas 5 a 8) já exercitado com a 0.2.0 | README e transcrições | MEL-032 | I3 |
+| Defeito comprovado | O README citava só a 0.1.1 como última revisão completa do EGM em sessão, no mesmo escopo (etapas 5 a 8) já exercitado com a 0.2.0. Corrigido no I3 | README e transcrições | MEL-032 | I3 |
 | Defeito comprovado | O setup não dizia que o agente vê só `name` e URL das fontes; versão e endereço postos em `description` se perdiam. Corrigido no I2 | Código do mcpdoc 0.0.10 e lista devolvida pelo servidor real | MEL-115 | I2 |
 | Defeito comprovado | O setup dizia que o servidor do `.mcp.json` sempre pede aprovação; `claude -p` o carrega sem perguntar. Corrigido no I2 | Documentação do Claude Code e três sessões `claude -p`, com o servidor carregado do projeto sem pergunta | MEL-115 | I2 |
 | Limitação conhecida | A política não pedia que a falha do provedor de documentação fosse declarada; 2 de 4 respostas a omitiram. Texto ajustado no I2; na q5 o agente declarou a falha | Transcrições q1 a q5 | MEL-115 | I2 |
@@ -323,10 +324,10 @@ Defeito comprovado: contradiz o texto ou o comportamento esperado, com reproduç
 | Limitação conhecida | O mcpdoc apaga trechos com tags dos blocos de código; exemplos de componentes Vue chegam vazios | Página do `v-model` na q3 comparada com o original | MEL-115 | Sem correção prevista |
 | Limitação conhecida | Páginas longas do Laravel chegam como sumário e pedem uma segunda busca | Teste direto do servidor | MEL-115 | I2 |
 | Limitação conhecida | As skills do EGM só abrem por comando da pessoa; o adaptador do OpenCode é experimental | Contrato da versão instalada | MEL-032 | I3 |
-| Limitação conhecida | No EGM, o padrão de spec trata falta de alternativas como bloqueador; a etapa 8 aceita 2 ou 3 linhas | Relatório da segunda rodada | MEL-032 | I3 |
+| Limitação conhecida | No EGM, o padrão de spec trata falta de alternativas como bloqueador; a etapa 8 aceita 2 ou 3 linhas. No I3, o template da spec passou a pedir a alternativa rejeitada no Strict | Relatório da segunda rodada | MEL-032 | I3 |
 | Limitação conhecida | O guard não cobre shell; origem do parecer e autoria humana não são comprováveis | I6 a I6-R8 | MEL-054, MEL-124 | Sem correção prevista |
 | Validação faltante | Aprovação do servidor na sessão interativa do Claude Code | Não exercitada: no projeto de teste os servidores constam como recusados | MEL-115 | I7 |
-| Validação faltante | EGM 0.2.0: etapa 9 e ciclo completo de correção até o G2; falta também definir o critério para mudar `EGM_VALIDATED_VERSION` | Não executada | MEL-032 | I3 |
+| Validação faltante | EGM 0.2.0: etapa 9, correção até o G2 e critério de versão validada. Feito no I3, com `EGM_VALIDATED_VERSION` em 0.2.0 só para o Claude Code. Restam OpenCode, outros modelos e aprovação humana real | VALIDATION.md, seção I3 | MEL-032 | I3 |
 | Validação faltante | OpenCode com modelo, sessão real depois de atualizar, WSL | Não executada | MEL-023, MEL-039 | I7 |
 | Validação faltante | Demais restos do MEL-127 e do MEL-129; aviso que `report --resume` omite após `tool-update` | Só registro anterior; reproduzir antes de corrigir | MEL-127, MEL-129 | I4 |
 

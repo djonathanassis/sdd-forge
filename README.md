@@ -195,7 +195,7 @@ UPD-03: 86/86 testes offline aprovados em duas execuções reportadas pelo autor
 
 ## EGM
 
-Integração opcional. Referência: **EGM 0.2.0**, commit `95a088f4348798a1e0053d026d27d9b4b81ec613` (registrada em `DEPENDENCIES`). Contrato e carregamento foram conferidos; a última revisão completa exercitada em sessão foi com o 0.1.1. Veja o incremento 25 em [VALIDATION.md](VALIDATION.md).
+Integração opcional. Referência: **EGM 0.2.0**, commit `95a088f4348798a1e0053d026d27d9b4b81ec613` (registrada em `DEPENDENCIES`). A revisão completa da spec (etapas 5 a 8) foi exercitada em sessão com ela no Claude Code, em amostra pequena e com aprovações simuladas; o OpenCode não foi validado. Alcance e limites: seção I3 da v0.7.23 em [VALIDATION.md](VALIDATION.md).
 
 **Claude Code: você instala e atualiza o plugin.** O `install.sh` não altera plugins, marketplaces nem ativação; apenas mostra os comandos e retorna 2, porque a integração fica pendente. Use `--no-egm` se já instalou ou não quer o EGM. O commit fixado requer Claude Code 2.1.324 ou posterior e evita a branch principal upstream, que também declara 0.2.0 com conteúdo diferente.
 
@@ -217,7 +217,7 @@ Atualização ou troca de origem, com marketplace `egm` já registrado: execute 
 
 Conferência: em `claude plugin list --json`, `egm@egm` deve aparecer com `"enabled": true` e sem `errors`. O `sdd-doctor` compara o commit registrado com a referência. Se o plugin continuar desabilitado após instalar, o `settings.json` pode estar inválido; confira com `claude doctor`.
 
-Sem EGM, o núcleo SDD funciona normalmente; no Strict, G2 usa a revisão humana registrada. No modo local, acrescente `--scope project` ou `--scope local` aos comandos, no diretório do projeto. Use Claude Code 2.1.271 ou posterior e verifique permissões/isolamento. Skills EGM podem exigir invocação explícita pelo usuário. Não simule revisores.
+Sem EGM, o núcleo SDD funciona normalmente; no Strict, G2 usa a revisão humana registrada. No modo local, acrescente `--scope project` ou `--scope local` aos comandos, no diretório do projeto. Use Claude Code 2.1.271 ou posterior e verifique permissões/isolamento. Skills EGM podem exigir invocação explícita pelo usuário. Em execução sem interação (`claude -p`), libere a leitura das pastas `agents`, `docs`, `resources` e `skills` do plugin em `permissions.allow`, no formato `Read(//<caminho absoluto do plugin>/docs/**)`; o caminho é o `installPath` de `claude plugin list --json`. Não simule revisores.
 
 OpenCode: a documentação do EGM descreve um adaptador experimental para **1.18.29**, não para V2. Não há downgrade automático. Se desejar testar esse candidato, revise e selecione o commit completo no repositório oficial e execute:
 

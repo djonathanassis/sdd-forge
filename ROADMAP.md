@@ -2,13 +2,13 @@
 
 ## Ciclo v0.7.23 — Efficiency, Simplicity & Integration Stability
 
-Autorizado em 2026-12-30, na branch `feature/v0.7.23`, a partir da `main` em `60a945f` (código idêntico ao da tag `v0.7.22`). Objetivo: metodologia simples, confiável e produtiva, com limitações transparentes. I1 concluído e I2 autorizado; cada incremento seguinte pede autorização própria.
+Autorizado em 2026-12-30, na branch `feature/v0.7.23`, a partir da `main` em `60a945f` (código idêntico ao da tag `v0.7.22`). Objetivo: metodologia simples, confiável e produtiva, com limitações transparentes. I1 e I2 concluídos, I3 autorizado; cada incremento seguinte pede autorização própria.
 
 | ID | Incremento | Backlog | Critério de avanço | Estado |
 | --- | --- | --- | --- | --- |
 | I1 | Diagnóstico e baseline de produtividade | MEL-103, MEL-063 | Pendências classificadas com evidência; baseline medida em sessões reais já gravadas; benchmark e orçamento aprovados | Concluído em 2026-12-30; diagnóstico no BACKLOG |
 | I2 | Estabilização do MCPDoc e documentação sob demanda | MEL-115, MEL-116 | Mesmas perguntas com os dois provedores, resposta correta e contexto medido; fonte fora do ar exercitada; decisão de manter, reduzir ou retirar o MCPDoc | Implementado; q1 a q3 comparadas e fonte fora do ar (q5) exercitada com agente. Decisão: reduzir a opcional, só a pedido, ainda experimental. Pendentes: aprovação na sessão interativa e consulta no OpenCode |
-| I3 | Estabilização do EGM 0.2.0 | MEL-032 | Critério de versão validada escrito antes da rodada; etapa 9 exercitada com spec que tenha plano detalhado; G2 fechado pelo SDD após a correção dos achados | Não iniciado |
+| I3 | Estabilização do EGM 0.2.0 | MEL-032 | Critério de versão validada escrito antes da rodada; etapa 9 exercitada em um `plan.md` real; G2 fechado pelo SDD após a correção dos achados | Implementado; V1 a V6 atendidos no Claude Code, com aprovações simuladas; `EGM_VALIDATED_VERSION` em 0.2.0. OpenCode não validado |
 | I4 | Simplificação das skills e da governança | MEL-030, MEL-008 | Menos tokens obrigatórios por tarefa, sem perder regra nem teste; 11 skills, três perfis e G0–G4 preservados | Não iniciado |
 | I5 | Setup inteligente | MEL-102 | Recomendações contextuais somente leitura, aprovação por diff, nada instalado por rotina | Não iniciado |
 | I6 | Eficiência de contexto e economia de tokens | MEL-030, MEL-103 | Ganho medido contra a baseline do I1, sem regressão de TDD, revisão, G4 ou C9 | Não iniciado |
