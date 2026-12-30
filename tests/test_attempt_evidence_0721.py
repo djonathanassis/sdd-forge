@@ -3,6 +3,7 @@ import json
 import sys
 import unittest
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import open_earlier
 import test_criterion_evidence_0721 as criterion_fixture
 
 
@@ -18,8 +19,8 @@ class AttemptEvidence(unittest.TestCase):
 
     def init(self, criterion, linked=True):
         flags = ['--attempt-evidence'] if linked else []
-        self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence',
-                  '--criterion-evidence', *flags, '--criterion', criterion, '--ref', 'plan')
+        open_earlier(self.root, self.journal, '--observe-writes', '--review-verdicts', '--red-evidence',
+                     '--criterion-evidence', *flags, '--criterion', criterion, '--ref', 'plan')
 
     def cmd(self, kind, ref, script='pass', *extra, expected=0):
         return self.call(kind, '--ref', ref, *extra, '--', sys.executable, '-c',

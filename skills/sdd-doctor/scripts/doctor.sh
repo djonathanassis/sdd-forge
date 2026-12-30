@@ -4,8 +4,8 @@ set -u
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 RELEASE="$(cat "$HERE/VERSION" 2>/dev/null || printf UNKNOWN)"
 CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-AGENT=opencode; SCOPE=global; PROJECT=''; CORE=0; NO_MATT=0; NO_EGM=0; NO_UNTANGLE=0; ERR=0; WARN=0; INSTALL_CHECK=0; PREP_WARN=0
-usage(){ printf '%s\n' 'doctor.sh [--agent opencode|claude-code] [--global|--project PATH] [--core-only] [--no-matt] [--no-egm] [--no-untangle] [--install-check]' '0: sem bloqueios/avisos detectados; 1: erro impeditivo; 2: diagnóstico parcial/aviso. UNKNOWN não comprova funcionamento.'; }
+AGENT=opencode; SCOPE=global; PROJECT=''; CORE=0; NO_MATT=0; NO_EGM=0; NO_UNTANGLE=0; NO_PONYTAIL=0; ERR=0; WARN=0; INSTALL_CHECK=0; PREP_WARN=0
+usage(){ printf '%s\n' 'doctor.sh [--agent opencode|claude-code] [--global|--project PATH] [--core-only] [--no-matt] [--no-egm] [--no-untangle] [--no-ponytail] [--install-check]' '0: sem bloqueios/avisos detectados; 1: erro impeditivo; 2: diagnóstico parcial/aviso. UNKNOWN não comprova funcionamento.'; }
 report(){ local level="$1"; shift; printf '[%s] %s\n' "$level" "$*"; case "$level" in ERROR) ERR=$((ERR+1));; WARN) WARN=$((WARN+1));; esac; }
 prep_warn(){ report WARN "$*"; PREP_WARN=$((PREP_WARN+1)); }
 bad(){ report ERROR "$*"; exit 1; }
@@ -18,12 +18,13 @@ while (($#)); do
  --no-matt) NO_MATT=1; shift;;
  --no-egm) NO_EGM=1; shift;;
  --no-untangle) NO_UNTANGLE=1; shift;;
+ --no-ponytail) NO_PONYTAIL=1; shift;;
  --install-check) INSTALL_CHECK=1; shift;;
  -h|--help) usage; exit 0;;
  *) bad "Argumento inválido: $1";;
  esac
 done
-if ((CORE)); then NO_MATT=1; NO_EGM=1; NO_UNTANGLE=1; fi
+if ((CORE)); then NO_MATT=1; NO_EGM=1; NO_UNTANGLE=1; NO_PONYTAIL=1; fi
 case "$AGENT" in
  opencode) BIN=opencode; GLOBAL="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"; LOCAL=.opencode;;
  claude-code) BIN=claude; GLOBAL="$CLAUDE_HOME/skills"; LOCAL=.claude;;
@@ -64,7 +65,7 @@ PLUGIN_RECORDS=''; ACTIVE_EGM=0
 if [[ "$AGENT" == claude-code ]]; then
  printf '\n--- Plugins Claude (configuração, não sessão) ---\n'
  if command -v python3 >/dev/null 2>&1 && [[ -f "$HERE/scripts/claude_plugins.py" ]]; then
-  PLUGIN_RECORDS="$(python3 "$HERE/scripts/claude_plugins.py" "$CLAUDE_HOME" "$PROJECT" "${OWN[@]}" "${MATT[@]}" "${EGM[@]}" simplify untangle-codebase)" || report WARN 'Inventário JSON incompleto; confira /plugin'
+  PLUGIN_RECORDS="$(python3 "$HERE/scripts/claude_plugins.py" "$CLAUDE_HOME" "$PROJECT" "${OWN[@]}" "${MATT[@]}" "${EGM[@]}" simplify untangle-codebase ponytail)" || report WARN 'Inventário JSON incompleto; confira /plugin'
   while IFS=$'\t' read -r tag name key ver scope state path; do
    if [[ "$tag" == NOTE ]]; then report UNKNOWN "$name"; fi
    if [[ "$tag" == SKILL ]]; then
@@ -189,6 +190,15 @@ fi
 kind=external; ((NO_UNTANGLE)) && kind=optional
 inspect untangle-codebase "$kind"
 report UNKNOWN 'Untangle: disponibilidade e modo seguro exigem confirmação na sessão; análise Brownfield nativa permanece disponível.'
+printf '\n--- Ponytail ---\n'
+if [[ -f "$HERE/DEPENDENCIES" ]]; then sed -n 's/^PONYTAIL_DEFAULT_REF=/[INFO] Ponytail ref padrão (não comprova a instalada): /p' "$HERE/DEPENDENCIES"; fi
+RECEIPT="$(dirname -- "$DEST")/modular-sdd-ponytail-ref"
+if [[ -f "$RECEIPT" && ! -L "$RECEIPT" ]]; then
+ ref="$(cat "$RECEIPT")"; if [[ "$ref" =~ ^[0-9a-fA-F]{40}$ ]]; then report INFO "Ponytail ref registrada na última instalação: $ref (não comprova integridade atual)"; fi
+fi
+kind=external; ((NO_PONYTAIL)) && kind=optional
+inspect ponytail "$kind"
+report UNKNOWN 'Ponytail: invocação real, origem carregada e compatibilidade exigem confirmação na sessão; hook ou presença no disco não comprovam uso.'
 printf '\n--- EGM ---\n'
 EGM_VERSION=''; EGM_REF=''
 if [[ -f "$HERE/DEPENDENCIES" ]]; then
@@ -250,6 +260,33 @@ if [[ "$SCOPE" == project ]]; then
   else docker_pending 'Docker Compose (docker compose) indisponível ou versão não confirmada'; fi
  else docker_pending 'Docker CLI não encontrado'; fi
  report UNKNOWN 'Daemon, contexto local autorizado, include e execução dentro de containers não verificados; confirme na sessão antes de executar a aplicação.'
+ # Structural apps/ governance: only runs when '## Aplicações' is declared; layout evidence, not agent loading.
+ if command -v python3 >/dev/null 2>&1 && [[ -f "$PROJECT/AGENTS.md" ]]; then
+  while IFS= read -r line; do
+   case "$line" in
+    '[ERROR] '*) report ERROR "${line#\[ERROR\] }";;
+    '[WARN] '*'CLAUDE.md sem linha @AGENTS.md'*) if [[ $AGENT == claude-code ]]; then report WARN "${line#\[WARN\] }"; else report INFO "${line#\[WARN\] } (só afeta Claude Code)"; fi;;
+    '[WARN] '*) report WARN "${line#\[WARN\] }";;
+    '[INFO] '*) report INFO "${line#\[INFO\] }";;
+   esac
+  done < <(python3 -I "$HERE/scripts/check-apps.py" "$PROJECT" 2>/dev/null || true)
+ fi
+ if command -v python3 >/dev/null 2>&1; then
+  while IFS= read -r line; do
+   case "$line" in
+    '[ERROR] '*) report ERROR "MCPDoc: ${line#\[ERROR\] }";;
+    '[WARN] '*) report WARN "MCPDoc: ${line#\[WARN\] }";;
+    '[INFO] '*) report INFO "MCPDoc: ${line#\[INFO\] }";;
+   esac
+  done < <(python3 -I "$HERE/scripts/mcpdoc.py" check "$PROJECT" 2>/dev/null || true)
+ fi
+ line="$(python3 -I "$HERE/../sdd-implement/scripts/guard_status.py" "$PROJECT/$LOCAL" 2>/dev/null || true)"
+ case "$line" in
+  '[OK] '*) report OK "${line#\[OK\] }";;
+  '[INFO] '*) report INFO "${line#\[INFO\] }";;
+  '[WARN] '*) report WARN "${line#\[WARN\] }";;
+  *) report UNKNOWN 'Guard: estado não conferido';;
+ esac
  for f in docs/agents/issue-tracker.md docs/agents/domain.md; do if [[ -f "$PROJECT/$f" ]]; then report INFO "$f presente; conteúdo não validado"; else if ((NO_MATT)); then report INFO "$f ausente; Matt opcional neste diagnóstico"; else prep_warn "$f ausente; configuração Matt pode estar pendente"; fi; fi; done
  for f in CONTEXT.md GLOSSARY.md docs/concepts_brief.md docs/hld.md docs/lld.md docs/roadmap.md docs/adr docs/features; do if [[ -e "$PROJECT/$f" ]]; then report INFO "$f presente"; else report INFO "$f ainda não existe no caminho padrão (pode ser criado quando necessário)"; fi; done
 else report INFO 'Escopo global: configuração de projeto não inspecionada; use --project PATH para isso.'; fi

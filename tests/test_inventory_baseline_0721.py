@@ -3,14 +3,18 @@
 New journals record "inventory": "present" and hash only files on disk; journals
 without it (original verifier) keep the original fingerprint. Not semantic review.
 """
+from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 from test_distribution import SKILLS
@@ -26,6 +30,30 @@ def original_verifier():
     if hashlib.sha256(ORIGINAL.read_bytes()).hexdigest() != ORIGINAL_SHA256:
         raise AssertionError("fixture do verificador original alterada: " + ORIGINAL.name)
     return ORIGINAL
+
+
+def open_earlier(root, journal, *args, data=None):
+    """Journal opened before --integrations and --profile were required, with the 0.7.21 inventory mode."""
+    subprocess.run([sys.executable, str(original_verifier()), "init", str(journal), *args], cwd=root, check=True,
+                   capture_output=True, text=True, input=json.dumps(data) if data is not None else None)
+    journal.write_text(json.dumps(json.loads(journal.read_text()) | {"inventory": "present"}) + "\n")
+    journal.chmod(0o600)
+
+
+def regularize_earlier(root, journal, action, args):
+    """A journal opened before --profile and --integrations closes only after an explicit regularization."""
+    text = journal.read_text() if action == "close" and args[0] == "ATENDIDO" else ""
+    if text and "integrations" not in json.loads(text.splitlines()[0]) and '"type": "regularize"' not in text:
+        subprocess.run([sys.executable, str(SCRIPT), "regularize", str(journal), "--profile", "light", "--integrations",
+                        "core-only", "--authorization", "fixture", "--ref", "fixture"], cwd=root, check=True, capture_output=True)
+
+
+ORIGIN = ("--standards-origin", "subagent", "--spec-origin", "subagent")
+
+
+def signed(started, text):
+    """A reviewer's report naming the target that review-start printed."""
+    return text.replace("SDD-REVIEW:", "SDD-TARGET: " + started.split("ALVO SHA-256: ")[1].split()[0] + "\nSDD-REVIEW:")
 
 
 def load_verifier():
@@ -155,38 +183,90 @@ class JournalFlow:
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.state = Path(temp.name).resolve()
-        self.journal = self.state / "journal.jsonl"
+        env = patch.dict(os.environ, {"XDG_STATE_HOME": str(self.state)})
+        env.start()
+        self.addCleanup(env.stop)
+        self.journal = self.state / "sdd-forge/journals/j/journal.jsonl"
+        self.journal.parent.mkdir(parents=True, mode=0o700)
         self.root = self.state / "project"
+        env = patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(self.state / "claude")})
+        env.start()
+        self.addCleanup(env.stop)
         committed_repo(self.root)
-        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence",
-                  "--criterion", "CA1:manual", "--ref", "plan")
+        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",
+                  "--profile", "light", "--criterion", "CA1:manual", "--ref", "plan")
 
     script = SCRIPT
+    regularizes = True  # False where the test is about the regularization itself
+
+    def earlier(self, *args):
+        open_earlier(self.root, self.journal, *args)
+
+    def earlier_for_delivery(self):
+        """delivery() documents the task after init with a short ID; journals with a mode refuse that."""
+        self.journal.unlink()
+        self.earlier("--observe-writes", "--review-verdicts", "--target-evidence", "--criterion", "CA1:manual", "--ref", "plan")
 
     def call(self, action, *args, expected=0, data=None):
+        if action == "init" and "strict" in args and self.script == SCRIPT:
+            self.install_guarded()
+        if self.regularizes and self.script in (SCRIPT, self.guarded):  # the original verifier does not know the event
+            regularize_earlier(self.root, self.journal, action, args)
         p = subprocess.run([sys.executable, str(self.script), action, str(self.journal), *args],
                            cwd=self.root, text=True, capture_output=True,
                            input=json.dumps(data) if data is not None else None)
         self.assertEqual(p.returncode, expected, p.stdout + p.stderr)
         return p.stdout
 
+    guarded = None
+
+    def install_guarded(self):
+        """Strict asks for the guard: use the verifier from an ignored project installation, as an agent would."""
+        with (self.root / ".git/info/exclude").open("a") as stream:
+            stream.write(".claude/\n")
+        shutil.copytree(SCRIPT.parents[1], self.root / ".claude/skills/sdd-implement")
+        subprocess.run([sys.executable, "-B", str(SCRIPT.parents[3] / "scripts/guard.py"), "install", "claude-code", str(self.root)],
+                       check=True, capture_output=True)
+        self.guarded = self.script = self.root / ".claude/skills/sdd-implement/scripts/check-execution.py"
+
     def mark(self, action, *args, expected=0):
         return self.call(action, "--ref", "fixture", *args, expected=expected)
 
-    def review(self):
-        self.mark("manual", "--ca", "CA1")
+    def transcript(self, axis, *blocks, agent=None, **row):
+        """A subagent transcript as Claude Code stores it, one assistant message per block."""
+        path = self.state / f"claude/projects/p/s/subagents/agent-{axis}.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rows = [{"type": "user"}] + [
+            {"type": "assistant", "isSidechain": True, "agentId": agent or "agent-" + axis, "cwd": str(self.root),
+             "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "message": {
+                 "id": str(n), "content": [block if isinstance(block, dict) else {"type": "text", "text": block}]}, **row}
+            for n, block in enumerate(blocks)]
+        path.write_text("\n".join(map(json.dumps, rows)))
+        return path
+
+    def review(self, cid="CA1", proven=False):
+        self.mark("manual", "--ca", cid)
         self.mark("read", "--name", "revisao")
-        self.mark("review-start")
+        started = self.mark("review-start")
         a, b = self.state / "standards.txt", self.state / "spec.txt"
-        a.write_text("Standards\nSDD-REVIEW: PASS\n")
-        b.write_text("Spec\nSDD-REVIEW: PASS\n")
-        self.call("review-result", "--standards", "a", "--spec", "b",
-                  "--standards-file", str(a), "--spec-file", str(b), "--ref", "review")
+        a.write_text(signed(started, "Standards\nSDD-REVIEW: PASS\n"))
+        b.write_text(signed(started, "Spec\nSDD-REVIEW: PASS\n"))
+        for path in (a, b):
+            self.transcript(path.stem, path.read_text())
+        self.call("review-result", "--standards", "a", "--spec", "b", "--ref", "review",
+                  *(("--standards-transcript", "standards", "--spec-transcript", "spec") if proven else
+                    ("--standards-file", str(a), "--spec-file", str(b))),
+                  *(ORIGIN if "reviewer_origin" in self.journal.read_text() else ()))
         self.mark("read", "--name", "verificacao")
 
     def finish(self, close=True):
         self.call("verify", "--ref", "verify", "--", sys.executable, "-c", "pass")
-        self.mark("handoff")
+        report = subprocess.run([sys.executable, str(self.script), "report", str(self.journal)],
+                                cwd=self.root, text=True, capture_output=True)
+        notices = json.loads(report.stdout).get("notices") or {}  # a removed file has to be acknowledged
+        for item in notices.get("items", []):
+            self.assertRegex(item, "^arquivo excluído: ")
+        self.mark("handoff", *(["--ack-notices", notices["sha256"]] if notices.get("items") else []))
         if close:
             self.call("close", "ATENDIDO", "checked")
 
@@ -247,6 +327,7 @@ class JournalInventory(JournalFlow, unittest.TestCase):
         self.call("check", expected=1)
 
     def test_delivery_with_removal_then_commit_passes(self):
+        self.earlier_for_delivery()
         (self.root / "a.txt").unlink()
         task, roadmap = self.delivery(changed=("a.txt",))
         self.deliver(task, roadmap)
@@ -256,6 +337,7 @@ class JournalInventory(JournalFlow, unittest.TestCase):
         self.call("check", "--historical")
 
     def test_delivery_with_rename_then_commit_passes(self):
+        self.earlier_for_delivery()
         (self.root / "b.txt").rename(self.root / "c.txt")
         task, roadmap = self.delivery(changed=("b.txt", "c.txt"))
         self.deliver(task, roadmap)
@@ -265,6 +347,7 @@ class JournalInventory(JournalFlow, unittest.TestCase):
         self.call("check", "--historical")
 
     def test_delivery_removal_of_delivery_file_is_refused(self):
+        self.earlier_for_delivery()
         task, roadmap = self.delivery()
         self.review()
         self.finish(close=False)
@@ -325,8 +408,8 @@ class AuditR1(JournalFlow, unittest.TestCase):
         if commit:
             git(self.root, "add", "-A")
             git(self.root, "commit", "-q", "-m", "fixture")
-        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence",
-                  "--criterion", "CA1:manual", "--ref", "plan")
+        self.call("init", "--observe-writes", "--review-verdicts", "--target-evidence", "--integrations", "core-only",
+                  "--profile", "light", "--criterion", "CA1:manual", "--ref", "plan")
 
     def tracked_ignored(self, name):
         def prepare():
@@ -424,6 +507,7 @@ class AuditR1(JournalFlow, unittest.TestCase):
 
     def test_record_delivery_refuses_inventory_and_scope_changes(self):
         self.tracked_ignored("vendor/code.py")
+        self.earlier_for_delivery()
         task, roadmap = self.delivery()
         self.review()
         self.finish(close=False)

@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 import unittest
 import test_tool_evidence_0721 as fixture
+from test_inventory_baseline_0721 import ORIGIN, open_earlier, regularize_earlier, signed
 
 AUTH = "usuário aprovou plano rev. 3: CA1 new -> regression"
 LEGACY_0720 = Path(__file__).resolve().parents[1] / 'migration/v0.7.20/sdd-implement/scripts/check-execution.py'
@@ -24,14 +25,23 @@ class Reclassify(unittest.TestCase):
         self.journal.unlink()
         self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence', '--criterion-evidence',
                   '--reference-evidence', '--target-evidence', '--attempt-evidence', '--tool-evidence',
+                  '--integrations', 'core-only', '--profile', 'light',
                   '--criterion', 'CA1:new', '--criterion', 'CA2:new', '--ref', 'plan')
         self.mark('tdd')
         self.n = 0
 
     def write(self, name='test.php', ca='CA1', kind='test-write', material=(), expected=0):
         self.n += 1
-        (self.root / name).write_text(f'content {self.n}')
-        return self.mark(kind, *(('--ca', ca) if ca else ()), '--path', name, *material, expected=expected)
+        path = self.root / name
+        before = path.read_text() if path.exists() else None
+        path.write_text(f'content {self.n}')
+        out = self.mark(kind, *(('--ca', ca) if ca else ()), '--path', name, *material, expected=expected)
+        if expected:  # refused: undo it, since the next Red requires every write to be recorded
+            if before is None:
+                path.unlink()
+            else:
+                path.write_text(before)
+        return out
 
     def change(self, ca='CA1', name='app.php'):
         self.write(name, ca, 'change', ('--material', 'yes', '--environment', 'no'))
@@ -69,10 +79,11 @@ class Reclassify(unittest.TestCase):
         out = self.mark('review-start', expected=expected)
         if not expected:
             a, b = self.state / 'standards.md', self.state / 'spec.md'
-            a.write_text('Standards\nSDD-REVIEW: PASS\n')
-            b.write_text('Spec\nSDD-REVIEW: PASS\n')
+            a.write_text(signed(out, 'Standards\nSDD-REVIEW: PASS\n'))
+            b.write_text(signed(out, 'Spec\nSDD-REVIEW: PASS\n'))
             self.call('review-result', '--standards', 's', '--spec', 'p',
-                      '--standards-file', str(a), '--spec-file', str(b), '--ref', 'review')
+                      '--standards-file', str(a), '--spec-file', str(b), '--ref', 'review',
+                      *(ORIGIN if "reviewer_origin" in self.journal.read_text() else ()))
         return out
 
     def finish(self, expected=0):
@@ -254,6 +265,17 @@ class Reclassify(unittest.TestCase):
             out = self.call('check', expected=2 if refused else 1)  # control: only tool mismatch pending
             (self.assertIn if refused else self.assertNotIn)('tool-update exige', out)
 
+    def test_tool_update_reports_a_reference_the_earlier_skill_did_not_have(self):
+        header, *rows = self.journal.read_text().splitlines()
+        header = json.loads(header)
+        new = 'references/evidencias-casos.md'
+        header['tool_manifest'] = {k: v for k, v in header['tool_manifest'].items() if k != new}
+        self.journal.write_text('\n'.join([json.dumps(header), *rows]) + '\n')
+        self.tool_update()
+        tool = self.report()['tool_integrity']
+        self.assertEqual('match', tool['status'])
+        self.assertEqual([new], tool['updates'][0]['changed'])
+
     def handed_off(self):
         self.stuck()
         self.other_done()
@@ -339,8 +361,12 @@ class Reclassify(unittest.TestCase):
     def test_a3_reclassify_requires_target_evidence_with_seven_modes(self):
         self.journal.unlink()
         self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence', '--criterion-evidence',
-                  '--reference-evidence', '--attempt-evidence', '--tool-evidence',
-                  '--criterion', 'CA1:new', '--ref', 'plan')
+                  '--reference-evidence', '--attempt-evidence', '--tool-evidence', '--target-evidence',
+                  '--integrations', 'core-only', '--profile', 'light', '--criterion', 'CA1:new', '--ref', 'plan')
+        header = json.loads(self.journal.read_text())  # journal opened when target evidence was optional
+        for key in ('target_evidence', 'copy_sequence_evidence', 'integrations', 'profile'):
+            header.pop(key)
+        self.journal.write_text(json.dumps(header) + '\n')
         self.mark('tdd')
         self.write()
         self.red('born green')
@@ -530,7 +556,7 @@ class PlainJournal(unittest.TestCase):
 
     def test_reclassify_requires_target_evidence(self):
         self.journal.unlink()
-        self.call('init', '--criterion', 'CA1:new', '--ref', 'plan')
+        open_earlier(self.root, self.journal, '--criterion', 'CA1:new', '--ref', 'plan')
         self.call('event', data={'kind': 'tdd', 'ref': 'x'})
         self.call('event', data={'kind': 'test-write', 'ids': ['CA1'], 'ref': 'x'})
         self.call('red', '--ref', 'r', '--ca', 'CA1', '--', sys.executable, '-c', 'pass', expected=2)
@@ -540,7 +566,7 @@ class PlainJournal(unittest.TestCase):
 
     def test_r4_m1_reserved_fields_checked_on_read(self):
         self.journal.unlink()
-        self.call('init', '--criterion', 'CA1:new', '--ref', 'plan')  # untyped read allowed here
+        open_earlier(self.root, self.journal, '--criterion', 'CA1:new', '--ref', 'plan')  # untyped read allowed here
         reserved_fields_refused(self, 'read', name='revisao')
 
 
@@ -560,12 +586,13 @@ class LegacyReceiptField(unittest.TestCase):
         (root / 'a.txt').write_text('x')
 
         def run(action, *args, data=None, expected=0):
+            regularize_earlier(root, journal, action, args)
             p = subprocess.run([sys.executable, str(fixture.fixture.SCRIPT), action, str(journal), *args], cwd=root,
                                text=True, capture_output=True, input=json.dumps(data) if data is not None else None)
             self.assertEqual(p.returncode, expected, p.stdout + p.stderr)
             return p.stdout
 
-        run('init', '--criterion', 'CA1:manual', '--ref', 'plan')
+        open_earlier(root, journal, '--criterion', 'CA1:manual', '--ref', 'plan')
         self.assertIn('--receipt reservado ao red-reject',
                       run('event', data={'kind': 'manual', 'id': 'CA1', 'ref': 'prova', 'receipt': 1}, expected=2))
         run('event', data={'kind': 'manual', 'id': 'CA1', 'ref': 'prova'})

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import unittest
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import ORIGIN, open_earlier, signed
 
 
 class TargetEvidence(unittest.TestCase):
@@ -16,21 +17,22 @@ class TargetEvidence(unittest.TestCase):
     def setUp(self):
         fixture.ObservedWrites.setUp(self)
         self.journal.unlink()
-        self.call('init', '--observe-writes', '--review-verdicts', '--target-evidence',
+        self.call('init', '--observe-writes', '--review-verdicts', '--target-evidence', '--integrations', 'core-only',
+                  '--profile', 'light',
                   '--criterion', 'CA1:manual', '--ref', 'plan')
 
     def start_review(self, expected=0):
         self.mark('manual', '--ca', 'CA1')
         self.mark('read', '--name', 'revisao')
-        self.mark('review-start', expected=expected)
+        return self.mark('review-start', expected=expected)
 
     def review(self):
-        self.start_review()
+        started = self.start_review()
         a, b = self.state / 'standards.txt', self.state / 'spec.txt'
-        a.write_text('Standards\nSDD-REVIEW: PASS\n')
-        b.write_text('Spec\nSDD-REVIEW: PASS\n')
+        a.write_text(signed(started, 'Standards\nSDD-REVIEW: PASS\n'))
+        b.write_text(signed(started, 'Spec\nSDD-REVIEW: PASS\n'))
         self.call('review-result', '--standards', 'a', '--spec', 'b',
-                  '--standards-file', str(a), '--spec-file', str(b), '--ref', 'review')
+                  '--standards-file', str(a), '--spec-file', str(b), '--ref', 'review', *ORIGIN)
         self.mark('read', '--name', 'verificacao')
 
     def finish(self):
@@ -68,7 +70,8 @@ class TargetEvidence(unittest.TestCase):
         finder = self.root / '.DS_Store'
         finder.write_text('tracked')
         subprocess.run(['git', 'add', '.DS_Store'], cwd=self.root, check=True)
-        self.call('init', '--observe-writes', '--review-verdicts', '--target-evidence',
+        self.call('init', '--observe-writes', '--review-verdicts', '--target-evidence', '--integrations', 'core-only',
+                  '--profile', 'light',
                   '--criterion', 'CA1:manual', '--ref', 'plan')
         finder.write_text('changed')
         self.start_review(expected=2)
@@ -107,7 +110,8 @@ class TargetEvidence(unittest.TestCase):
         private = self.state / 'private'
         private.mkdir(mode=0o700)
         self.journal = private / 'journal.jsonl'
-        self.call('init', '--observe-writes', '--review-verdicts', '--target-evidence',
+        self.call('init', '--observe-writes', '--review-verdicts', '--target-evidence', '--integrations', 'core-only',
+                  '--profile', 'light',
                   '--criterion', 'CA1:manual', '--ref', 'plan')
 
     def test_copy_real_cwd_and_receipts_survive_removal(self):
@@ -179,7 +183,7 @@ class TargetEvidence(unittest.TestCase):
 
     def test_legacy_finder_scope_unchanged(self):
         self.journal.unlink()
-        self.call('init', '--observe-writes', '--review-verdicts',
+        open_earlier(self.root, self.journal, '--observe-writes', '--review-verdicts',
                   '--criterion', 'CA1:manual', '--ref', 'old')
         self.review()
         self.finish()

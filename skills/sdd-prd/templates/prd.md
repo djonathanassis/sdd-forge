@@ -1,10 +1,10 @@
 # PRD — <ID e nome da funcionalidade>
 
 Data: <AAAA-MM-DD> · Autor: <autor> · Status: rascunho
-Fontes: <links reais para brief, roadmap e decisões>
+Fontes: <links reais para brief, roadmap e decisões, revisão ou evidência vigente>
 
 ## 1. Objetivo e escopo
-<!-- Problema, valor, atores, jornada, incluído/excluído, restrições e dependências. Referencie métricas existentes. Diagrama de jornada somente quando esclarecer comportamento. -->
+<!-- Use o ID da funcionalidade selecionada no roadmap ou registro local autorizado. Problema, valor, atores, jornada, incluído/excluído, restrições e dependências. Referencie métricas existentes. Diagrama de jornada somente quando esclarecer comportamento. -->
 
 ## 2. Requisitos
 | ID | História, requisito ou regra observável | Origem / relação |

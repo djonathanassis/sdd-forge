@@ -1,4 +1,4 @@
-# SDD Forge v0.7.21
+# SDD Forge v0.7.22
 
 **From specification to software.**
 
@@ -6,9 +6,9 @@ A modular and adaptive Spec-Driven Development framework for AI coding agents, w
 
 SDD Forge é o nome do produto; Modular SDD é a metodologia de desenvolvimento com os perfis Light, Standard e Strict. O núcleo contém 11 skills próprias para Claude Code e OpenCode. O OpenCode é uma integração **experimental**: instalação e setup foram exercitados, mas o workflow completo não está validado (ver VALIDATION.md).
 
-**Status desta branch:** v0.7.21 é uma candidata com funcionalidades congeladas; após as correções da auditoria R2 (incrementos 16–20), o CI da candidata funcional `7e755f3` passou nos três ambientes com 381 testes em cada. Incremento 21 consolida a documentação e o protocolo R3. A candidata não está publicada nem validada integralmente; CI do SHA final, testes reais e C9 continuam necessários. Os marcadores identificam a distribuição candidata para ensaiar migração; não use update.sh apontando a uma tag ainda não publicada. OpenCode continua experimental.
+**Status desta versão:** v0.7.22 está preparada para publicação. Só é uma release depois que a tag `v0.7.22` aparecer em [releases](https://github.com/djonathanassis/sdd-forge/releases); até lá, a estável publicada é a v0.7.21. Implementa MEL-111 (A01–A08), MEL-112, MEL-114–126, MEL-130 e MEL-131, com MEL-054, MEL-123, MEL-127 e MEL-129 ainda parciais. O desenvolvimento funcional foi validado no CI 52600863199 (`57a155a`), com Python 3.10 a 3.13 no Linux e 3.13 no macOS. No 3.10, a detecção de `pyproject.toml` do MCPDoc não está disponível. Com agentes reais, no Claude Code: duas tarefas Strict e uma demanda Standard pequena chegaram ao G4, com respostas humanas simuladas. No I6-R8, em 3 de 7 sessões curtas o agente desfez código existente sem autorização; a instrução foi corrigida e, no reteste dos três casos, isso não se repetiu. São três sessões com um só modelo: é indício, não garantia. Leia os limites conhecidos abaixo e VALIDATION.md. OpenCode e MCPDoc são experimentais.
 
-**Histórico estável:** v0.7.20 é a versão estável da distribuição para uso supervisionado no Claude Code, no escopo validado. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
+**Histórico estável:** v0.7.21 (tag `v0.7.21`, 2026-12-19) foi publicada para uso supervisionado no Claude Code, no escopo validado; a v0.7.20 a precede. Consulte as [releases](https://github.com/djonathanassis/sdd-forge/releases) para confirmar a disponibilidade da tag publicada; o checkout por si só não é uma release. OpenCode permanece experimental. O critério C9 de fidelidade das declarações não foi satisfeito integralmente; a estabilidade não significa autonomia integral, autenticação de aprovações ou garantia de cumprimento de gates. Veja VALIDATION.md.
 
 
 Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git para dependências externas. Não requer sudo. Sem Spec Kit. Não cria documentação de projeto durante a instalação.
@@ -23,6 +23,61 @@ Instalador Bash para Linux, macOS e WSL. Requer o agente já instalado e Git par
 
 `--core-only` instala apenas sdd-workflow e dez módulos próprios, sem rede. A instalação padrão baixa as skills selecionadas de Matt Pocock (incluindo dependências e setup) com Git. A referência padrão é o SHA `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; use `--matt-ref REF` para selecionar outra revisão. O commit é mostrado no terminal. Os módulos sdd-hld, sdd-lld, sdd-roadmap, sdd-prd, sdd-spec, sdd-tasks e sdd-plan-task são próprios e inspirados na Full Cycle; substituem sdd-design, sem instalar as skills originais. sdd-implement coordena a execução de uma tarefa autorizada. Preserve a configuração do agente e reinicie a sessão para descobrir os módulos.
 
+## v0.7.22 — A01: descoberta
+
+Para produto novo, o workflow conduz a descoberta e submete o Concepts Brief à aprovação do usuário antes da arquitetura, do roadmap e da primeira spec. Um brief equivalente aprovado é reutilizado. Para mudança localizada, a descoberta é proporcional e permanece na fonte de requisitos existente.
+
+EGM Brainstorm continua a primeira opção compatível. O fallback é a skill externa Product Brief da Full Cycle, com aprofundamento Matt (`grill-me`/`grill-with-docs` manuais ou primitivas invocáveis `grilling`/`domain-modeling`). Nenhuma entrevista é repetida por rotina. Se as integrações não estiverem selecionadas ou disponíveis, o workflow usa seu template nativo e o núcleo continua sem dependência de rede.
+
+**Instalação opcional do Product Brief:** a integração não altera o instalador nem o doctor. Se quiser usá-la, prepare a cópia externa no escopo autorizado:
+1. Consulte o commit fixado e os hashes dos arquivos no [contrato de descoberta](skills/sdd-workflow/references/descoberta.md).
+2. Faça checkout da revisão fixada de devfullcycle/imersao-ia1 em um diretório temporário. Confira os blobs de SKILL.md e assets/product-brief.md com `git hash-object`.
+3. Copie a pasta completa .claude/skills/product-brief para .claude/skills/product-brief (Claude Code) ou .opencode/skills/product-brief (OpenCode) do projeto, **somente se o destino não existir e não for symlink**. Preserve a licença MIT do repositório junto da cópia. Se houver conflito ou origem divergente, preserve os arquivos e use fallback nativo até resolução autorizada.
+4. Abra uma sessão nova se necessário e confirme a origem efetivamente carregada pela invocação nativa. Configure a seleção local da skill apenas com autorização; core-only não a aciona. Passe o caminho docs/concepts_brief.md à entrevista, sem criar product-brief.md paralelo.
+
+Na v0.7.22, não há registro de uso da descoberta com agente real.
+
+## v0.7.22 — A02: requisitos e arquitetura
+
+O workflow encadeia **Concepts Brief aprovado → requisitos gerais → HLD → LLD → revisão/aprovação da arquitetura → roadmap**. Para produto novo, mesmo com um único MVP, HLD e LLD proporcionais (ou equivalentes suficientes e aprovados) precedem o roadmap e a primeira spec. Os requisitos gerais permanecem no brief; requisitos e design detalhados de funcionalidades ficam em PRD/spec. HLD organiza o sistema; LLD explicita mecanismos e contratos compartilhados; ADRs registram apenas decisões significativas.
+
+Em Brownfield, o workflow investiga a arquitetura real, reutiliza as fontes existentes e propõe apenas decisões compartilhadas afetadas. Dispensas são justificadas separadamente; uma correção localizada não força documentação global. A aprovação da arquitetura não libera G1–G4 nem implementação. Matt e Context7 continuam auxiliares conforme suas políticas. No modo completo, Ponytail é obrigatório na implementação e Untangle em refatoração estrutural Brownfield autorizada; o core-only continua funcional. Consulte o [contrato de arquitetura](skills/sdd-workflow/references/arquitetura.md). Na v0.7.22, a etapa foi exercitada só em parte com agente real, no Claude Code (I6).
+
+## v0.7.22 — A03: roadmap de desenvolvimento
+
+Depois do brief e da arquitetura aprovados, a entrada por sdd-workflow encaminha para sdd-roadmap todo produto novo, inclusive MVP único. Use docs/roadmap.md ou um backlog equivalente suficiente, com fases, IDs de funcionalidades, prioridades, dependências, fonte e status. Em Brownfield, preserve o planejamento existente; organize evoluções relevantes quando necessário e justifique dispensas em mudanças localizadas. Não crie specs, tarefas ou planos futuros para preencher o roadmap.
+
+A skill valida a coerência do planejamento, mantém pendências bloqueantes e exige aprovação da revisão atual antes do handoff. O workflow seleciona a funcionalidade elegível respeitando prioridades, dependências comprovadas e condições de avanço. A seleção não autoriza implementação. Status da funcionalidade pertence ao roadmap/backlog e os estados das tarefas às fontes próprias. A tabela canônica de seis colunas continua compatível com o registro de entrega existente. Sem novo gate, checker ou dependência; a etapa foi exercitada só em parte com agente real, no Claude Code (I6).
+
+## v0.7.22 — A04: especificação da funcionalidade
+
+Com o brief, a arquitetura e o planejamento aplicáveis aprovados, o workflow confirma uma funcionalidade elegível, seu ID e escopo antes de acionar sdd-prd e sdd-spec. Pedido direto de criação/atualização também respeita essa entrada; uma consulta somente leitura não precisa reabrir gates. Se a feature não estiver no roadmap aplicável ou estiver bloqueada, retorne ao planejamento antes de gravar os documentos. Mudanças locais preservam a dispensa justificada em G0.
+
+O PRD define requisitos de negócio; a spec registra o design e a estratégia de verificação da mesma funcionalidade. Requisitos possuem uma única fonte dona (PRD ou seção equivalente na spec), com rastreabilidade HU/RF/RN/CA. Reutilize fontes aprovadas, registre suas revisões e resolva conflitos de arquitetura na fonte dona antes de G1. Não crie pastas, specs ou tarefas antecipadas. G1 exige aprovação dos requisitos e design atuais; G2, G3 e G4 conservam suas regras. Na v0.7.22, a etapa foi exercitada só em parte com agente real, no Claude Code (I6).
+
+## v0.7.22 — A05: criação e organização das tarefas
+
+Depois de G1 e da revisão de design exigida no perfil, o workflow confirma a funcionalidade selecionada e a revisão vigente da spec. sdd-tasks propõe o conjunto completo de tarefas daquela funcionalidade, rastreando os critérios da fonte dona, dependências, decisões compartilhadas e fatias verticais verificáveis. Verifique a estrutura da proposta antes da aprovação em cópia isolada e repita a conferência após gravar; a cobertura por ID não substitui a análise semântica.
+
+No Strict, a decomposição aprovada gera tasks.md como índice e um task.md para cada tarefa, sem duplicar status, requisitos ou evidências. Standard e Light mantêm a proporcionalidade existente. O plan.md individual é elaborado por sdd-plan-task sob demanda, somente para a tarefa selecionada e elegível; a aprovação da quebra não equivale a G3. Preserve histórico e aprovações ainda válidas; não crie planos vazios nem tarefas de funcionalidades futuras. Na v0.7.22, a etapa foi exercitada só em parte com agente real, no Claude Code (I6).
+
+
+## v0.7.22 — A06: planejamento e implementação
+
+O workflow seleciona uma única tarefa elegível da decomposição aprovada. sdd-plan-task confirma o ID, o caminho e as fontes vigentes, cria ou reutiliza seu plano individual (no Strict, plan.md ao lado de task.md), verifica cada critério e a estrutura antes do G3 e após gravar. A seção 2 contém apenas a tabela canônica; um resultado estrutural válido não comprova a seleção, dependências ou aprovação. Invocação direta respeita a entrada pelo workflow. Mudança material exige reaprovação apenas do afetado; retomada sem mudança material reutiliza a autorização válida.
+
+sdd-implement confere novamente identidade, escopo e aprovações antes da primeira escrita, executa o trabalho autorizado com baseline Brownfield pertinente, Docker, TDD e journal existentes. O modo completo mantém os contratos de Ponytail e Untangle (MEL-112); core-only mantém o procedimento nativo. Testes de implementação ocorrem durante Red/Green/regressão; qualidade e revisão final continuam no G4, não substituem TDD. Sem alterar checker, schema ou gates. Exercitada com agente real no Claude Code, em duas tarefas Strict (I6-R8).
+
+## v0.7.22 — A07: testes, qualidade e revisão
+
+Na tarefa autorizada, sdd-implement confere cobertura e regressões antes de abrir revisão, selecionando verificações de qualidade conforme a stack, o risco e comandos já previstos pelo projeto. TDD continua durante a implementação; asserções, cenários, logs e resultados efetivos são conferidos, sem converter exit 0, zero testes ou skips obrigatórios em prova. Standards e Spec preservam independência e alvo estável; correções exigem evidência renovada e nova revisão quando o alvo mudar. Após revisão aprovada, a verificação completa em Docker permanece obrigatória, sem reutilizar preflight como verify. Evidências no task.md (ou equivalente) e journal privado, sem relatório permanente novo; workflow decide G4. Entrega e próxima tarefa são A08. O checker, as 11 skills e o modo core-only permanecem inalterados estruturalmente. Exercitada com agente real no Claude Code, em duas tarefas Strict (I6-R8).
+
+## v0.7.22 — A08: entrega e próxima tarefa
+
+O workflow decide G4 e confere, antes do close, quais registros canônicos terão status/evidências atualizados. Use o snapshot de entrega com --task e --delivery-file, altere apenas os metadados permitidos e confira record-delivery e check atual; no Strict, task.md é a fonte do status e plan.md aprovado permanece intacto. G4 atendido não significa entrega concluída se a condição acordada ainda falta. O roadmap só recebe a conclusão da feature após validação integrada e entrega de todas as tarefas necessárias. Mudanças locais sem roadmap preservam a fonte existente.
+
+Git permanece sujeito a autorização: compare caminhos e conteúdo staged e, após commit autorizado, confira o commit real contra o alvo de entrega e o check atual. Se houver divergência, preserve evidências e mantenha a entrega pendente. Só depois da entrega aplicável, selecione a próxima tarefa elegível e acione sdd-plan-task para G3, sem implementação antecipada. Retome pela pendência real, sem repetir aprovações válidas. Sem novo gate, checker ou documento obrigatório.
+
 ## v0.7.21 — escopo candidato
 
 As correções da candidata incluem origem/versão de integrações, Red focalizado por critério, evidência executável de ambiente, recuperação de referências, plano Light rastreável, retomada, deltas desde init e bootstrap em cópia vinculada. O Light não exige documentação formal nem testes artificiais de infraestrutura. As correções pós-R2 abrangem preparação manual capturada, diagnóstico de rejeições/retentativas, integridade focalizada da skill de implementação, cobertura e revisão neutra, fidelidade do handoff e trace híbrido. As skills coordenam as opções do journal; registros anteriores permanecem legíveis, sem reconstrução de provas. O mecanismo não intercepta escrita, não autentica o agente nem comprova semântica ou isolamento Docker. Veja VALIDATION.md para CI por SHA, limitações e matriz real. Instale o checkout fixado com install.sh em projeto descartável para validar, sem usar update.sh contra uma tag inexistente.
@@ -33,36 +88,106 @@ A distribuição contém o snapshot de migração da v0.7.19, a interface tipada
 
 ### Entrada confiável no Claude Code
 
-Após instalar ou atualizar, abra uma nova sessão no projeto e use `/sdd-setup` para aprovar ou atualizar a configuração canônica (inclusive entrada obrigatória por workflow e política de delegação de revisores). Não sobrescreva AGENTS.md/CLAUDE.md nem permissões; preserve o diff aprovado. A instalação não ativa a metodologia automaticamente. Em projeto preparado, pedidos naturais de mudança devem invocar sdd-workflow; a escolha automática é do agente e pode falhar. Para entrada previsível, use `/sdd-workflow <objetivo>` quando o comando estiver exposto. Se a skill não for invocada, interrompa antes de editar e use a entrada explícita. Revisores obrigatórios integram a execução autorizada quando a política e ferramenta permitem; restrições reais exigem ação explícita, não bypass. Não há hooks de enforcement ou autenticação de aprovadores.
+Após instalar ou atualizar, abra uma nova sessão no projeto e use `/sdd-setup` para aprovar ou atualizar a configuração canônica (inclusive entrada obrigatória por workflow e política de delegação de revisores). Não sobrescreva AGENTS.md/CLAUDE.md nem permissões; preserve o diff aprovado. A instalação não ativa a metodologia automaticamente. Em projeto preparado, pedidos naturais de mudança devem invocar sdd-workflow; a escolha automática é do agente e pode falhar. Para entrada previsível, use `/sdd-workflow <objetivo>` quando o comando estiver exposto. Se a skill não for invocada, interrompa antes de editar e use a entrada explícita. Revisores obrigatórios integram a execução autorizada quando a política e ferramenta permitem; restrições reais exigem ação explícita, não bypass. O guard por projeto cobre só parte das edições (seção Guard de edição); não há autenticação de aprovadores.
 
-## Untangle Codebase
+## Ponytail e Untangle
 
-A instalação padrão também baixa automaticamente a skill externa `untangle-codebase` de caldoai/skills, no commit fixado em `DEPENDENCIES` (`d5b68dace378219890d821adb3685538e2c69b04`), para o mesmo escopo e agente do núcleo. Não executa a skill, não altera seu metadado manual-only e não sobrescreve cópias existentes diferentes ou symlinks. Falhas de download/checkout retornam instalação parcial (2), preservando o núcleo.
+A instalação completa copia as skills oficiais `ponytail` (DietrichGebert/ponytail, SHA `c01848810e995f356b91dfcf5d1d24fa8c5dda67`) e `untangle-codebase` (caldoai/skills, SHA `d5b68dace378219890d821adb3685538e2c69b04`) no escopo e agente escolhidos; referências em DEPENDENCIES. Não instala ou ativa plugins/hooks do Ponytail, não executa código upstream e não altera o metadado manual-only do Untangle. Cópias locais divergentes e symlinks são preservados; download ou checkout inválido retorna instalação parcial (2). Um plugin Ponytail já ativo e compatível pode ser reutilizado, omitindo a cópia com `--no-ponytail`.
 
 ```bash
-# Núcleo + Untangle, sem instalar Matt ou EGM:
+# Núcleo + Ponytail + Untangle, sem instalar Matt ou EGM:
 ./install.sh --agent claude-code --project /caminho/projeto --no-matt --no-egm
-# Instalação padrão sem Untangle:
-./install.sh --agent opencode --global --no-untangle
+# Instalação somente do núcleo, sem rede:
+./install.sh --agent opencode --project /caminho/projeto --core-only
 ```
 
-`--core-only` continua sem rede; equivale a `--no-matt --no-egm --no-untangle`. O atualizador de releases permanece core-only. Reinicie o agente após instalar. O doctor inventaria arquivos e origem registrada, não comprova invocação. A análise Brownfield obrigatória usa fallback nativo quando não houver modo externo compatível de diagnóstico somente leitura.
+Após instalação, reinicie o agente e confirme o modo em sdd-setup; o diagnóstico de arquivos do doctor não comprova invocação. **Modo completo:** Ponytail precisa ser efetivamente invocado na implementação, com origem compatível e sem reduzir TDD/revisão/gates. Untangle é obrigatório em refatoração estrutural Brownfield autorizada: planeje escopo, testes de preservação e aprovação antes da invocação manual. Se a integração exigida estiver indisponível ou não respeitar o escopo/controles, pause a etapa dependente. Em G0, análise somente leitura permanece obrigatória; use diagnóstico nativo se não houver interface externa compatível. **Core-only:** ambos dispensados e procedimentos nativos preservados, sem mudar perfis ou gates.
+
+As opções `--no-ponytail` e `--no-untangle` pulam a cópia (por exemplo, se já instalada), não dispensam o uso obrigatório no modo completo. O atualizador de releases permanece core-only. Não há garantia mecânica de invocação/isolamento por estas regras. No Claude Code, o Ponytail foi exercitado nas rodadas do I6 e o Untangle em um caso; no OpenCode, a validação permanece pendente.
+
+## Guard de edição
+
+Bloqueia, antes de gravar, edição de código sem journal aberto (e, no modo completo, sem o Ponytail registrado) e conclusão de tarefa sem o journal dela fechado. Só por projeto. Vem ligado na primeira instalação em cada projeto, exceto com `--without-guard` ou quando o `AGENTS.md` fixa o perfil Light. Em projeto que já tinha o SDD Forge, nada é acrescentado: o instalador mostra o estado e você decide:
+
+```bash
+./install.sh --agent claude-code --project /caminho/projeto --with-guard
+./install.sh --agent claude-code --project /caminho/projeto --remove-guard
+```
+
+No Strict, o journal só abre com o guard ativo ou com sua resposta citada (`--guard-authorization`), que aparece nos relatórios e pede confirmação no fechamento. O `sdd-doctor` diz se ele está ativo, ausente, desligado ou incorreto; isso vem dos arquivos de configuração e não prova que a sessão o carregou. Codex e instalação global não têm guard.
+
+`--with-guard` faz a instalação normal do projeto e acrescenta o guard; `--remove-guard` só remove o guard.
+
+- **Claude Code** (2.1.295+): um hook `PreToolUse` em `.claude/settings.local.json` e o script `.claude/hooks/sdd-guard.py`. Vale também para subagentes.
+- **OpenCode** (2.x): o plugin local `.opencode/plugins/sdd-guard.js`, sem pacote novo.
+- **Codex:** sem adaptador; a regra continua só documental.
+- **Livre:** `docs/**`, Markdown da raiz, `AGENTS.md`/`CLAUDE.md` de qualquer pasta, configuração do próprio agente e arquivos fora do projeto (inclusive outro worktree fora da pasta).
+- **Não coberto:** veja a lista em "O que é e o que não é coberto".
+- **Desligar:** inicie o agente com `SDD_GUARD=off`. No OpenCode, a variável precisa estar no processo do servidor: use `--standalone` ou reinicie o serviço.
+
+Hooks e configurações existentes são preservados, com cópia em `modular-sdd-backups`; se nada mais mudou, remover devolve o arquivo original. Configuração inválida ou guard alterado à mão é recusado sem gravar. É proteção contra esquecimento, não barreira de segurança.
+
+### Leitura de `.env` (opcional, só Claude Code)
+
+```bash
+./install.sh --agent claude-code --project /caminho/projeto --protect-env
+./install.sh --agent claude-code --project /caminho/projeto --unprotect-env
+```
+
+Acrescenta à configuração local do projeto (`.claude/settings.local.json`) a regra nativa que recusa a leitura de `.env`, `.env.local` e `.env.*.local`. Não instala nada, guarda cópia e a remoção preserva o resto. `.env.example` continua legível; `.env.production` e outros nomes não entram na regra. A mesma regra impede o agente de criar ou editar esses arquivos pelas ferramentas dele. A regra vale da pasta em que a sessão foi aberta para baixo: abra o agente na raiz do projeto. Se o agente precisar ler o `.env`, use `--unprotect-env`. No OpenCode, a leitura de `.env` já pede confirmação por padrão.
+
+### O que é e o que não é coberto
+
+| Situação | Guard | Proteção de `.env` |
+| --- | --- | --- |
+| Editar código pela ferramenta do agente sem journal | Recusa | — |
+| Concluir tarefa sem o journal fechado | Recusa | — |
+| Ler `.env` pela ferramenta do agente ou com `cat .env` | — | Recusa |
+| Gravar ou apagar arquivo por comando de shell | Não cobre | — |
+| Script, `grep -r` ou contêiner com volume que leia ou grave | Não cobre | Não cobre |
+| Ordem do TDD | Não cobre: o verificador confere depois | — |
+| `SDD_GUARD=off` | Desliga | Não muda |
+| Codex | Sem adaptador | Não se aplica |
+
+O que foi alterado ou apagado por shell aparece no journal, no registro seguinte: é detecção posterior, não bloqueio. Para limite real, use a sandbox do próprio agente.
+
+## Limites conhecidos da v0.7.22
+
+- **Guard não é sandbox.** Não vê gravação por shell; não cobre Codex nem instalação global; não impede que o agente edite a configuração que o desliga.
+- **Links simbólicos e submódulos.** Repositório que os contém não abre journal e, com o guard ligado, o código fica bloqueado. A recusa diz o arquivo e a saída. No caso comum, troque o link `CLAUDE.md` por um arquivo com `@AGENTS.md`.
+- **Instrução não é garantia.** As skills proíbem desfazer código existente para obter Red, mas nada impede tecnicamente um agente de fazer isso por shell. No reteste de 2026-12-29 isso não ocorreu em três sessões, com um só modelo (Haiku). Em uma delas, o agente alterou um teste sem carregar a skill `tdd` nem registrar a escrita, e parou antes da revisão. Faça commit ou cópia do que importa antes de uma sessão.
+- **O journal não prova autoria.** Ele mostra comandos, resultados e pareceres. Não comprova quem respondeu, nem que os revisores eram independentes.
+- **Exit 0 não é prova do requisito.** O verificador não interpreta o resultado dos testes, e duas rodadas de revisão já deixaram passar um teste frágil.
+- **Custo de governança.** Em duas tarefas Strict medidas no I6-R8, textos e respostas do método foram 84% e 73% do que o agente principal recebeu. Em Standard e Light essa proporção não foi medida, nem o mesmo trabalho sem o SDD Forge.
+- **Pouca prova com agentes reais.** Uma aplicação pequena (duas tarefas Strict) e uma demanda Standard de uma linha de código chegaram ao G4, só com modelos Claude e com aprovações simuladas. Nenhuma sessão percorreu da descoberta à entrega.
+- **Defeitos menores conhecidos.** A10, A13, A14 e A16, na lista da auditoria do BACKLOG.
+- **OpenCode e MCPDoc são experimentais.** Na v0.7.22, o OpenCode não passou por rodada completa com agente real; na v0.7.21, passou por uma, core-only.
+
+## MCPDoc (opcional, experimental)
+
+Servidor MCP ([langchain-ai/mcpdoc](https://github.com/langchain-ai/mcpdoc), MIT, **repositório arquivado**) que serve arquivos `llms.txt` oficiais escolhidos por projeto. Não é instalado pelo `install.sh` nem no `--core-only`. No modo completo, o `sdd-setup` propõe a configuração por padrão, com as fontes detectadas, no mesmo diff aprovado do setup; a recusa fica registrada e não é perguntada de novo.
+
+- Fontes: `docs/agents/mcpdoc.json` (lista `{name, llms_txt, description?}`), uma por dependência e aplicação, só com URL oficial comprovada.
+- Servidor: Docker com `mcpdoc==0.0.10` e a imagem uv fixados em `DEPENDENCIES` (`mcp<2` vem no comando gerado; transitivas não fixadas); entrada `sdd-mcpdoc` em `.mcp.json` (Claude Code) ou `opencode.json` (OpenCode v2, `mcp.servers`). `opencode.jsonc` exige edição manual.
+- Ferramentas: `python3 skills/sdd-doctor/scripts/mcpdoc.py detect PROJETO` lista, por aplicação, as dependências diretas (`composer.json`, `package.json`, `pyproject.toml`) com a versão declarada e a do lockfile (`lock=`), offline; `check [--probe] PROJETO` valida e `render --agent claude-code|opencode PROJETO` imprime a configuração mesclada, sem gravar.
+- Política: um provedor por pergunta. Fonte declarada no MCPDoc primeiro; senão Context7; na falha, o outro uma vez e depois documentação oficial ou código instalado.
+- Limitações: upstream sem manutenção; `fetch_docs` devolve páginas inteiras e só busca URLs no domínio de algum `llms_txt` da lista (links para outros domínios: "URL not allowed"); `detect` sem pnpm/yarn, sem lock de workspace na raiz e TOML só em Python 3.11+; a imagem uv está fixada por tag, não por digest; primeira subida lenta (pré-aqueça). Validado em sessão real: Claude Code 2.1.356 (`list_doc_sources`/`fetch_docs`) e conexão no OpenCode v2.4.4 (consulta pelo modelo não executada); OpenCode v1 (`mcp.<nome>`) não é reconhecido.
 
 ## Atualização de versões
 
-O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM ou Untangle Codebase.
+O atualizador explícito (MEL-023/024) requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). Execute a partir de um checkout que contenha `update.sh`. Não reinstala Matt Pocock, EGM, Ponytail ou Untangle Codebase.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project /caminho/copia-isolada --check --prerelease
-# Após confirmar a publicação de v0.7.20, em cópia isolada:
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.20 --dry-run
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.20
+# Em cópia isolada:
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.22 --dry-run
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.22
 ```
 
 Use `--agent opencode` ou substitua `--project PATH` por `--global` conforme o escopo. `--latest` seleciona a maior release estável; `--prerelease` inclui candidatas; uma tag explícita também pode selecionar uma pre-release. O preflight bloqueia conflitos e downgrade antes de instalar. Reinicie o agente e confirme a versão efetivamente carregada. Veja [UPDATE.md](UPDATE.md).
 
-A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; escopo global, OpenCode, Linux e WSL não foram exercitados. Na v0.7.19, um conflito em `install.sh` podia deixar o núcleo misto. A v0.7.20 verifica todos os módulos próprios antes da instalação/migração; se detectar conflito, retorna 2 sem escrever e sem executar doctor. Também recusa a base de configuração (inclusive com barras finais ou `/.`), o diretório skills e o diretório de backups se forem symlinks. O `--dry-run` realiza o preflight do núcleo, retorna 2 diante de conflito e não escreve. A comparação continua exata: arquivos adicionais como `.DS_Store` e um `sdd-design` desconhecido bloqueiam a instalação inteira. Revise a origem e preserve alterações locais; em cópia descartável, remova somente metadados do Finder reconhecidos antes de repetir. Não há proteção contra todos os symlinks em ancestrais ou alterações concorrentes. Não há rollback transacional em caso de interrupção ou falha de I/O. O atualizador continua apontando para releases publicadas, não para branches de desenvolvimento.
+A atualização com `update.sh` da v0.7.18 para a v0.7.19 foi validada contra a release publicada, em projeto Claude Code no macOS; com release publicada, escopo global, OpenCode, Linux e WSL não foram exercitados. O ensaio da v0.7.21 para a v0.7.22 cobriu projeto e global, Claude Code e OpenCode, macOS e Linux, com o download simulado: a atualização pela release real não está validada. Na v0.7.19, um conflito em `install.sh` podia deixar o núcleo misto. A v0.7.20 verifica todos os módulos próprios antes da instalação/migração; se detectar conflito, retorna 2 sem escrever e sem executar doctor. Também recusa a base de configuração (inclusive com barras finais ou `/.`), o diretório skills e o diretório de backups se forem symlinks. O `--dry-run` realiza o preflight do núcleo, retorna 2 diante de conflito e não escreve. A comparação continua exata: arquivos adicionais como `.DS_Store` e um `sdd-design` desconhecido bloqueiam a instalação inteira. Revise a origem e preserve alterações locais; em cópia descartável, remova somente metadados do Finder reconhecidos antes de repetir. Não há proteção contra todos os symlinks em ancestrais ou alterações concorrentes. Não há rollback transacional em caso de interrupção ou falha de I/O. O atualizador continua apontando para releases publicadas, não para branches de desenvolvimento.
 
 Histórico da v0.7.18:
 
@@ -101,6 +226,16 @@ OpenCode: a documentação do EGM descreve um adaptador experimental para **1.18
 ```
 
 Requer Python 3.10+. O pacote é criado em um diretório separado e o script imprime o comando de inicialização específico. Inspecione os manifests antes de iniciar. Não integra configurações automaticamente; a existência dos arquivos não demonstra isolamento nem compatibilidade do bootstrap. Use a alternativa manual ou revisão humana registrada se a integração não estiver disponível. Não trate uma revisão manual como EGM.
+
+## Estratégia de testes deste repositório
+
+- **Durante o desenvolvimento:** só os testes dos componentes alterados, por exemplo `cd tests && python3 -B -m unittest test_guard_0722`.
+- **Antes da revisão:** os módulos afetados, no macOS, com paralelismo moderado. Se a mudança tocar shell, instalação ou compatibilidade de Python, rode-os também em Linux com Python 3.10.
+- **Depois do push:** suíte completa no GitHub Actions, nos cinco ambientes (Ubuntu com 3.10, 3.11, 3.12 e 3.13; macOS com 3.13), com limite de 30 minutos por job.
+- **Aceite final:** só com o CI verde no commit exato.
+- **Suíte completa local:** só em situação excepcional, como CI indisponível ou falha que só aparece em um ambiente.
+- **Reuso:** o resultado vale para o mesmo alvo e o mesmo ambiente. Não repita testes aprovados sem justificativa técnica.
+- **Registro:** informe aprovados, falhas, erros e pulados em separado, com o motivo de cada pulado.
 
 ## Segurança e manutenção
 
@@ -220,7 +355,7 @@ Também pode pedir ao agente: "Utilize sdd-doctor para diagnosticar este projeto
 ./install.sh --agent opencode --project "$HOME/code/sdd-test" --no-egm --no-matt
 ```
 
-`--no-egm`, `--no-matt` e `--no-untangle` pulam somente a instalação selecionada; não removem skills/plugins existentes. `--core-only` equivale às três opções e não usa rede. Doctor continua padrão; `--no-doctor` desativa. As opções de exclusão tornam ausência de integrações informativa no doctor; avisos de preparação e origem namespaced continuam visíveis sem impedir instalação íntegra; conflitos e outros avisos podem retornar código 2. `--experimental-egm` é incompatível com `--no-egm`/`--core-only`. A revisão Matt fixada acima foi identificada em https://github.com/mattpocock/skills/commit/1fffdf0c54d934d4cde43044cdf7477ec5284dfd. Falha no clone/checkout Matt é parcial e preserva o núcleo.
+`--no-egm`, `--no-matt`, `--no-untangle` e `--no-ponytail` pulam somente a instalação selecionada; não removem skills/plugins existentes. Para a instalação de arquivos, `--core-only` equivale às quatro opções e não usa rede. O modo durável é escolhido no setup. Doctor continua padrão; `--no-doctor` desativa. As opções de exclusão tornam ausência de integrações informativa no doctor; avisos de preparação e origem namespaced continuam visíveis sem impedir instalação íntegra; conflitos e outros avisos podem retornar código 2. `--experimental-egm` é incompatível com `--no-egm`/`--core-only`. A revisão Matt fixada acima foi identificada em https://github.com/mattpocock/skills/commit/1fffdf0c54d934d4cde43044cdf7477ec5284dfd. Falha no clone/checkout Matt é parcial e preserva o núcleo.
 
 No agente, execute `sdd-setup`; quando solicitado, invoque explicitamente `setup-matt-pocock-skills` e escolha tracker Other/personalizado para `docs/features/`. Preserve CONTEXT.md e GLOSSARY.md. A integração exige validação em sessão, incluindo TDD com seams confirmados e code-review com spec canônica, baseline e dois subagentes. `sdd-doctor` não aprova gates. Não faça downgrade do OpenCode. Suporte EGM V2 permanece não validado (https://github.com/google/elephant-goldfish-model/issues/282). Sem EGM compatível, G2 Strict exige revisão humana documentada. Migração reconhece as quatro skills alteradas da v0.7.10 e preserva alterações locais.
 
@@ -287,7 +422,7 @@ Migração v0.7.14: snapshots integrais das 11 skills; apenas cópias idênticas
 
 ## Desenvolvimento da v0.7.19
 
-Distribuída como pre-release. O workflow carrega referências por etapa; análise estrutural Brownfield é obrigatória, com preferência por Untangle Codebase somente em modo compatível e seguro. G2 usa um registro permanente por feature e relatórios temporários quando suportados. Automação não substitui aprovações humanas. Ponytail é uma integração opcional: quando já ativo (inclusive via hook), ajuda a reduzir complexidade de código, dependências e documentação sem dispensar plano proporcional, delegação a `sdd-implement`, revisão aplicável ou G4. Não é instalado pelo SDD Forge. Consulte o roadmap e backlog para pendências; não considere integrações comprovadas apenas por estas regras.
+Distribuída como pre-release. O workflow carrega referências por etapa; análise estrutural Brownfield é obrigatória, com diagnóstico somente leitura. G2 usa um registro permanente por feature e relatórios temporários quando suportados. Automação não substitui aprovações humanas. Na instalação completa, Ponytail e Untangle seguem a política da seção de integrações acima; core-only mantém os procedimentos nativos. Consulte roadmap e backlog; não considere integrações comprovadas apenas por estas regras.
 
 ### Setup integrado Matt Pocock (MEL-042)
 

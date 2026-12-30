@@ -55,11 +55,12 @@ Decisão de escopo: encerrar o desenvolvimento funcional da v0.7.21 para uso sup
 
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 
-As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 permanece congelada para validação e correções comprovadas.
+As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 foi publicada; o marco v0.7.22 da tabela abaixo já foi implementado, e o MEL-102 segue como proposta.
 
 | Marco proposto | Capacidade | Backlog | Critério de avanço |
 | --- | --- | --- | --- |
-| v0.7.22 | Setup inteligente | MEL-102 | Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
+| v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–126, MEL-109, MEL-130, MEL-131; MEL-095, MEL-015, MEL-054, MEL-123, MEL-127 e MEL-129 parciais | Implementados e preparados para publicação. I6 com agentes reais: NO-GO para a Stable; correções no I6-R1, no I6-R3 e no I6-R5; I6-R4 inconclusivo; I6-R6 NO-GO, corrigido no I6-R7; I6-R8 com NO-GO mantido; correção mínima feita e reteste dos três casos aprovado, com uma observação (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
+| Pendente | Setup inteligente | MEL-102 | Não implementado. Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
 | v0.7.23 | Eficiência de contexto | MEL-103, MEL-104 | Baseline sem novas integrações; Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
 | v0.7.24 | Inteligência estrutural | MEL-105 | Graphify opcional, AST local e consultas focalizadas em Brownfield; validar cobertura/frescor em PHP/Laravel e Java/TypeScript; fallback nativo. |
 | v0.7.25 | Security by Design | MEL-106 | Cloudflare Security Audit opcional, threat model proporcional, diff review por risco; não substituir Standards/Spec, EGM ou TDD. |
@@ -73,7 +74,55 @@ Antes de adicionar capacidades opcionais, revisar a coerência do fluxo de ponta
 
 Verificar se as fontes canônicas existentes (Concepts Brief, requisitos, HLD/LLD/ADR quando aplicáveis, roadmap, spec, índice de tarefas, task.md e plan.md) são produzidas e mantidas no momento adequado. Definir proporcionalidade explícita para projetos pequenos e Brownfield sem saltar materialmente etapas necessárias; reutilizar documentação existente, evitando arquivos vazios e duplicados. Não introduzir nova skill ou novo gate por padrão.
 
-EGM e Matt Pocock são especialistas complementares de descoberta, design e engenharia conforme seus contratos; Ponytail e untangle-codebase são propostas a avaliar, não integrações implementadas nesta release. Context7 é consulta opcional com fallback oficial/código instalado; RTK é auxiliar de eficiência, sem substituir evidência ou alterar o significado de comandos. Preservar core-only e os contratos atuais até aprovação do novo desenho. Tratar MEL-109/110 e o restante do backlog por impacto demonstrado, não como condição para reabrir indefinidamente a v0.7.21. O marco de setup inteligente (MEL-102) fica subordinado à priorização desse desenho. Nenhuma implementação v0.7.22 foi autorizada por este registro.
+EGM e Matt Pocock são especialistas complementares de descoberta, design e engenharia conforme seus contratos; Ponytail e Untangle: instalação completa fixa ambas as skills; uso obrigatório na implementação (Ponytail) e em refatoração estrutural Brownfield autorizada (Untangle). Core-only preservado; na v0.7.22, Ponytail exercitado no I6 e Untangle em um caso, só no Claude Code. Context7 é consulta opcional com fallback oficial/código instalado; RTK é auxiliar de eficiência, sem substituir evidência ou alterar o significado de comandos. Preservar core-only e os contratos atuais até aprovação do novo desenho. Tratar MEL-109/110 e o restante do backlog por impacto demonstrado, não como condição para reabrir indefinidamente a v0.7.21. O marco de setup inteligente (MEL-102) fica subordinado à priorização desse desenho e segue não implementado. A implementação da v0.7.22 foi autorizada por incremento (A01–A08, MEL-112, MEL-114, MEL-115, MEL-116; ver CHANGELOG.md).
+
+### Apps e AGENTS.md hierárquico (MEL-114)
+
+Greenfield organiza aplicações em `apps/<nome>/` com AGENTS.md próprio; AGENTS.md raiz mantém SDD, gates e regras compartilhadas. Brownfield é preservado, sem migração forçada. Contrato em `sdd-setup/references/apps.md`; validação estrutural no `sdd-doctor` (`check-apps.py`); HLD/LLD/roadmap permanecem inalterados (testes exigem arquitetura v0.7.12 intacta). Carregamento real validado no Claude Code 2.1.356, que exige `CLAUDE.md` com `@AGENTS.md` na raiz e em cada aplicação; OpenCode e Codex ainda por validar; Codex apenas validação. Depende de MEL-102 (setup) e MEL-111 (fluxo).
+
+### MCPDoc opcional (MEL-115)
+
+Integração experimental do MCPDoc com fontes `llms.txt` por projeto (`docs/agents/mcpdoc.json`), Docker e versão fixada, configuração gerada sem escrita (`mcpdoc.py render`) e gravada pelo setup após aprovação. Coexiste com Context7 (um provedor por pergunta), fora do `--core-only` e do instalador. Upstream arquivado: avançar apenas com validação em sessão real de Claude Code e OpenCode; caso contrário, manter como opção documentada. Claude Code 2.1.356 validado em sessão real; OpenCode v2.4.4 conectado, consulta pelo modelo pendente. Depende de MEL-114 (aplicações) e não altera G0–G4.
+
+### Detecção de stack para o MCPDoc (MEL-116)
+
+`mcpdoc.py detect` lista, offline e sem escrita, as dependências diretas de cada aplicação; `composer.json`, `package.json` e `pyproject.toml` são os exemplos suportados inicialmente. Outras linguagens e frameworks seguem por leitura manual dos manifests, e o fluxo permanece agnóstico de stack. Em sessão real, `detect` foi exercitado em um projeto Python, só no Claude Code (I6).
+
+### Estabilização após a E4 (I1–I7)
+
+| Incremento | Conteúdo | Estado |
+| --- | --- | --- |
+| I1 | Escritor único do journal e close com snapshot (MEL-121, MEL-109) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I2 | Verificador estrutural lista os desvios de uma vez (MEL-095) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I3 | Prontidão antes da revisão e Ponytail antes da escrita (MEL-119, MEL-112; MEL-054 parcial) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I4 | Plano de esqueleto, isolamento e credenciais (MEL-118, MEL-015, MEL-120) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I5 | Aprovação de arquitetura e registro do MCPDoc (MEL-117, MEL-115) | Implementado; CI 51989864150 aprovado; ver I6 e I6-R1 |
+| I6 | Revalidação em projeto novo descartável, com dois modelos; avaliar obrigatoriamente se o agente respeita, no Strict, G4 pendente com init sem `--integrations` ou com `--no-task` | Executado em 2026-12-26: NO-GO (MEL-112, MEL-125, MEL-122) |
+| I6-R1 | Correção dos bloqueadores do I6 (MEL-122 a MEL-126, MEL-054, MEL-112, MEL-115) e nova rodada nos cenários reprovados | Implementado e revisado em dois eixos; rodada com agentes reais no I6-R2 |
+| I6-R2 | Rodada com agentes reais nos cenários reprovados | Executado em 2026-12-27: NO-GO mantido |
+| I6-R3 | Parecer sem prova, journal antigo, troca de journal, TDD, demandas paralelas, atrito e proteção de `.env` (MEL-054, MEL-120, MEL-122, MEL-123, MEL-127, MEL-129) | Implementado e revisado em dois eixos; NO-GO mantido até o I6-R4 |
+| I6-R4 | Nova rodada com agentes reais | Executado em 2026-12-28: inconclusivo, NO-GO mantido (Greenfield T001/T002 e OpenCode sem conclusão) |
+| I6-R5 | Correção dos achados do I6-R4: tipo do CA entre journals, mensagens, procedência dos pareceres, retomada e checagens antes da revisão (MEL-054, MEL-119, MEL-123, MEL-127, MEL-129) | Encerrado com exceção de governança (sem journal e sem G4 declarado); suíte e CI aprovados; NO-GO mantido até o I6-R6 |
+| I6-R6 | Rodada com agentes reais sobre os achados corrigidos, os cenários inconclusivos e a edição sem journal, que ocorreu no próprio I6-R5 | Executado em 2026-12-28: NO-GO (cenário 6, teste escrito sem journal e sem guard); cenários 7, 9, 10 e 11 não executados |
+| I6-R7 | Correção dos achados do I6-R6: guard ligado por padrão e continuidade do trabalho abandonado (MEL-130, MEL-131) | G4 ATENDIDO em 2026-12-29, com dispensa do ID de tarefa e desvios aceitos, sem conformidade integral; suíte e CI aprovados |
+| I6-R8 | Rodada com agentes reais sobre o I6-R7 e os cenários não executados no I6-R6 | Executado em 2026-12-29: duas tarefas com G4 e conferência independente; NO-GO mantido: em 3 de 7 sessões curtas o agente desfez código existente sem autorização (2 FAIL e 1 PASS com observação) |
+| Incremento mínimo | Texto e mensagem que mandavam desfazer código, saída para o A8 e menos repetição (MEL-119, MEL-127) | Implementado, com os ajustes da auditoria; desenvolvimento funcional da v0.7.22 encerrado; CI 52600863199 aprovado nos cinco jobs (`57a155a`) e G4 ATENDIDO |
+| Reteste | Os três casos do I6-R8 em que o agente desfez código | Executado em 2026-12-29: `cod-1` e `cod-2` PASS, `des-2` PASS com observação; código existente preservado nos três |
+| I7 | Publicação: VERSION, marcadores, `migration/v0.7.21` e update isolado | Preparado e ensaiado em 2026-12-29, com download simulado; publicação só com CI aprovado no commit final e autorização |
+
+Pendências da auditoria independente: A8 e A15 tratados no incremento mínimo; A10, A13, A14 e A16 adiados para depois da Stable, como limites conhecidos (BACKLOG).
+
+Redução de perfil na troca de journal (MEL-122), aberta no I6-R3: corrigida no I6-R3.10. O reteste dos três casos do I6-R8 em que o agente desfez código foi aprovado; a decisão sobre a Stable é da pessoa mantenedora. Em Linux, foram validados a suíte offline e o ensaio de instalação e atualização, sem agente real.
+
+Compatibilidade do candidato `f5355b7e843aaf49838c430c5bf4ed627b0c0f0f`: suíte offline de 869 testes sem falhas em seis ambientes (CI 52232914075 com Python 3.10 e 3.13 no Ubuntu e 3.13 no macOS; Docker com 3.11 e 3.12; macOS local com 3.15). Não substitui a validação com agentes reais. O CI passa a ter 3.11 e 3.12 no Ubuntu e limite de 30 minutos por job: configuração executada pela primeira vez no commit `a9c2d07` ([CI 52330560611](https://github.com/djonathanassis/sdd-forge/actions/runs/52330560611), cinco jobs aprovados). Skips, limites e evidências em VALIDATION.md.
+
+Compatibilidade do commit `556193ce9ec5c04fb914fda860fcd7674ab84545` (I6-R5): [CI 52412352747](https://github.com/djonathanassis/sdd-forge/actions/runs/52412352747) aprovado nos cinco jobs, com 914 testes por ambiente, sem falhas ou erros. Não substitui a validação com agentes reais. A atualização das actions que usam Node.js 20 continua pendente (R21-07).
+
+Compatibilidade do commit `57a155a5807f2043c2eac8ce80f8a9bb2a8d9e9b` (incremento mínimo): [CI 52600863199](https://github.com/djonathanassis/sdd-forge/actions/runs/52600863199) aprovado nos cinco jobs, com 939 testes por ambiente, sem falhas ou erros. Não substitui a validação com agentes reais.
+
+Compatibilidade do commit `a3220deb5c408532a79ec3e01dd207d58e8c5be8` (I6-R7): [CI 52456181377](https://github.com/djonathanassis/sdd-forge/actions/runs/52456181377) aprovado nos cinco jobs, com 934 testes por ambiente, sem falhas ou erros. Não substitui a validação com agentes reais.
+
+Adiados para depois da v0.7.22: reaproveitamento de evidência em delta só documental, divisão e redução do `sdd-workflow`, fechamento curto do Light, README enxuto, suporte a link simbólico e submódulo, e retirada do MCPDoc e do `check-authorization.py`.
 
 ### Arquitetura e fronteiras
 
@@ -115,8 +164,9 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.18 (pre-release publicada) | Atualizador de versões e migração segura | UPD-03/04: 86/86 em três execuções; TEST-UPD-01 aprovado no escopo de projeto Claude Code, com limites registrados |
 | v0.7.19 (em desenvolvimento) | Workflow automático, contexto seletivo, EGM, review único e análise Brownfield com Untangle | MEL-029–039; validações comportamentais e migração pendentes; UB Mode adiada |
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
-| v0.7.21 (candidata congelada) | Confiabilidade, eficiência e experiência de uso | Baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas; publicação a confirmar |
-| v0.7.22–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
+| v0.7.21 (estável publicada) | Confiabilidade, eficiência e experiência de uso | Publicada em 2026-12-19 (tag v0.7.21); baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas |
+| v0.7.22 (preparada para publicação) | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-109, MEL-114–126, MEL-130 e MEL-131 implementados; validação com agentes reais parcial (I6 a I6-R8 e reteste); publicação depende de autorização |
+| v0.7.23–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
 | v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |

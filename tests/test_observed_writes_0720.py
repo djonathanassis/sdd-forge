@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from test_inventory_baseline_0721 import open_earlier, regularize_earlier
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/sdd-implement/scripts/check-execution.py"
 
@@ -21,10 +22,11 @@ class ObservedWrites(unittest.TestCase):
         (self.root / "app.php").write_text("original")
         (self.root / "test.php").write_text("original test")
         (self.root / ".gitignore").write_text("ignored.txt\n")
-        self.call("init", "--observe-writes", "--criterion", "CA1:new", "--ref", "plan")
+        open_earlier(self.root, self.journal, "--observe-writes", "--criterion", "CA1:new", "--ref", "plan")
         self.mark("tdd")
 
     def call(self, action, *args, expected=0, data=None):
+        regularize_earlier(self.root, self.journal, action, args)
         p = subprocess.run([sys.executable, str(SCRIPT), action, str(self.journal), *args],
                            cwd=self.root, text=True, capture_output=True,
                            input=json.dumps(data) if data is not None else None)

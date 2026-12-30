@@ -3,10 +3,10 @@
 - Feature: <ID>
 - Status: rascunho
 - Data: <AAAA-MM-DD>
-- Fontes: <links reais para PRD/equivalente, HLD, LLD, ADRs>
+- Fontes: <links reais para roadmap ou registro local, PRD/equivalente, HLD, LLD, ADRs; revisão ou evidência vigente>
 
 ## 1. Escopo e requisitos
-<!-- Atual/desejado e exclusões. Com PRD, referencie HU/RF/RN/CA sem repetir. Sem PRD, registre HU/RF/RN e a tabela de CA abaixo como fonte canônica, com aprovação distinta de requisitos e design no Strict. -->
+<!-- Mesmo ID da funcionalidade selecionada; confira escopo e fontes aprovadas. Atual/desejado e exclusões. Com PRD, referencie HU/RF/RN/CA sem repetir. Sem PRD, registre HU/RF/RN e a tabela de CA abaixo como fonte canônica, com aprovação distinta de requisitos e design no Strict. -->
 
 ### Critérios de aceitação
 <!-- Omitir esta subseção quando o PRD for dono dos CA. -->

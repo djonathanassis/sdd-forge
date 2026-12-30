@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import ORIGIN, open_earlier, regularize_earlier, signed
 
 
 class ToolEvidence(unittest.TestCase):
@@ -29,6 +30,7 @@ class ToolEvidence(unittest.TestCase):
         self.init()
 
     def call(self, action, *args, expected=0, data=None):
+        regularize_earlier(self.root, self.journal, action, args)
         p = subprocess.run([sys.executable, str(self.script), action, str(self.journal), *args],
                            cwd=self.root, text=True, capture_output=True,
                            input=json.dumps(data) if data is not None else None)
@@ -38,7 +40,7 @@ class ToolEvidence(unittest.TestCase):
     def init(self, *flags):
         self.call('init', '--observe-writes', '--review-verdicts', '--target-evidence',
                   '--reference-evidence', '--tool-evidence', '--criterion', 'CA1:manual',
-                  '--ref', 'plan', *flags)
+                  '--integrations', 'core-only', '--profile', 'light', '--ref', 'plan', *flags)
 
     def report(self, *args, expected=1):
         return json.loads(self.call('report', *args, expected=expected))
@@ -46,19 +48,19 @@ class ToolEvidence(unittest.TestCase):
     def ready(self):
         self.mark('manual', '--ca', 'CA1')
         self.mark('read', '--name', 'revisao')
-        self.mark('review-start')
+        started = self.mark('review-start')
         a, b = self.state / 'standards.md', self.state / 'spec.md'
-        a.write_text('Standards\nSDD-REVIEW: PASS\n')
-        b.write_text('Spec\nSDD-REVIEW: PASS\n')
+        a.write_text(signed(started, 'Standards\nSDD-REVIEW: PASS\n'))
+        b.write_text(signed(started, 'Spec\nSDD-REVIEW: PASS\n'))
         self.call('review-result', '--standards', 's', '--spec', 'p',
-                  '--standards-file', str(a), '--spec-file', str(b), '--ref', 'review')
+                  '--standards-file', str(a), '--spec-file', str(b), '--ref', 'review', *ORIGIN)
         self.mark('read', '--name', 'verificacao')
         self.call('verify', '--ref', 'suite', '--', sys.executable, '-c', 'pass')
         self.mark('handoff')
 
     def test_baseline_ignored_install_and_unrelated_ignored_files(self):
         baseline = json.loads(self.journal.read_text())['tool_manifest']
-        self.assertEqual(len(baseline), 7)
+        self.assertEqual(len(baseline), 8)  # evidencias-casos.md entrou no manifesto
         self.assertEqual(baseline['scripts/check-execution.py'],
                          hashlib.sha256(self.script.read_bytes()).hexdigest())
         self.assertTrue(all((self.install / name).is_file() for name in baseline))
@@ -128,7 +130,7 @@ class ToolEvidence(unittest.TestCase):
 
     def test_legacy_no_retroactive_requirement(self):
         self.journal.unlink()
-        self.call('init', '--reference-evidence', '--criterion', 'CA1:manual', '--ref', 'old')
+        open_earlier(self.root, self.journal, '--reference-evidence', '--criterion', 'CA1:manual', '--ref', 'old')
         self.ready_legacy()
         self.call('close', 'ATENDIDO', 'checked')
         (self.install / 'references/evidencias.md').write_text('new version')

@@ -68,7 +68,7 @@ class Package(unittest.TestCase):
         self.env['STUB_LOG'] = str(self.log)
 
     def install(self, *extra, agent='claude-code', scope=('--global',), expected=2, root=ROOT):
-        return self.run_cmd('bash', str(root/'install.sh'), '--agent', agent, *scope, '--no-matt', '--no-untangle',
+        return self.run_cmd('bash', str(root/'install.sh'), '--agent', agent, *scope, '--no-matt', '--no-untangle', '--no-ponytail',
                             *extra, expected=expected)
 
     def opencode(self, version, *extra, expected):
@@ -77,7 +77,7 @@ class Package(unittest.TestCase):
 
     def doctor(self):
         return self.run_cmd('bash', str(SKILLS/'sdd-doctor/scripts/doctor.sh'), '--agent', 'claude-code', '--global',
-                            '--no-matt', '--no-untangle', expected=2)
+                            '--no-matt', '--no-untangle', '--no-ponytail', expected=2)
 
     def edit(self, name, change):
         path = self.config/name

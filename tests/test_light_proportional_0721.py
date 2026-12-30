@@ -20,7 +20,7 @@ class LightProportional(unittest.TestCase):
         self.assertIn('Não carregue skills opcionais nem consulte serviços externos sem dúvida concreta', body)
 
     def test_reuse_is_not_permission_to_skip_final_verification(self):
-        body = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        body = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         section = body.split('## Fluxo Light mínimo', 1)[1].split('## Fluxo normal', 1)[0]
         for phrase in ('Não simule scaffold ou read de scaffolds',
                        'Capture build/install iniciais reais com prepare',
@@ -31,7 +31,7 @@ class LightProportional(unittest.TestCase):
             self.assertIn(phrase, section)
 
     def test_context_economy_preserves_exact_inventory(self):
-        body = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        body = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         section = body.split('## Economia de contexto por fase', 1)[1].split('## Fluxo normal', 1)[0]
         for phrase in ('git status --short --untracked-files=normal',
                        'git check-ignore -v -- caminho',
@@ -42,7 +42,7 @@ class LightProportional(unittest.TestCase):
             self.assertIn(phrase, section)
 
     def test_read_once_without_skipping_invocations_or_evidence(self):
-        body = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        body = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         section = body.split('## Economia de contexto por fase', 1)[1].split('## Fluxo normal', 1)[0]
         for phrase in ('invoque efetivamente a skill dona', 'não releia SKILL.md por rotina',
                        'Leia evidencias.md integralmente antes do init',
@@ -55,7 +55,7 @@ class LightProportional(unittest.TestCase):
         self.assertIn('integralmente uma vez, sem limite fixo de linhas', implement)
 
     def test_phase_reuse_retains_checks_and_final_verification(self):
-        body = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        body = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         section = body.split('## Economia de contexto por fase', 1)[1].split('## Fluxo normal', 1)[0]
         for phrase in ('report --resume', 'report completo após a verificação final',
                        'journal, alvo, ferramental, diagnósticos',

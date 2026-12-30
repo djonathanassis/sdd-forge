@@ -2,30 +2,33 @@
 """Check execution journal and captured commands, not agent compliance or authorization."""
 import argparse
 from datetime import datetime, timezone
+import fcntl
 import stat
 import hashlib
 import json
 import os
 import re
+import shlex
 from pathlib import Path
 import subprocess
 import sys
 import time
+import unicodedata
 
 
 def check(record, final=True, coverage=None):
     if not isinstance(record, dict):
-        raise ValueError("registro deve ser objeto")
+        raise JournalError("registro deve ser objeto")
     criteria, events = record["criteria"], record["events"]
     if not isinstance(criteria, list) or not criteria or not isinstance(events, list):
-        raise ValueError("criteria/events inválidos")
+        raise JournalError("criteria/events inválidos")
     def nonempty(value):
         return isinstance(value, str) and bool(value.strip())
     kinds = {}
     for c in criteria:
         cid, kind = c["id"], c["kind"]
         if not nonempty(cid) or cid in kinds or kind not in ("new", "regression", "manual", "environment"):
-            raise ValueError("critério inválido/duplicado")
+            raise JournalError("critério inválido/duplicado")
         kinds[cid] = kind
     errors = []
     def require(ok, message):
@@ -40,16 +43,21 @@ def check(record, final=True, coverage=None):
     armed, cycle, implemented, used, red_refs, fresh = set(), set(), False, set(), {}, set()
     born_rejected = set()  # new criteria whose typed Red passed and was rejected: reclassification candidates
     ever_red, reclassified = set(), set()
+    # Green proven in the abandoned journal this one continues: a fresh regression run is enough.
+    ever_green.update(record.get("inherited", ()))
+    changed.update(ever_green)
+    fresh.update(ever_green)  # so a new slice may start with its own Red
     # New environment journals distinguish initial preparation from product writes.
     # Keep the original scaffold guard and historical preparation ordering.
     environment_prepare = record.get("environment_prepare", False)
     preparation_closed = False
+    late_environment = False  # environment files changed and nothing was proven since: another application may be prepared
     allowed = {"plan", "scaffold", "tdd", "tdd-manual", "red", "change",
                "green", "regression", "prepare", "test-write", "red-reject", "red-reject-receipt", "preflight", "environment-check", "manual", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff", "reclassify"}
     for n, e in enumerate(events):
         k = e["kind"]
         if k not in allowed or not nonempty(e.get("ref")):
-            raise ValueError("evento sem tipo/referência válida")
+            raise JournalError("evento sem tipo/referência válida")
         if k == "plan":
             require(n == 0, "plano deve preceder execução")
             plan = n
@@ -62,15 +70,22 @@ def check(record, final=True, coverage=None):
         if k in ("red", "green", "manual"):
             cid = e["id"]
             if cid not in kinds:
-                raise ValueError("critério desconhecido")
+                raise JournalError("critério desconhecido")
             if k == "red":
                 require(kinds[cid] == "new" and tdd >= 0 and (cid not in changed or cid in armed),
-                        f"{cid}: Red deve preceder implementação nova e seguir TDD")
+                        f"{cid}: Red deve preceder implementação nova e seguir TDD; " + (
+                            f"{cid} é {kinds[cid]} e Red só existe para CA new: use a prova desse tipo ou, se há comportamento "
+                            "novo, abandon e novo init com o CA como new" if kinds[cid] != "new" else
+                            "falta o evento tdd: invoque a skill e registre tdd" if tdd < 0 else
+                            f"o código de {cid} já foi alterado neste journal: conclua com "
+                            + ("regression" if cid in ever_green and cid not in cycle else "Green")
+                            + " e, para a próxima fatia, registre test-write e o Red antes do código"))
                 require(type(e.get("exit")) is int and e["exit"] != 0, f"{cid}: Red sem falha")
                 if cid in armed:
                     armed.discard(cid)
                     changed.discard(cid)
-                    cycle.add(cid)
+                    if cid in ever_green:
+                        cycle.add(cid)
                 if cid in cycle:
                     require((cid, k, e["ref"]) not in used, f"{cid}: novo ciclo exige referência distinta")
                 reds.setdefault(cid, []).append(e["ref"])
@@ -94,19 +109,25 @@ def check(record, final=True, coverage=None):
                 cycle.discard(cid)
                 armed.discard(cid)
             else:
-                require(kinds[cid] == "manual", f"{cid}: evidência manual incompatível")
-                greens[cid] = n
+                if kinds[cid] == "manual":
+                    greens[cid] = n
+                else:  # adds to the automated evidence, never replaces it
+                    require(cid in greens and nonempty(e.get("by")) and nonempty(e.get("how")),
+                            f"{cid}: evidência manual incompatível; em CA automatizado ela só complementa: "
+                            "registre depois da prova automatizada, com --by e --how")
         if k == "environment-check":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(kinds.get(cid) != "environment" for cid in ids):
-                raise ValueError("environment-check exige CA de ambiente")
+                raise JournalError("environment-check exige CA de ambiente em --ca, sem repetição; recebido: " + ", ".join(
+                    f"{cid} ({kinds.get(cid, 'desconhecido')})" for cid in ids or ())
+                    + ". CA new usa red e green; regression, regression; manual, manual")
             require(type(e.get("exit")) is int and e["exit"] == 0, "verificação de ambiente sem sucesso")
             for cid in ids:
                 greens[cid] = n
         if k == "regression":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
-                raise ValueError("ids de regressão inválidos")
+                raise JournalError("ids de regressão inválidos")
             require(tdd >= 0 and type(e.get("exit")) is int and e["exit"] == 0, "regressão sem teste bem-sucedido")
             for cid in ids:
                 require(kinds[cid] == "regression" or cid in ever_green,
@@ -118,8 +139,9 @@ def check(record, final=True, coverage=None):
                 fresh.add(cid)
         if k == "prepare":
             if environment_prepare:
-                require(not preparation_closed and not greens and review < 0,
-                        "preparação inicial encerrada; confira a ordem e revalide alterações posteriores")
+                require((late_environment and not reds) or (not preparation_closed and not greens and review < 0),
+                        "preparação inicial encerrada; confira a ordem e revalide alterações posteriores (outra aplicação: "
+                        "sem Red em aberto, registre antes change --environment yes com os arquivos dela)")
                 require(type(e.get("exit")) is int and e["exit"] == 0,
                         "preparação inicial sem sucesso")
             else:
@@ -128,10 +150,11 @@ def check(record, final=True, coverage=None):
         if k in ("red", "green", "regression", "environment-check", "manual",
                  "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"):
             preparation_closed = True
+            late_environment = False
         if k in ("red-reject", "red-reject-receipt"):
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(cid not in kinds for cid in ids):
-                raise ValueError("red-reject exige critérios conhecidos")
+                raise JournalError("red-reject exige critérios conhecidos")
             if e.get("unproven"):
                 pass  # superseded failed attempt: only its retry obligation goes, cycle state unchanged
             elif e.get("born_green"):
@@ -158,7 +181,7 @@ def check(record, final=True, coverage=None):
             # authorized, before any accepted Red, change or Green. Gates stay those of regression.
             cid = e.get("id")
             if cid not in kinds:
-                raise ValueError("critério desconhecido")
+                raise JournalError("critério desconhecido")
             ok = (kinds[cid] == "new" and cid in born_rejected and nonempty(e.get("authorization"))
                   and not cycle and not ({cid} & (changed | ever_green | ever_red)))
             require(ok, f"{cid}: reclassificação exige CA new nascido verde e rejeitado, sem Red aceito,"
@@ -169,7 +192,7 @@ def check(record, final=True, coverage=None):
         if k == "test-write":
             ids = e["ids"]
             if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(kinds.get(cid) not in ("new", "regression") for cid in ids):
-                raise ValueError("test-write exige critérios automatizáveis")
+                raise JournalError("test-write exige critérios automatizáveis")
             require(tdd >= 0, "escrita de teste antes de TDD")
             last_change = last_material = n
             born_rejected.difference_update(ids)  # a rewritten test needs a new attempt
@@ -183,10 +206,11 @@ def check(record, final=True, coverage=None):
             require(type(e.get("exit")) is int and e["exit"] == 0, "preflight sem sucesso")
         if k in ("scaffold", "change"):
             if type(e.get("environment")) is not bool:
-                raise ValueError("environment deve ser booleano")
+                raise JournalError("environment deve ser booleano")
             last_change = n
             if e["environment"]:
                 last_env = n
+                late_environment = True
                 for cid, criterion_kind in kinds.items():
                     if criterion_kind == "environment":
                         greens.pop(cid, None)
@@ -196,34 +220,42 @@ def check(record, final=True, coverage=None):
             else:
                 ids = e["ids"]
                 if not isinstance(ids, list) or any(cid not in kinds for cid in ids) or type(e.get("material")) is not bool:
-                    raise ValueError("change inválido")
+                    raise JournalError("change inválido")
                 if e["material"] or e["environment"]:
                     last_material = n
+                structural = e.get("structural", False)
+                if structural is not False and (structural is not True or ids or not e["material"] or e["environment"]):
+                    raise JournalError("change --structural é material, sem CA e sem ambiente")
                 # Only explicit changes of environment criteria leave initial
                 # preparation open. This is a declaration, not code classification.
-                if (ids or e["material"] or e["environment"]) and not (
+                if (ids or e["material"] or e["environment"]) and not structural and not (
                         e["environment"] and ids and all(kinds[cid] == "environment" for cid in ids)):
                     preparation_closed = True
                 for cid in ids:
                     if kinds[cid] in ("new", "regression"):
                         require(tdd >= 0, f"{cid}: alteração antes de TDD")
                     if kinds[cid] == "new" and cid not in changed:
-                        require(cid in reds, f"{cid}: alteração antes de Red")
+                        require(cid in reds, f"{cid}: alteração antes de Red; esqueleto que não atende ao critério: change --structural")
+                    if e["material"]:
+                        armed.discard(cid)
+                    elif cid in reds and cid not in changed:
+                        armed.add(cid)  # a dependency, not the implementation: the slice may still need another Red
                     changed.add(cid)
                     implemented = True
                     greens.pop(cid, None)
                 # An undeclared material delta may be the implementation of any criterion.
                 if ids:
-                    armed.difference_update(ids)
                     fresh.difference_update(ids)
                 elif e["material"] or e["environment"]:
                     born_rejected.clear()  # may implement any criterion
                     for cid, criterion_kind in kinds.items():
                         if criterion_kind == "environment":
                             greens.pop(cid, None)
-                    require(not cycle, "change material sem ids com ciclo reaberto; identifique os CA")
-                    armed.clear()
-                    fresh.clear()
+                    require(structural or not cycle, "change material sem ids com ciclo reaberto; identifique os CA")
+                    if not structural:  # the next Red itself proves that a skeleton brought no behavior
+                        fresh.clear()
+                        if e["material"]:
+                            armed.clear()
         if k in ("review", "review-blocked", "review-manual"):
             require(all(cid in greens for cid in kinds if kinds[cid] != "manual"),
                     "revisão antes de testes automatizados aplicáveis")
@@ -276,11 +308,13 @@ def legacy_main():
 # Journal mode: single writer, private directory outside worktree, no agent-specific hooks.
 # The legacy stdin mode remains a diagnostic, never a G4 handoff.
 COMMAND_EVENTS = {"red", "green", "regression", "prepare", "preflight", "environment-check", "bootstrap", "verify"}
-TARGET_EVENTS = {"review-start", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
+TARGET_EVENTS = {"waiver-decision", "review-start", "review", "review-blocked", "review-manual", "bootstrap", "verify", "handoff"}
 REFERENCES = {"scaffolds", "revisao", "verificacao"}
 # Fixed, portable manifest of the installed implementation skill, not Git inventory.
 TOOL_FILES = frozenset({"SKILL.md", "scripts/check-execution.py", "references/evidencias.md",
                         "templates/pull-request.md"} | {"references/" + name + ".md" for name in REFERENCES})
+EARLIER_TOOL_FILES = TOOL_FILES
+TOOL_FILES |= {"references/evidencias-casos.md"}
 # Enabled for new journals that request both observed writes and reviewer verdicts.
 CHAIN_COMMANDS = {"red", "green", "regression", "environment-check"}
 CHAIN_TARGETS = CHAIN_COMMANDS | {"manual", "test-write", "change"}
@@ -333,6 +367,10 @@ def report_path(journal, sha):
     return journal.parent / f"review-{sha}.txt"
 
 
+REVIEW_ORIGINS = ("subagent", "session", "human")
+PROVEN = "igual ao da transcrição"
+
+
 def verify_report_files(journal, files, partial=False):
     need(isinstance(files, dict) and
          (set(files) <= REVIEW_AXES if partial else set(files) == REVIEW_AXES),
@@ -343,7 +381,11 @@ def verify_report_files(journal, files, partial=False):
              and digest(path) == sha, "parecer ausente ou alterado (ou sem permissão privada)")
 
 
-def review_verdicts(contents):
+RESEND = ("; peça ao mesmo revisor que reenvie o parecer inteiro com SDD-TARGET na penúltima linha e SDD-REVIEW na última, "
+          "sem editar o texto por ele, e repita review-result")
+
+
+def review_verdicts(contents, target=None):
     # Read the reviewer-supplied verdict, never infer it from prose.
     verdicts = {}
     for axis, data in contents.items():
@@ -351,9 +393,179 @@ def review_verdicts(contents):
         markers = [line.strip() for line in lines if line.strip().startswith("SDD-REVIEW:")]
         need(len(markers) == 1 and markers[0] in ("SDD-REVIEW: PASS", "SDD-REVIEW: BLOCKED")
              and lines[-1].strip() == markers[0],
-             f"{axis}: exija um único veredito final do revisor: SDD-REVIEW: PASS ou BLOCKED")
+             f"{axis}: exija um único veredito final do revisor: SDD-REVIEW: PASS ou BLOCKED" + RESEND)
+        if target is not None:
+            filled = [line.strip() for line in lines if line.strip()]
+            named = [line for line in filled if line.startswith("SDD-TARGET:")]
+            expected = "SDD-TARGET: " + target
+            found = ("nenhuma linha SDD-TARGET" if not named else f"{len(named)} linhas SDD-TARGET" if len(named) > 1
+                     else "outro alvo, " + (named[0][12:] if valid_target(named[0][12:]) else "ilegível") if named[0] != expected else "a linha está fora da penúltima linha")
+            need(named == [expected] and filled[-2] == expected,
+                 f"{axis}: antes do veredito, o parecer deve ter uma única linha {expected}; encontrado: {found}" + (
+                     "; confirme com o mesmo revisor que alvo ele leu: se foi outro, review-interrupted e nova rodada, senão reenvio "
+                     "com SDD-TARGET na penúltima linha" if len(named) == 1 and named[0] != expected else RESEND))
         verdicts[axis] = markers[0].split()[-1]
     return verdicts
+
+
+def transcripts_folder():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+
+
+def transcript_file(value):
+    """A subagent transcript where Claude Code keeps it, by path or agent ID; a copy elsewhere would prove nothing."""
+    base = transcripts_folder()
+    found = [Path(value)]
+    if "/" not in value:
+        need(re.fullmatch(r"[\w-]+", value), "ID de subagente inválido em --*-transcript")
+        found = sorted(base.glob(f"*/*/subagents/agent-{value.removeprefix('agent-')}.jsonl"))
+    need(len(found) == 1 and found[0].is_file() and found[0].resolve().is_relative_to(base.resolve()),
+         f"transcrição de {value} não localizada em {base}; confira o ID ou registre sem --*-transcript (origem declarada)")
+    return found[0]
+
+
+def named_transcript(text):
+    """The one transcript whose agent ID the executor wrote to identify the reviewer, or None."""
+    names = {"agent-" + word.removeprefix("agent-") for word in re.findall(r"[\w-]+", text)}
+    found = [path for path in transcripts_folder().glob("*/*/subagents/agent-*.jsonl") if path.stem in names]
+    return found[0] if len(found) == 1 else None
+
+
+def transcript_seen(root, started, proofs):
+    """Whether a subagent of this project returned since the round was opened and was not compared with a report."""
+    since, proven = datetime.fromisoformat(started).timestamp(), {proof["agent"] for proof in proofs.values()}
+    for path in transcripts_folder().glob("*/*/subagents/agent-*.jsonl"):
+        try:
+            if path.stat().st_mtime < since or {path.stem, path.stem.removeprefix("agent-")} & proven:
+                continue
+            for line in path.read_text(encoding="utf-8").splitlines():
+                cwd = json.loads(line).get("cwd")
+                if cwd:
+                    if below(Path(cwd), root) is not None:
+                        return True
+                    break
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+    return False
+
+
+class UnusableTranscript(JournalError):
+    """Nothing can be compared with it: unknown format or another project."""
+
+
+TRANSCRIPT_FORMAT = "transcrição em formato não reconhecido; registre sem --*-transcript (origem declarada)"
+
+
+def transcript_report(path, root, started):
+    """(agent ID, return, SHA-256) of a Claude Code subagent transcript: its last hand-back call or, without one, its final message.
+
+    The return must have been given in this project after the round was opened.
+    """
+    agent = message = handback = final = None
+    texts = []
+    content = path.read_bytes()  # read once: the transcript may still be growing
+    try:
+        for line in content.splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError as error:
+                raise UnusableTranscript(f"transcrição ilegível: {path}") from error
+            if row.get("type") != "assistant":
+                continue
+            if not (row.get("isSidechain") is True and nonempty(row.get("agentId")) and agent in (None, row["agentId"])):
+                raise UnusableTranscript("a transcrição não é de um único subagente do Claude Code")
+            agent = row["agentId"]
+            if handback is None:
+                final = row
+            if row["message"].get("id") != message:  # one message may span several rows
+                message, texts = row["message"].get("id"), []
+            for block in row["message"]["content"]:
+                if block.get("type") == "text":
+                    texts.append(block["text"])
+                elif block.get("type") == "tool_use" and block.get("name") == "SubagentHandback":
+                    handback, final = block["input"].get("message"), row
+    except (AttributeError, KeyError, TypeError) as error:
+        raise UnusableTranscript(TRANSCRIPT_FORMAT) from error
+    if final is None or not (nonempty(final.get("cwd")) and nonempty(final.get("timestamp"))):
+        raise UnusableTranscript(TRANSCRIPT_FORMAT)
+    if below(Path(final["cwd"]), root) is None:
+        raise UnusableTranscript("a transcrição é de um subagente de outro projeto")
+    report = handback or "\n".join(texts)
+    need("SDD-REVIEW:" in report, "o retorno do revisor na transcrição não tem parecer: falta a linha SDD-REVIEW: PASS ou BLOCKED" + RESEND)
+    try:
+        late = datetime.fromisoformat(final["timestamp"].replace("Z", "+00:00")) >= datetime.fromisoformat(started)
+    except (TypeError, ValueError) as error:  # no time zone or not a date
+        raise UnusableTranscript(TRANSCRIPT_FORMAT) from error
+    need(late, "o retorno na transcrição é anterior ao review-start desta rodada")
+    return agent, report, hashlib.sha256(content).hexdigest()
+
+
+def review_returns(args, record, root):
+    """({axis: report bytes}, {axis: proof}): a transcript also dispenses with saving the report by hand."""
+    contents, proofs = {}, {}
+    for axis in ("Standards", "Spec"):
+        name = axis.lower()
+        source, transcript = getattr(args, name + "_file"), getattr(args, name + "_transcript")
+        need(source or transcript, f"informe --{name}-transcript (Claude Code) ou --{name}-file")
+        need(not transcript or record.get("reviewer_origin"), "journal anterior não confere transcrição; registre sem --*-transcript")
+        named = None
+        if not transcript and record.get("reviewer_origin"):
+            named = named_transcript(getattr(args, name))
+        if transcript or named:
+            path = named or transcript_file(transcript)
+            try:
+                agent, original, sha256 = transcript_report(path, root, record["open_review_at"])
+                contents[axis] = original.encode()
+                proofs[axis] = {"text": PROVEN, "agent": agent, "transcript_sha256": sha256}
+            except UnusableTranscript:  # found by us, not given: the report stays declared
+                if transcript:
+                    raise
+        if source:
+            data = read_report(source)
+            need(axis not in proofs or data.strip() == contents[axis].strip(),
+                 f"{axis}: o arquivo difere do retorno do revisor na transcrição; registre o texto original, não um resumo: "
+                 f"troque --{name}-file por --{name}-transcript " + (transcript or (named.stem.removeprefix("agent-") if named else "ID")))
+            contents[axis] = data
+    return contents, proofs
+
+
+def review_origin(args, proofs, seen=False):
+    """Who reviewed each axis. Declared by the executor; a transcript only proves the text was not rewritten."""
+    reviewers = {}
+    for axis in ("Standards", "Spec"):
+        name = axis.lower()
+        origin = getattr(args, name + "_origin")
+        need(origin, f"informe --{name}-origin e identifique o revisor em --{name}")
+        need(axis not in proofs or origin == "subagent", f"{axis}: transcrição de subagente não combina com origem {origin}")
+        reviewers[axis] = {"id": getattr(args, name), "origin": origin, "text": "origem declarada", **proofs.get(axis, {})}
+        if seen and axis not in proofs and origin == "subagent":
+            reviewers[axis]["transcript_seen"] = True
+    return reviewers
+
+
+def current_reviewers(record):
+    """Who signed the review in force; a manual review has none."""
+    last = next((e["kind"] for e in reversed(record["events"]) if e["kind"] in ("review", "review-blocked", "review-manual")), None)
+    return record["review_rounds"][-1].get("reviewers", {}) if last == "review" and record.get("review_rounds") else {}
+
+
+def proven_review(record):
+    """Whether both reports of the review in force are the reviewers' own text."""
+    reviewers = current_reviewers(record)
+    return bool(reviewers) and all(r["text"] == PROVEN for r in reviewers.values())
+
+
+def valid_reviewers(reviewers):
+    if not (isinstance(reviewers, dict) and set(reviewers) == REVIEW_AXES
+            and all(isinstance(r, dict) and nonempty(r.get("id")) and r.get("origin") in REVIEW_ORIGINS
+                    and (set(r) - {"transcript_seen"} == {"id", "origin", "text"} and r["text"] == "origem declarada"
+                         and r.get("transcript_seen", True) is True
+                         or set(r) - {"transcript_sha256"} == {"id", "origin", "text", "agent"} and r["text"] == PROVEN
+                         and valid_target(r.get("transcript_sha256", "0" * 64))
+                         and r["origin"] == "subagent" and nonempty(r["agent"])) for r in reviewers.values())):
+        return False
+    agents = [r["agent"] for r in reviewers.values() if "agent" in r]
+    return len(agents) == len(set(agents))
 
 
 def archive_reports(journal, sources):
@@ -439,7 +651,8 @@ def delivery_normalized(raw, task, name):
                 if re.match(r"^ {0,3}#{1," + str(level) + r"}(?:\s|$)", lines[i])), len(lines))
     status = [i for i in range(start + 1, end) if lines[i].startswith("- Status: ")]
     need(len(status) == 1 and lines[status[0]].strip()[10:] in
-         ("A fazer", "Em andamento", "Bloqueada", "Concluída"), "status de tarefa fora do formato canônico")
+         ("A fazer", "Em andamento", "Bloqueada", "Concluída"), "status de tarefa fora do formato canônico: use uma única linha "
+         "\"- Status: \" com A fazer, Em andamento, Bloqueada ou Concluída; o detalhe vai em Evidências e bloqueios")
     i = status[0]
     lines[i] = "- Status: <status>" + lines[i][len(lines[i].rstrip("\r\n")):]
     prefix = "#" * (4 if name == "tasks.md" else 2)
@@ -484,6 +697,236 @@ def delivery_snapshot(root, task, files):
                         "normalized": delivery_normalized(raw, task, p.name),
                         "executable": bool(p.stat().st_mode & 0o111)}
     return {"task": task, "files": result}
+
+
+PROFILES = ("light", "standard", "strict")
+
+
+def project_policy(root):
+    """(minimum profile, integration mode) fixed by AGENTS.md; None where it fixes nothing.
+
+    A policy line that can be read two ways is refused: guessing could switch the Strict checks off.
+    """
+    path = root / "AGENTS.md"
+    try:
+        text = path.read_bytes().decode("utf-8-sig") if path.is_file() else ""
+    except UnicodeDecodeError:
+        raise JournalError("AGENTS.md não está em UTF-8; a política do projeto não pode ser conferida")
+    text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).lower()
+
+    def fixed(label, names, example, by_risk=False):
+        values = set()
+        for line in re.findall(r"(?m)^(?:[^\w\n]|\d)*(" + label + r"\b[^.;\n]*)", text):
+            named = re.findall(r"\b(" + "|".join(names) + ")", line)
+            if by_risk and "risco" in line:  # may then list the profiles to choose from, once each
+                clear = not named or (sorted(named) == sorted(names) and line.index("risco") < line.index(named[0]))
+                value = None
+            else:
+                clear, value = len(set(named)) == 1, named[0] if named else None
+            values.add(value)
+            need(clear and len(values) == 1, f"política ambígua no AGENTS.md ({line.strip()}); "
+                 f"use um só valor, como '{example}', e repita o init")
+        return values.pop() if values else None
+
+    profile = fixed(r"perfil\s+padrao", PROFILES,
+                    "- Perfil padrão: strict.' ou '- Perfil padrão: seleção por risco.", by_risk=True)
+    mode = fixed(r"modo\s+de\s+integracoes", ("complet", "core-only"), "- Modo de integrações: completo.")
+    return profile, "complete" if mode == "complet" else mode
+
+
+def require_policy(root, args):
+    need(args.observe_writes and args.review_verdicts and args.target_evidence and args.integrations and args.profile,
+         "init exige --observe-writes, --review-verdicts, --target-evidence (recusa escrita não declarada), "
+         "--integrations complete|core-only e --profile light|standard|strict, conforme AGENTS.md e o risco do G0")
+    return check_policy(root, args.profile, args.integrations)
+
+
+def check_policy(root, chosen, integrations):
+    profile, mode = project_policy(root)
+    need(mode != "complete" or integrations == mode,
+         "AGENTS.md fixa integrações completas; core-only exige decisão humana que altere essa política")
+    need(profile is None or PROFILES.index(chosen) >= PROFILES.index(profile),
+         f"AGENTS.md fixa o perfil {profile}; perfil menor exige decisão humana que altere essa política")
+    return f"POLÍTICA DO AGENTS.md: perfil mínimo {profile or 'não fixado'}; integrações {mode or 'não fixadas'}"
+
+
+def journal_tasks(record):
+    """Tasks named by the criterion IDs; None stands for a short ID such as CA1."""
+    return {match[1] if match else None for match in
+            (re.match(r"(F[0-9]+-T[0-9]+)-", c["id"]) for c in record["criteria"])}
+
+
+def canonical_task(root, record):
+    """(task, its document, whether the project documents any task); absent parts are None."""
+    documents = {}
+    for name, level in (("task.md", 1), ("tasks.md", 3)):
+        for path in sorted((root / "docs/features").glob("**/" + name)):
+            if path.is_file():
+                for task in set(re.findall(r"(?m)^#{" + str(level) + r"} (F[0-9]+-T[0-9]+)(?:\s|$)",
+                                           path.read_text(encoding="utf-8", errors="replace"))):
+                    documents.setdefault(task, []).append(path.relative_to(root).as_posix())
+    tasks = journal_tasks(record) - {None}
+    task = tasks.pop() if len(tasks) == 1 else None
+    found = documents.get(task, [])
+    need(len(found) < 2, "tarefa em mais de uma fonte canônica: " + ", ".join(found) + "; se uma é histórico, "
+         "mova-a, sem apagar e com autorização da pessoa, para fora de docs/features; se são trabalhos diferentes, use outro ID")
+    return task, found[0] if found else None, bool(documents)
+
+
+# "Manual: ..." and "Ambiente: ..." with a capital are prose.
+KIND_WORDS = {"novo": "new", "Novo": "new", "new": "new", "New": "new", "regressão": "regression", "regression": "regression",
+              "ambiente": "environment", "environment": "environment", "manual": "manual"}
+
+
+def require_ready(root, record):
+    """Refuse a round the reviewers could only block: record format and one evidence entry per criterion."""
+    task, name, documented = canonical_task(root, record)
+    if name is None:
+        if "no_task" in record or not (task or documented):
+            return
+        text = "journal sem vínculo com a tarefa canônica; status e evidências por CA não conferidos"
+        need("integrations" not in record or regularized_mode(record),
+             text + "; abra novo journal com IDs como F001-T001-CA01 ou --no-task")
+        print("AVISO: " + text + " (journal aberto sem --integrations)")
+        return
+    raw = (root / name).read_bytes()
+    delivery_normalized(raw, task, Path(name).name)
+    text = "\n".join(raw.decode("utf-8").splitlines())
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    text = re.sub(r"(?ms)^ *(`{3,}|~{3,})[^\n]*\n.*?^ *\1 *$", "", text)  # "# comment" is not a heading
+    level = 4 if name.endswith("tasks.md") else 2
+    for heading in (r"(?m)^#{1,3} " + re.escape(task) + r"(?:\s|$)",
+                    r"(?m)^" + "#" * level + r" Evidências e bloqueios[ ]*$"):
+        parts = re.split(heading, text, maxsplit=1)
+        need(len(parts) == 2, f"tarefa ou seção Evidências e bloqueios só em comentário ou bloco de código: {name}")
+        before, text = parts
+    text = re.split(r"(?m)^ {0,3}#{1," + str(level) + r"}(?:\s|$)", text, maxsplit=1)[0]
+    missing = [c["id"] for c in record["criteria"] if not re.search(
+        r"(?<![\w-])(?:" + re.escape(c["id"]) + "|" + re.escape(c["id"].removeprefix(task + "-")) + r")(?!\w)", text)]
+    need(not missing, f"sem evidência registrada em {name}, seção Evidências e bloqueios: "
+         + ", ".join(missing) + "; registre cada CA pelo ID antes de abrir a revisão")
+    if not record.get("disclosure"):
+        return
+    # Each correction of the record is a new target and a new receipt, so a cited number is born old.
+    number = re.search(r"(?i)\bcomandos?[ \t]+(?:n[.º°]+[ \t]*|[#`][ \t]*)?[0-9]+\b(?![ \t]*(?:vez|de[ \t]+[0-9]|[/%]|[.,][0-9]))|command-[0-9]{4}", text)
+    need(number is None, f"número de comando na evidência de {name}: {number and number[0]!r}; ele muda a cada correção. Cite o CA, o "
+         "resultado e o journal; os números ficam no report")
+    kinds = {c["id"]: "regression" if c["id"] in record.get("reclassified", ()) else c["kind"] for c in record["criteria"]}
+    allowed = set(record.get("reclassified", ())) | set(record.get("changed_kind", {}).get("ids", ())) | red_debts(record.get("previous", []))[1]
+    different = []
+    for cid, kind in kinds.items():
+        listed = re.search(r"(?m)^ *[-*+] \[[ xX]\] +\**(?:" + re.escape(cid) + "|" + re.escape(cid.removeprefix(task + "-"))
+                           + r")\**[ \t—–:(\[`-]+\**(\w+)[*`]*(?:[)\]]|(?: *\([^()\n]*\))? *[:;—–])", before)
+        written = KIND_WORDS.get(listed[1]) if listed else None
+        if written not in (None, kind) and not (written == "new" and cid in allowed):
+            different.append(f"{cid}: {written} na tarefa, {kind} no journal")
+    need(not different, f"tipo de CA divergente em {name}: " + "; ".join(different) + ". Se a tarefa está errada, corrija nela o tipo "
+         "conforme o plano aprovado; se é o journal, abandon e novo init")
+
+
+def guard_state(root):
+    """(state, what to say) of the edit guard beside these skills; what each agent needs is in guard_status.py."""
+    sys.dont_write_bytecode = True  # a cache inside the skill would look like a changed installation
+    sys.path.insert(0, str(Path(__file__).absolute().parent))  # absent under python3 -I
+    from guard_status import status
+    base = Path(__file__).absolute().parents[3]
+    if root not in base.resolve().parents:
+        return "ausente", "as skills em uso não são as do projeto, e o guard só existe por projeto: install.sh --project CAMINHO --with-guard"
+    return status(base)
+
+
+WAIVERS = ("no-task", "unlinked", "no-delivery", "no-ponytail", "unproven-review", "changed-kind", "independent", "no-guard")
+DECLARED = "declarada pelo agente, autoria humana não verificada"
+
+
+def waiver_items(record):
+    """Checks this journal waived or never had, by stable name; a Strict decision refers to the name."""
+    result = {}
+    if "lowered" in record:
+        item = record["lowered"]  # never in Strict: nothing is above it
+        result["lowered-profile"] = (f"perfil reduzido de {item['from']} para {record['profile']} em relação a {', '.join(item['paths'])}; "
+                                     f"decisão {DECLARED}: " + json.dumps(item["authorization"], ensure_ascii=False))
+    if "changed_kind" in record:
+        item = record["changed_kind"]
+        result["changed-kind"] = (f"CA que era new deixa de exigir Red e Green: {', '.join(item['ids'])}; "
+                                  f"decisão {DECLARED}: " + json.dumps(item["authorization"], ensure_ascii=False))
+    guarded = record.get("guard", {})
+    if "authorization" in guarded:
+        result["no-guard"] = (f"Strict aberto com guard {guarded['state']}: edição de código sem journal não seria impedida; "
+                              f"decisão {DECLARED}: " + json.dumps(guarded["authorization"], ensure_ascii=False))
+    elif "at_review" in guarded:
+        result["no-guard"] = f"guard {guarded['at_review']} na revisão, embora ativo no init: houve período sem proteção"
+    if "independent" in record:
+        item = record["independent"]
+        result["independent"] = (f"trabalho declarado independente de {', '.join(item['paths'])}, com pendências; "
+                                 f"decisão {DECLARED}: " + json.dumps(item["authorization"], ensure_ascii=False))
+    if "no_task" in record:
+        result["no-task"] = "sem tarefa canônica (--no-task): " + record["no_task"]
+    elif None in journal_tasks(record) or len(journal_tasks(record)) > 1:
+        result["unlinked"] = "critérios sem ID de uma única tarefa: vínculo e registro da tarefa não conferidos"
+    if "no_delivery" in record:
+        result["no-delivery"] = "sem snapshot de entrega (--no-delivery): " + record["no_delivery"]
+    if "integrations" not in record:
+        result["no-integrations"] = "integrações não declaradas no init: Ponytail não conferido"
+    elif record["integrations"]["mode"] == "complete" and regularized_mode(record):
+        result["no-ponytail"] = "Ponytail não conferido antes da regularização; o evento posterior não prova as escritas anteriores"
+    elif record["integrations"]["mode"] == "complete" and record["integrations"]["ponytail"] != "declared":
+        result["no-ponytail"] = "modo complete sem evento ponytail"
+    if any(e["kind"] in ("review", "review-manual") for e in record["events"]) and not proven_review(record):
+        result["unproven-review"] = "pareceres sem origem comprovada: o texto arquivado pode não ser o original do revisor"
+        seen = [axis for axis, r in current_reviewers(record).items() if r.get("transcript_seen")]
+        if seen:
+            result["unproven-review"] += ("; havia transcrição de subagente posterior ao review-start neste projeto, talvez de um revisor, não conferida: "
+                                          + ", ".join(sorted(seen)))
+    return result
+
+
+def waivers(record):
+    """Always shown by check and report."""
+    return list(waiver_items(record).values())
+
+
+def decided(record):
+    return list(record.get("waiver_decisions", {}).values())
+
+
+def show_waivers(record):
+    if "regularized" in record:
+        print(f"JOURNAL ANTERIOR regularizado em {record['regularized']['at'][:10]}: perfil {record['profile']}, "
+              f"integrações {record['integrations']['mode']}; não comprova o que faltou antes")
+    for item in waivers(record):
+        print("DISPENSA OU LIMITE: " + item)
+    for item in kind_notices(record):
+        print("AVISO: " + item)
+    for item in decided(record):
+        answer = json.dumps(item["answer"], ensure_ascii=False)  # a line break must not imitate checker output
+        print(f"DECISÃO SOBRE DISPENSA {item['waiver']} ({DECLARED}), alvo={item['target']}: {answer}")
+
+
+def unregularized(record):
+    """Closing rules missing from a journal opened before init required them."""
+    return [name for name in ("profile", "integrations") if name not in record]
+
+
+def regularized_mode(record):
+    """The integration mode was only declared later: what came before it was never checked."""
+    return "integrations" in record.get("regularized", {}).get("missing", ())
+
+
+def undecided(record, target, replaying=False):
+    """Strict only: waivers without a recorded answer for exactly this target."""
+    if record.get("profile") != "strict":
+        return []
+    decisions = record["waiver_decisions"]
+    return [name for name in waiver_items(record) if decisions.get(name, {}).get("target") != target
+            # rows accepted before this rule existed keep replaying
+            and not (name == "unproven-review" and replaying and not record.get("disclosure"))]
+
+
+def require_decided(record, target, replaying=False):
+    names = undecided(record, target, replaying)
+    need(not names, "perfil strict: dispensa sem decisão humana para o alvo atual: " + ", ".join(names)
+         + "; apresente a dispensa, aguarde a resposta e registre waiver-decision --waiver NOME --answer \"resposta citada\"")
 
 
 def valid_delivery(value):
@@ -543,6 +986,22 @@ def replaced_by_directory(root, name):
     return bool(modes) and b"160000" not in modes
 
 
+LINK_WAY = ("é link simbólico ou passa por um, o que esta versão não suporta. Mostre à pessoa e não altere sem autorização: com ela, "
+            "troque o link pelo arquivo regular ou pela pasta real (um CLAUDE.md pode conter só @AGENTS.md)")
+
+
+def irregular(name, mode):
+    """Path, cause and way out for a refused symlink or submodule; the refusal itself is decided by the caller."""
+    if stat.S_ISLNK(mode):
+        way = LINK_WAY
+    elif stat.S_ISDIR(mode):
+        way = ("é submódulo ou repositório Git aninhado, que esta versão não suporta. Mostre à pessoa e não altere sem autorização: mudança só no código dele "
+               "pode ser feita com o agente aberto dentro dele; o repositório que o contém fica fora do alcance do journal")
+    else:
+        way = "está ignorado, dentro de link simbólico ou não é arquivo comum; use alternativa autorizada"
+    return f": {name} {way}"
+
+
 def fingerprint(root, restore=None, scoped=False, present=False):
     """Hash tracked and nonignored untracked files, retaining instruction files.
 
@@ -555,7 +1014,7 @@ def fingerprint(root, restore=None, scoped=False, present=False):
     for raw in sorted(target_paths(root, scoped)):
         path = root / os.fsdecode(raw)
         need(path.is_relative_to(root) and path.resolve().is_relative_to(root),
-             "caminho fora do worktree; use alternativa autorizada")
+             f"caminho fora do worktree: {os.fsdecode(raw)} {LINK_WAY}")
         try:
             info = path.lstat()
         except (FileNotFoundError, NotADirectoryError) as error:
@@ -568,7 +1027,7 @@ def fingerprint(root, restore=None, scoped=False, present=False):
         if present and stat.S_ISDIR(info.st_mode) and replaced_by_directory(root, os.fsdecode(raw)):
             continue  # file -> directory: the new files are inventoried on their own
         need(stat.S_ISREG(info.st_mode) and not any(parent.is_symlink() for parent in path.parents if parent != root and parent.is_relative_to(root)),
-             "fingerprint não suporta symlink, submódulo ou arquivo especial; use alternativa autorizada")
+             "fingerprint não suporta symlink, submódulo ou arquivo especial" + irregular(os.fsdecode(raw), info.st_mode))
         h.update(len(raw).to_bytes(8, "big") + raw)
         name = os.fsdecode(raw)
         executable = bool(info.st_mode & 0o111)
@@ -615,7 +1074,7 @@ def write_hash(root, name, inventory, scoped=False):
     need(path.resolve().is_relative_to(root)
          and not any(p.is_symlink() for p in path.parents
                      if p != root and p.is_relative_to(root)),
-         "caminho de escrita redirecionado")
+         f"caminho de escrita redirecionado: {name} {LINK_WAY}")
     try:
         before = path.lstat()
     except (FileNotFoundError, NotADirectoryError):
@@ -625,7 +1084,7 @@ def write_hash(root, name, inventory, scoped=False):
         # files are written on their own. Only a submodule (gitlink) is still refused.
         return None
     need(name in inventory and stat.S_ISREG(before.st_mode),
-         "escrita exige arquivo regular rastreado ou não ignorado")
+         "escrita exige arquivo regular rastreado ou não ignorado" + irregular(name, before.st_mode))
     sha = digest(path)
     after = path.lstat()
     need((before.st_ino, before.st_size, before.st_mtime_ns, before.st_mode) ==
@@ -657,8 +1116,12 @@ def tool_manifest():
     return result
 
 
+def changed_tools(before, after):
+    return sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+
+
 def valid_tool_manifest(value):
-    return isinstance(value, dict) and set(value) == TOOL_FILES and all(valid_target(sha) for sha in value.values())
+    return isinstance(value, dict) and set(value) in (TOOL_FILES, EARLIER_TOOL_FILES) and all(valid_target(sha) for sha in value.values())
 
 
 def tool_summary(record, historical=False):
@@ -677,7 +1140,7 @@ def tool_summary(record, historical=False):
     except (OSError, ValueError, RuntimeError):
         summary["status"] = "unavailable"
         return summary
-    summary["changed"] = sorted(name for name in baseline if current[name] != baseline[name])
+    summary["changed"] = changed_tools(baseline, current)
     summary["status"] = "mismatch" if summary["changed"] else "match"
     return summary
 
@@ -706,6 +1169,93 @@ def write_delta(root, previous, paths, kind, scoped=False):
              "test-write exige teste existente após a escrita: " + name)
         changes[name] = {"before": before, "after": after}
     return changes
+
+
+def ignored_files(root, previous, paths):
+    """Unchanged untracked files that Git now ignores; anything else keeps blocking the review."""
+    need(paths and len(set(paths)) == len(paths), "informe --path para cada arquivo, sem duplicatas")
+    inventory = write_inventory(root, True)
+    result = {}
+    for name in paths:
+        need(valid_write_path(name) and name in previous, "arquivo fora do inventário deste journal: " + name)
+        need(not index_modes(root, name), "arquivo ainda rastreado pelo Git: " + name)
+        # ls-files also omits unreadable directories and nested repositories; only a rule proves the exclusion.
+        rule = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--", "./" + name], capture_output=True)
+        need(name not in inventory and rule.returncode == 0, "arquivo não está ignorado pelo Git: " + name)
+        sha = write_hash(root, name, {name}, True)
+        need(sha is not None, "arquivo removido ou substituído por diretório; registre a remoção com change: " + name)
+        need(sha == previous[name], "conteúdo ou permissão mudou desde o último registro: " + name
+             + "; retire a regra do .gitignore, registre change dos dois, recoloque a regra com novo change e então ignore")
+        result[name] = sha
+    return result
+
+
+def snapshot_gap(snapshot, expected):
+    """Names only: the reader needs the path and the next command, never content or hash."""
+    changed = sorted(n for n in snapshot if snapshot[n] != expected.get(n))
+    missing = sorted(set(expected) - set(snapshot))
+    parts = []
+    if changed:
+        parts.append("alterados sem registro (use change/test-write --path): " + ", ".join(changed[:10]))
+    if missing:
+        parts.append("fora do inventário (removido: change --path; agora ignorado e inalterado: ignored --path): "
+                     + ", ".join(missing[:10]))
+    if max(len(changed), len(missing)) > 10:
+        parts.append(f"mostrando até 10 por grupo; total: {len(changed)} alterados, {len(missing)} fora do inventário")
+    return "; ".join(parts)
+
+
+def test_state(record):
+    """({test file: its criteria}, criteria implemented without a Green, {changed test: {criterion: Reds since then}}).
+
+    The first two continue from every journal this one replaces: an extra notice is better than a missing one.
+    """
+    if "test_files" not in record:
+        tests, open_ids = {}, set()
+        for item in record.get("previous", []):
+            open_ids.update(item["implemented"])
+            for name, ids in item["tests"].items():
+                tests.setdefault(name, set()).update(ids)
+        record.update(test_files=tests, implemented_without_green=open_ids, unseen_tests={})
+    return record["test_files"], record["implemented_without_green"], record["unseen_tests"]
+
+
+def note_tests(record, event):
+    """Keep the state of the tests and warn where a weaker or missing one could pass unseen.
+
+    Names only: whether it got weaker is for the reviewers.
+    """
+    kind, delta = event["kind"], event.get("write_delta") or {}
+    ids = set(event.get("ids") or ([event["id"]] if "id" in event else []))
+    tests, open_ids, unseen = test_state(record)
+    found = []
+    if kind == "test-write":
+        late = [n for n in delta if delta[n]["before"] is not None and (ids | tests.get(n, set())) & open_ids]
+        found.append(("teste alterado depois da implementação e antes do Green", late))
+        for name in [n for n in delta if n in tests and n not in late]:
+            unseen.setdefault(name, {}).update(dict.fromkeys(ids, 0))
+        for name in delta:
+            tests.setdefault(name, set()).update(ids)
+    elif kind in ("change", "scaffold"):
+        gone = {n for n in delta if delta[n]["after"] is None}
+        found += [("teste excluído", gone & set(tests)), ("arquivo excluído", gone - set(tests)),
+                  (f"teste alterado por {kind}, fora de test-write", (set(delta) & set(tests)) - gone)]
+        open_ids |= {c["id"] for c in record["criteria"] if c["id"] in ids and c["kind"] in ("new", "regression")}
+        if event.get("structural"):
+            record.setdefault("structural_files", []).extend(sorted(delta))
+    elif kind == "ignored":
+        found.append(("teste que o Git passou a ignorar", set(event["write_ignored"]) & set(tests)))
+    elif kind in ("green", "regression"):
+        open_ids -= ids
+        found.append(("teste alterado e aprovado sem novo Red",
+                      [n for n, reds in unseen.items() if 0 in [reds.pop(cid, 1) for cid in ids]]))
+    elif kind == "red" or kind.startswith("red-reject") and not event.get("unproven") and not event.get("born_green"):
+        step = 1 if kind == "red" else -1  # a rejected Red, always the newest one, proves nothing
+        for reds in unseen.values():
+            reds.update({cid: max(0, reds[cid] + step) for cid in ids & set(reds)})
+    record.setdefault("test_notices", []).extend(
+        f"{label}: {', '.join(sorted(names))} (motivo: {json.dumps(event['ref'], ensure_ascii=False)})"
+        for label, names in found if names)
 
 
 def replay_write(record, event):
@@ -828,8 +1378,8 @@ def rejection_summary(path, record):
             need(len(data) <= 4 * MAX_REPORT_BYTES, "diagnóstico acima do limite")
             status = "recorded"
         allowed = COMMAND_EVENTS | set(MARK_EVENTS) | {
-            "event", "run", "discard", "close", "close-manual", "reopen",
-            "review-pass", "review-result", "review-interrupted", "record-delivery", "tool-update"}
+            "event", "run", "discard", "close", "close-manual", "abandon", "reopen",
+            "review-pass", "review-result", "review-interrupted", "record-delivery", "tool-update", "regularize"}
         for index, line in enumerate(data.splitlines(), 1):
             row = json.loads(line)
             need(isinstance(row, dict) and row.get("type") == "rejection", "diagnóstico inválido")
@@ -876,7 +1426,7 @@ def criterion_events(e, criteria):
 
 def validate_prefix(record, events, append=False):
     prefix = {"criteria": record["criteria"], "events": record["events"] + events,
-              "environment_prepare": record.get("environment_prepare", False)}
+              "environment_prepare": record.get("environment_prepare", False), "inherited": record.get("inherited", ())}
     errors = check(prefix, final=False)
     need(not errors, "transição inválida: " + "; ".join(errors))
     if events[-1]["kind"] == "verify":
@@ -935,6 +1485,11 @@ def log_contains_marker(path, marker):
             tail = data[-(len(needle) - 1):]
 
 
+def integrations_mode(mode):
+    return {"mode": mode, "ponytail": "not-declared",
+            "limit": "Declaração do executor; não prova invocação nem ordem real. Confira check-skill-trace.py."}
+
+
 def replay(path, extra=None, review_contents=None, reference_contents=None):
     need(path.is_file() and not path.is_symlink(), "journal ausente ou inválido")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
@@ -952,12 +1507,57 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         need(valid_write_snapshot(header["write_baseline"]), "baseline de escrita inválida")
         record["write_files"] = dict(header["write_baseline"])
         record["observed_write_events"] = 0
+    record["opened_at"], record["write_baseline"] = header.get("at", ""), header.get("write_baseline")
+    if "disclosure" in header:
+        need(header["disclosure"] is True, "modo de avisos inválido")
+        record["disclosure"] = True
+    if "demand" in header:
+        need(valid_demand(header["demand"]), "demanda inválida no init")
+        record["demand"] = header["demand"]
+    if "previous" in header:
+        need(record.get("disclosure") and valid_previous(header["previous"]), "journals anteriores inválidos no init")
+        record["previous"] = header["previous"]
+        record["inherited"] = sorted({c["id"] for c in record["criteria"] if c["kind"] == "new"}
+                                     & set(header["previous"][-1]["greens"]))
     if "inventory" in header:
         need(header["inventory"] == "present", "modo de inventário inválido")
         record["inventory"] = "present"
+    if "profile" in header:
+        need(header["profile"] in PROFILES, "perfil inválido no init")
+        record["profile"] = header["profile"]
+        record["waiver_decisions"] = {}
+    if "lowered" in header:
+        need(valid_lowered(header["lowered"], record.get("profile")), "redução de perfil inválida no init")
+        record["lowered"] = header["lowered"]
+    if "changed_kind" in header:
+        item, kinds = header["changed_kind"], {c["id"]: c["kind"] for c in record["criteria"]}
+        need(isinstance(item, dict) and set(item) == {"ids", "authorization"} and nonempty(item["authorization"])
+             and isinstance(item["ids"], list) and bool(item["ids"])
+             and all(kinds.get(cid) in ("environment", "manual") for cid in item["ids"]), "mudança de tipo inválida no init")
+        record["changed_kind"] = item
+    if "guard" in header:
+        item = header["guard"]
+        need(isinstance(item, dict) and nonempty(item.get("state"))
+             and (set(item) == {"state"} if item["state"] == "ativo" else
+                  set(item) == {"state", "authorization"} and nonempty(item["authorization"])), "estado do guard inválido no init")
+        record["guard"] = dict(item)
+    if "independent" in header:
+        item = header["independent"]
+        need(isinstance(item, dict) and set(item) == {"paths", "authorization"} and nonempty(item["authorization"])
+             and isinstance(item["paths"], list) and bool(item["paths"]) and all(nonempty(path) for path in item["paths"]),
+             "declaração de independência inválida no init")
+        record["independent"] = item
+    if "no_task" in header:
+        need(nonempty(header["no_task"]), "--no-task exige motivo real")
+        record["no_task"] = header["no_task"]
+    if "integrations" in header:
+        need(header["integrations"] in ("complete", "core-only"), "modo de integrações inválido")
+        record["integrations"] = integrations_mode(header["integrations"])
     if "review_verdicts" in header:
         need(header["review_verdicts"] is True, "modo de veredito inválido")
         record["review_verdicts"] = True
+        need(header.get("reviewer_origin", True) is True, "modo de origem inválido")
+        record["reviewer_origin"] = "reviewer_origin" in header
         record["review_rounds"] = []
         record["review_interruptions"] = []
         record["open_review_target"] = None
@@ -1046,7 +1646,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                  "tool-update exige manifesto do init, ferramental diferente, before correspondente, "
                  "autorização e nenhum comando ou revisão aberta")
             need(record["events"][-1]["kind"] != "handoff", "tool-update após handoff exige reopen")
-            changed = sorted(name for name in baseline if row["tool_manifest"][name] != baseline[name])
+            changed = changed_tools(baseline, row["tool_manifest"])
             refs.difference_update(name for name in REFERENCES if "references/" + name + ".md" in changed)
             record.setdefault("tool_updates", []).append(
                 {"before": row["before"], "after": manifest_hash(row["tool_manifest"]), "changed": changed})
@@ -1054,6 +1654,29 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             # Earlier review/verification ran under the previous tool: require them again before handoff.
             reviewed = verified = None
             refs.discard("verificacao")
+            continue
+        if typ == "regularize":  # from here on, today's closing rules; earlier rows prove nothing new
+            missing = unregularized(record)
+            need(missing, "perfil e integrações já constam deste journal")
+            need(active is None and not pending and nonempty(row.get("authorization")) and nonempty(row.get("ref"))
+                 and row.get("profile") in PROFILES and row.get("integrations") in ("complete", "core-only"),
+                 "regularize exige --profile, --integrations, --authorization e --ref, sem comando pendente")
+            need("profile" in missing or row["profile"] == record["profile"], "o journal já declara outro perfil")
+            need("integrations" in missing or row["integrations"] == record["integrations"]["mode"],
+                 "o journal já declara outro modo de integrações")
+            if "profile" in missing:
+                record["profile"] = row["profile"]
+                record["waiver_decisions"] = {}
+            if "integrations" in missing:
+                record["integrations"] = integrations_mode(row["integrations"])
+            record["regularized"] = {"at": row.get("at", ""), "missing": missing}  # authorization/ref stay in the journal
+            continue
+        if typ == "abandon":  # ends even an interrupted journal; it can never be an approval
+            need(nonempty(row.get("ref")), "abandon exige motivo real")
+            record["abandoned"] = row["ref"]
+            record["manual_close"] = True
+            record["last_decision"] = "ABANDONADO"
+            closed = True
             continue
         if typ == "close-manual":
             need(active is None and not pending and nonempty(row.get("authorization"))
@@ -1071,6 +1694,14 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
         if typ == "close":
             need(active is None and not pending and not check(record)
                  and nonempty(row.get("ref")) and row.get("target") == verified, "encerramento sem handoff consistente")
+            need("no_delivery" not in row or (nonempty(row["no_delivery"]) and "delivery" not in row),
+                 "dispensa de snapshot exige motivo e exclui a entrega")
+            if "no_delivery" in row:
+                record["no_delivery"] = row["no_delivery"]
+            require_decided(record, row["target"], replaying=row is not extra)
+            need(row is not extra or not unregularized(record),  # closed journals keep the rules they closed by
+                 "journal anterior sem " + " e ".join(unregularized(record)) + ": com autorização da pessoa, registre "
+                 "regularize --profile ... --integrations ... --authorization ... --ref ..., ou use close-manual autorizado")
             if "delivery" in row:
                 need(valid_delivery(row["delivery"]), "snapshot de entrega inválido")
                 record["delivery"] = row["delivery"]
@@ -1081,7 +1712,8 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             record["last_decision"] = "ATENDIDO"
             closed = True
             continue
-        need(record["events"][-1]["kind"] != "handoff", "handoff já emitido; reabra com motivo")
+        decision = typ == "event" and row["event"].get("kind") == "waiver-decision"  # --no-delivery is only known at close
+        need(decision or record["events"][-1]["kind"] != "handoff", "handoff já emitido; reabra com motivo")
         if typ == "review-interrupted":
             need(record.get("review_verdicts") and review_start is not None
                  and active is None and not pending,
@@ -1218,7 +1850,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             # Preserve historical replay, but do not silently replace an open
             # round or record corrections before documenting its interruption.
             if row is extra and record.get("review_chain") and review_start is not None:
-                need(k not in WRITE_EVENTS | {"scaffold", "review-start"},
+                need(k not in WRITE_EVENTS | {"scaffold", "review-start", "ignored"},
                      "rodada de revisão aberta; registre review-interrupted antes de corrigir ou reiniciar")
             need("born_green" not in e, "born_green é coletado pelo journal, não declarado")
             if row is extra:  # replay ignores these fields, as earlier checkers did
@@ -1228,6 +1860,37 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                  "snapshot reservado ao início de revisão causal")
             if record.get("review_chain") and last_review_target is not None:
                 need(k != "scaffold", "após iniciar revisão use change, não scaffold")
+            complete = record.get("integrations", {}).get("mode") == "complete"
+            if k == "ponytail":
+                need(complete and nonempty(e.get("ref")), "ponytail exige init --integrations complete e referência real")
+                record["integrations"]["ponytail"] = "declared"
+                continue
+            if decision:
+                need("profile" in record, "waiver-decision exige journal aberto com --profile")
+                need(e.get("waiver") in ("no-delivery", *waiver_items(record)),
+                     "dispensa não se aplica a este journal")
+                need(nonempty(e.get("answer")) and nonempty(e.get("ref")) and valid_target(target),
+                     "waiver-decision exige a resposta humana citada, referência e alvo")
+                record["waiver_decisions"][e["waiver"]] = {key: e.get(key) for key in ("waiver", "task", "target", "answer", "ref", "authorship")}
+                continue
+            if k == "ignored":
+                files = e.get("write_ignored")
+                need(record.get("target_evidence") and nonempty(e.get("ref"))
+                     and isinstance(files, dict) and files
+                     and all(record["write_files"].get(name) == sha for name, sha in files.items()),
+                     "ignored exige --target-evidence, motivo e arquivo inalterado do inventário")
+                for name in files:
+                    del record["write_files"][name]
+                note_tests(record, e)
+                record.setdefault("ignored_files", []).extend(sorted(files))
+                continue
+            administrative = k == "change" and not (e.get("ids") or e.get("material") or e.get("environment"))
+            if "integrations" in record and administrative:  # observed paths decide, not the declaration
+                need(all(name.startswith("docs/") and name.endswith(".md") for name in e.get("write_delta") or [""]),
+                     "change sem CA, material ou ambiente só para docs/**/*.md; nos demais arquivos declare --ca e a classificação real")
+            if complete and record["integrations"]["ponytail"] != "declared":
+                need(k not in ("scaffold", "test-write") and (k != "change" or administrative),
+                     "invoque a skill ponytail e registre o evento ponytail antes da primeira escrita de implementação")
             replay_write(record, e)
             if "report_files" in e:
                 need(k in ("review", "review-blocked"), "arquivos de parecer somente em revisão")
@@ -1242,12 +1905,16 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 need(len(set(files.values())) == 2, "pareceres de eixos distintos exigidos")
                 contents = (review_contents if row is extra and review_contents is not None else
                             {axis: read_report(report_path(path, sha)) for axis, sha in files.items()})
-                verdicts = review_verdicts(contents)
+                verdicts = review_verdicts(contents, target if record["reviewer_origin"] else None)
                 blocked = "BLOCKED" in verdicts.values()
                 need(e.get("verdicts") == verdicts and e.get("blocking") is blocked
                      and k == ("review-blocked" if blocked else "review"),
                      "evento diverge dos vereditos arquivados")
                 record["review_rounds"].append({"verdicts": verdicts, "target": target})
+                if record["reviewer_origin"]:
+                    need(valid_reviewers(e.get("reviewers")),
+                         "cada eixo exige origem e identidade do revisor, com subagentes distintos")
+                    record["review_rounds"][-1].update(reviewers=e["reviewers"], report_files=files)
             else:
                 need(k != "review-blocked" and "verdicts" not in e,
                      "vereditos exigem init --review-verdicts")
@@ -1324,7 +1991,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             else:
                 need(not pending, "associe comandos ao evento antes de prosseguir")
             if k == "review-start":
-                need("revisao" in refs, "leia revisao antes de iniciar revisão")
+                need("guard" not in e or nonempty(e["guard"]), "estado do guard inválido em review-start")
+                if e.get("guard", "ativo") != "ativo" and "guard" in record:
+                    record["guard"]["at_review"] = e["guard"]
+                need("revisao" in refs, "leia revisao antes de iniciar revisão: read JOURNAL --name revisao")
                 events = record["events"]
                 if record.get("review_chain"):
                     snapshot = e.get("review_snapshot")
@@ -1332,13 +2002,15 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     if last_review_target is None:
                         if record.get("target_evidence"):
                             need(snapshot == record["write_files"],
-                                 "alterações não registradas desde init; confira baseline e deltas reais")
+                                 "alterações não registradas desde init; confira baseline e deltas reais: "
+                                 + snapshot_gap(snapshot, record["write_files"]))
                         else:
                             # Preserve the historical first-review baseline.
                             record["write_files"] = dict(snapshot)
                     else:
                         need(snapshot == record["write_files"],
-                             "alterações não registradas desde revisão anterior; registre delta real")
+                             "alterações não registradas desde revisão anterior; registre delta real: "
+                             + snapshot_gap(snapshot, record["write_files"]))
                         if target != last_review_target:
                             delta = events[review_cursor:]
                             writes = [i for i, item in enumerate(delta) if item["kind"] in WRITE_EVENTS]
@@ -1351,10 +2023,11 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                             # All affected evidence must be collected after the final recorded write,
                             # at exactly the target to be reviewed. No old Green or external log suffices.
                             proven = set()
+                            manual = {c["id"] for c in record["criteria"] if c["kind"] == "manual"}
                             for item in delta[writes[-1] + 1:]:
                                 if item.get("target") != target:
                                     continue
-                                if item["kind"] in ("green", "manual"):
+                                if item["kind"] == "green" or (item["kind"] == "manual" and item["id"] in manual):
                                     proven.add(item["id"])
                                 elif item["kind"] in ("regression", "environment-check"):
                                     proven.update(item["ids"])
@@ -1376,6 +2049,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     # Successful sequences from an earlier target are not reused.
                     record["copy_sequence"] = []
                 review_start = target
+                record["open_review_at"] = row.get("at")
                 record["last_started_review_target"] = target
                 if record.get("review_verdicts"):
                     record["open_review_target"] = target
@@ -1410,7 +2084,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                     need(any(item["kind"] == "prepare" for item in record["events"]),
                          "scaffold de ambiente exige preparação capturada")
             if k in ("review", "review-blocked", "review-manual"):
-                need("revisao" in refs, "leia revisao antes de revisar")
+                need("revisao" in refs, "leia revisao antes de revisar: read JOURNAL --name revisao")
                 need(review_start is not None and target == review_start,
                      "alvo alterado durante revisão ou review-start ausente; reinvoque revisão")
                 reviewed = None if k == "review-blocked" else target
@@ -1428,7 +2102,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                 verified = target
             need("rejection_ack" not in e or (k == "handoff" and record.get("attempt_evidence")),
                  "reconhecimento reservado ao handoff no modo de tentativas")
+            need("notices_ack" not in e or (k == "handoff" and record.get("disclosure")), "reconhecimento de avisos reservado ao handoff")
             if k == "handoff":
+                need(not record.get("disclosure") or e.get("notices_ack") == notice_snapshot(record),
+                     "handoff exige reconhecer os avisos atuais")
                 if record.get("attempt_evidence"):
                     ack = e.get("rejection_ack")
                     need(isinstance(ack, dict) and set(ack) == {"sha256", "count"}
@@ -1436,6 +2113,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                          "handoff exige snapshot das rejeições observadas")
                     record["rejection_ack"] = ack
                 need(target == reviewed == verified, "alvo atual não corresponde à revisão/verificação")
+                require_decided(record, target, replaying=row is not extra)
                 errors = check(dict(record, events=record["events"] + [e]))
                 need(not errors, "handoff inconsistente: " + "; ".join(errors))
             rejected = None  # receipt rejected by this red-reject
@@ -1492,9 +2170,10 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
                              for x in record["events"][last["events_at"]:]),
                      f"{cid}: reclassificação exige nova tentativa: teste ou alteração do CA após a última tentativa Red")
             # Append-time guard only, so preserved journals replay unchanged.
-            # A Red still unproven could never be repeated after the change.
+            # A Red still unproven could never be repeated after the change; after a skeleton,
+            # a document or a dependency it can, and often needs them.
             unproven = {key for key in record["failed_steps"] if key[0] == "red"}
-            if row is extra and k == "change" and unproven:
+            if row is extra and k == "change" and unproven and e.get("material") and not e.get("structural"):
                 ids = e.get("ids") or [cid for key in unproven for cid in key[1]]
                 need(not any(set(key[1]) & set(ids) for key in unproven),
                      "Red tipado sem comprovação: repita com mesmos --ref/--ca antes de implementar "
@@ -1502,6 +2181,7 @@ def replay(path, extra=None, review_contents=None, reference_contents=None):
             events = criterion_events(e, record["criteria"])
             validate_prefix(record, events, append=row is extra)
             record["events"].extend(events)
+            note_tests(record, e)
             if rejected is not None:
                 attempt = attempts[rejected]
                 attempt.update(pending=False, rejected=True)
@@ -1537,6 +2217,8 @@ def journal_errors(state, root, historical=False, coverage=None, current_target=
             and record["events"][-1]["kind"] == "handoff" and diagnostics is not None
             and diagnostics["matches_ack"] is not True):
         errors.append("diagnóstico de rejeições mudou ou está indisponível; reabra e confira antes do close")
+    if not historical and any(previous_status(item) == "alterado" for item in record.get("previous", [])):
+        errors.append("journal anterior desta tarefa foi alterado depois do init; investigue antes de prosseguir")
     if historical:
         if not closed or record.get("manual_close"):
             errors.append("histórico exige close ATENDIDO")
@@ -1591,7 +2273,7 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
     if pending:
         checks.append("UNASSOCIATED_RECEIPTS")
     if record.get("manual_close"):
-        checks.append("MANUAL_DECISION")
+        checks.append("ABANDONED" if "abandoned" in record else "MANUAL_DECISION")
     elif drift:
         checks.append("TARGET_CHANGED")
     if not closed:
@@ -1606,6 +2288,10 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
             checks.append("OPEN_REVIEW")
         elif reviewed is None:
             checks.append("REVIEW_PENDING")
+        if unregularized(record):
+            checks.append("REGULARIZATION_PENDING")
+        if undecided(record, reviewed):
+            checks.append("WAIVER_DECISION_PENDING")
         if "bootstrap limpo final pendente" in errors:
             checks.append("CLEAN_BOOTSTRAP_PENDING")
         if record.get("copy_sequence_evidence") and len(record["copy_sequence"]) < len(record["copy_retry_prefix"]):
@@ -1624,7 +2310,10 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
         "last_decision": record["last_decision"], "last_event": events[-1]["kind"],
         "read_references": sorted(refs),
         "reference_access": reference_summary(record, refs),
-        "preparation": preparation_summary(record),
+        "preparation": preparation_summary(record), "integrations": record.get("integrations"),
+        "profile": record.get("profile"), "regularized": record.get("regularized"),
+        "waivers": waivers(record), "waiver_decisions": decided(record),
+        "notices": notice_summary(record),
         "rejections": diagnostics, "attempts": attempt_summary(record),
         "tool_integrity": tools,
         "criteria_without_recorded_evidence": missing, "failed_steps": failures,
@@ -1649,34 +2338,744 @@ def resume_summary(state, coverage, errors, status, current_target, anchor, diag
     }
 
 
+def g4_status(record, errors, closed, historical=False):
+    if "abandoned" in record:
+        return "ABANDONADO"
+    if record.get("manual_close"):
+        return "MANUAL_REGISTRADO"
+    if errors:
+        return "PENDENTE"
+    if historical:
+        return "ATENDIDO_HISTORICO"
+    return "ATENDIDO_REGISTRADO" if closed else "CONSISTENTE_SEM_CLOSE"
+
+
+def resume_state(state, root, diagnostics):
+    record, closed, reviewed = state[0], state[3], state[6]
+    anchor = ((record.get("delivery_target") if closed else None)
+              or record.get("active_review_target") or reviewed
+              or record.get("last_started_review_target"))
+    current_target = target_fingerprint(root, record) if anchor is not None else None
+    coverage, tools = {}, tool_summary(record)
+    errors = journal_errors(state, root, coverage=coverage, current_target=current_target,
+                            diagnostics=diagnostics, tools=tools)
+    return resume_summary(state, coverage, errors, g4_status(record, errors, closed), current_target, anchor,
+                          diagnostics, tools)
+
+
+NEXT_ACTION = {
+    "TOOL_INTEGRITY_PENDING": "a skill mudou desde o init; peça autorização e registre tool-update",
+    "INTERRUPTED_COMMAND": "um comando ficou sem resultado e o journal não continua; registre abandon e abra outro",
+    "UNASSOCIATED_RECEIPTS": "associe o comando capturado ao evento ou registre discard",
+    "TARGET_CHANGED": "arquivos mudaram desde a revisão sem registro; registre change --path (ou ignored --path, se só passou a ser ignorado) e refaça testes e revisão",
+    "REJECTIONS_TO_REVIEW": "leia rejections.jsonl antes do handoff e siga as demais pendências",
+    "FAILED_COMMANDS": "corrija e repita a tentativa com os mesmos --ref e --ca; Red que já passava: red-reject",
+    "MISSING_CRITERIA_EVIDENCE": "registre a evidência dos critérios que faltam",
+    "OPEN_REVIEW": "registre os dois pareceres com review-result (no Claude Code, --standards-transcript e --spec-transcript com o ID de cada subagente), ou review-interrupted",
+    "ROUND_CHANGED": "arquivos mudaram com a rodada aberta; registre review-interrupted e só então change",
+    "REVIEW_BLOCKED": "a última revisão foi BLOQUEADA; leia os pareceres e corrija os achados antes de nova rodada",
+    "REVIEW_PENDING": "leia revisao, refaça a evidência dos CA afetados pela última escrita e abra a rodada com review-start",
+    "REGULARIZATION_PENDING": "journal anterior às regras atuais; peça autorização e registre regularize (ou close-manual) antes do close",
+    "WAIVER_DECISION_PENDING": "peça a decisão humana e registre waiver-decision",
+    "CLEAN_BOOTSTRAP_PENDING": "leia verificacao e execute bootstrap na cópia limpa",
+    "CLEAN_BOOTSTRAP_RETRY_PENDING": "repita a sequência de bootstrap desde o primeiro passo",
+    "FINAL_VERIFICATION_PENDING": "leia verificacao e execute verify",
+    "HANDOFF_PENDING": "registre handoff; se houver rejeições, leia rejections.jsonl e use --ack-rejections; se houver avisos, --ack-notices",
+    "WORKFLOW_CLOSE_PENDING": "o workflow decide o close",
+}
+
+
+def next_action(state, root, summary):
+    """What the verifier accepts now; combined states come before the plain table."""
+    record, pending, active = state[:3]
+    checks = summary["pending_checks"]
+    review = summary["review"]
+    if active is None and "TOOL_INTEGRITY_PENDING" in checks and (pending or review["open_target"] is not None):
+        return ("a skill mudou com comando ou revisão em aberto e o journal não aceita a versão nova assim; "
+                "restaure a versão anterior da skill, ou registre abandon e abra outro")
+    if active is None and record["events"][-1]["kind"] == "handoff" \
+            and set(checks) - {"REGULARIZATION_PENDING", "WAIVER_DECISION_PENDING", "WORKFLOW_CLOSE_PENDING"}:
+        return "há pendência depois do handoff; registre reopen e rode active de novo"
+    changed = summary["target"]["changed"]
+    if changed and review["open_target"] is not None:
+        checks = ["ROUND_CHANGED", *checks]
+    elif changed and record.get("write_files") == write_snapshot(root, bool(record.get("target_evidence"))):
+        # Already recorded: the old review or verification no longer counts, only a new round does.
+        failed = any(step["kind"] not in ("bootstrap", "verify") for step in summary["failed_steps"])
+        checks = [c for c in checks if c in ("TOOL_INTEGRITY_PENDING", "INTERRUPTED_COMMAND", "UNASSOCIATED_RECEIPTS",
+                                             "MISSING_CRITERIA_EVIDENCE") or (c == "FAILED_COMMANDS" and failed)]
+        checks.append("REVIEW_PENDING")
+    elif (review["last_kind"] == "review-blocked" and review["open_target"] is None and record.get("review_rounds")
+          and record["review_rounds"][-1]["target"] == summary["target"]["current"]):
+        checks = ["REVIEW_BLOCKED", *checks]
+    for name in ("INTERRUPTED_COMMAND", "TOOL_INTEGRITY_PENDING", "UNASSOCIATED_RECEIPTS",
+                 "CLEAN_BOOTSTRAP_RETRY_PENDING", *checks):
+        if name in checks and name != "REJECTIONS_TO_REVIEW":  # reading them does not depend on the next command
+            return NEXT_ACTION.get(name, "confira report --resume")
+    return "confira report --resume"
+
+
+def journals_dir():
+    return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "sdd-forge/journals"
+
+
+def in_journals_dir(path):
+    return path.parent.resolve().parent == journals_dir().resolve() and path.name == "journal.jsonl"
+
+
+def valid_demand(value):
+    return nonempty(value) and value == value.strip() and len(value) <= 200 and not any(c in value for c in "\r\n\x00")
+
+
+def identity(record):
+    """What the journal is for: its task, or the demand declared at init; None when neither was given."""
+    tasks = journal_tasks(record) - {None}
+    return ", ".join(sorted(tasks)) or record.get("demand")
+
+
+def valid_previous(value):
+    return isinstance(value, list) and bool(value) and all(
+        isinstance(item, dict) and set(item) - {"kinds", "discharged", "owing"} == {"path", "sha256", "reason", "pending", "changed", "greens", "tests", "implemented"}
+        and len({"kinds", "discharged", "owing"} & set(item)) in (0, 3) and isinstance(item.get("kinds", {}), dict)
+        and all(isinstance(item.get(key, []), list) and all(isinstance(x, str) for x in item.get(key, [])) for key in ("discharged", "owing"))
+        and nonempty(item["path"]) and valid_target(item["sha256"]) and isinstance(item["reason"], str)
+        and all(isinstance(item[key], list) and all(isinstance(x, str) for x in item[key]) for key in ("pending", "greens", "implemented"))
+        and isinstance(item["tests"], dict)
+        and all(isinstance(ids, list) and all(isinstance(x, str) for x in ids) for ids in item["tests"].values())
+        and (item["changed"] is None or isinstance(item["changed"], list) and all(isinstance(x, str) for x in item["changed"]))
+        for item in value)
+
+
+def previous_status(item):
+    """An ended journal never grows: other bytes mean it was edited."""
+    try:
+        return "íntegro" if digest(Path(item["path"])) == item["sha256"] else "alterado"
+    except OSError:
+        return "indisponível"
+
+
+def attempt_entry(path, record, after):
+    """What an ended journal leaves to the next one; after is the inventory the next one started from."""
+    pending = []
+    last = next((e["kind"] for e in reversed(record["events"]) if e["kind"] in ("review", "review-blocked", "review-manual")), None)
+    if last == "review-blocked":
+        pending.append("última revisão bloqueada, sem nova aprovação")
+    if record.get("active_review_target") is not None:
+        pending.append("rodada de revisão sem pareceres")
+    pending += [f"tentativa sem comprovação: {kind} {', '.join(ids)}".strip() for kind, ids, _ in sorted(record["failed_steps"])]
+    diagnostics = rejection_summary(path, record)
+    if diagnostics["status"] == "unavailable":
+        pending.append("registro de comandos recusados indisponível")
+    elif diagnostics["entries"]:
+        pending.append(f"{len(diagnostics['entries'])} comando(s) recusado(s) em rejections.jsonl")
+    pending += record.get("test_notices", [])
+    before, changed, greens = record.get("write_files"), None, []
+    if before is not None and after is not None and record.get("target_evidence"):
+        changed = [f"{name} ({'removido' if name not in after else 'novo' if name not in before else 'alterado'})"
+                   for name in sorted({*before, *after}) if before.get(name) != after.get(name)]
+        if not changed and record.get("criterion_evidence"):
+            coverage = {}
+            check(record, final=False, coverage=coverage)
+            new = {c["id"] for c in record["criteria"] if c["kind"] == "new"}  # only these had to fail before their Green
+            proven = {e["id"] for e in record["events"] if e["kind"] == "green"} & new | set(record.get("inherited", ()))
+            greens = proven & {cid for cid, event in coverage.items() if event["kind"] in ("green", "regression")}
+            if before == record["write_baseline"]:  # it changed nothing either: what it inherited still holds
+                greens.update(record.get("inherited", ()))
+            greens = sorted(greens)
+    tests, open_ids, unseen = test_state(record)
+    kinds = {c["id"]: c["kind"] for c in record["criteria"]}
+    kinds.update(dict.fromkeys(record.get("reclassified", ()), "regression"))
+    discharged, owing = red_state(record, {cid for cid, kind in kinds.items() if kind == "new"})
+    discharged |= set(record.get("reclassified", ()))
+    changed_only = sorted(n for n, reds in unseen.items() if 0 in reds.values())
+    if changed_only:  # the next journal may use other criteria, so it cannot wait for their Green
+        pending.append(f"teste alterado, ainda sem novo Red: {', '.join(changed_only)}")
+    return {"path": str(path), "sha256": digest(path), "reason": record.get("abandoned", "encerramento manual"),
+            "pending": pending, "changed": changed, "greens": greens,
+            "tests": {name: sorted(ids) for name, ids in sorted(tests.items())}, "implemented": sorted(open_ids),
+            "kinds": kinds, "discharged": sorted(discharged), "owing": sorted(owing)}
+
+
+def red_state(record, new):
+    """({new CA proven by Red and Green}, {new CA with code or an accepted Red that no Green covered yet}).
+
+    Starts from what the earlier journals proved: code written here may have grown those too.
+    """
+    proven, owing, sliced = red_debts(record.get("previous", []))[1] | set(record.get("inherited", ())), set(), set()
+    for e in record["events"]:
+        named = set(e.get("ids") or ([e["id"]] if "id" in e else []))
+        ids = new & named
+        if e["kind"] == "green" or e["kind"] == "regression":
+            proven |= ids
+            owing -= ids
+        elif e["kind"] == "red":
+            sliced = (sliced - ids) | (ids - owing)
+            owing |= ids
+        elif e["kind"].startswith("red-reject") and not e.get("unproven") and not e.get("born_green"):
+            owing -= ids & sliced
+        elif e["kind"] in ("change", "scaffold") and e.get("material", True):
+            if not (named or e.get("structural") or e.get("environment")):
+                ids = set(proven)  # code of no named criterion: any proven one may have grown
+            sliced -= ids
+            owing |= ids
+    return proven - owing, owing
+
+
+def red_debts(previous):
+    """({CA that was new and still owes its Red}, {CA that was new and owes none}) over the chain, oldest first.
+
+    A person's answer to change the kind pays nothing: it holds for that kind in that journal.
+    """
+    owed, free = set(), set()
+    for item in previous:
+        new = {cid for cid, kind in item.get("kinds", {}).items() if kind == "new"}
+        paid = set(item.get("discharged", ()))
+        owed = (owed | (new - free) | set(item.get("owing", ()))) - paid
+        free = (free | paid) - owed
+    return owed, free
+
+
+def require_kinds(args, criteria, previous, dropped=frozenset()):
+    """Refuse a restart that would drop the Red a criterion still owes; {ids, authorization} when a person allowed it."""
+    owed, free = red_debts(previous)
+    owed |= dropped - free
+    lost = sorted(c["id"] for c in criteria if c["id"] in owed and c["kind"] == "regression")
+    need(not lost, f"CA new sem Red e Green comprovados não recomeça como regression: {', '.join(lost)}. Abra como new e, "
+         "para código novo, siga com test-write e Red; se o comportamento já existe e o Red nasce verde, use red-reject e "
+         "reclassify com a autorização da pessoa")
+    changed = {c["id"]: c["kind"] for c in criteria if c["id"] in owed | free and c["kind"] in ("environment", "manual")}
+    other = sorted(changed)
+    need(not other or nonempty(args.kind_authorization), "CA que era new deixaria de ter prova por teste: "
+         + ", ".join(f"{cid} ({changed[cid]})" for cid in other)
+         + '; mantenha o tipo ou, com a decisão da pessoa, use --kind-authorization "resposta citada"')
+    need(other or args.kind_authorization is None,
+         "--kind-authorization serve só para CA que era new e passa a environment ou manual; retire a opção")
+    return {"ids": other, "authorization": args.kind_authorization} if other else None
+
+
+def valid_lowered(value, profile):
+    return (isinstance(value, dict) and set(value) == {"from", "paths", "authorization"} and nonempty(value["authorization"])
+            and isinstance(value["paths"], list) and bool(value["paths"]) and all(map(nonempty, value["paths"]))
+            and profile in PROFILES and value["from"] in PROFILES[PROFILES.index(profile) + 1:])
+
+
+def higher_profiles(journals, chosen):
+    """(profile, path) above the chosen one, highest first, except the journals that a recorded answer named."""
+    released = {path for _, record in journals for path in record.get("lowered", {}).get("paths", [])}
+    return sorted(((record["profile"], str(path)) for path, record in journals if str(path) not in released
+                   and record.get("profile") in PROFILES[PROFILES.index(chosen) + 1:]), key=lambda item: -PROFILES.index(item[0]))
+
+
+def lower_than(chosen, higher):
+    return f"perfil {chosen} é menor que o " + ", ".join(f"{profile} de {path}" for profile, path in higher) + ", do mesmo trabalho; "
+
+
+def same_work(found, named, seeds=()):
+    """Paths of one work: its task or description, the seeds, and all that --replaces linked to them.
+
+    The description is only a label: a chain keeps its work whatever each journal called it. Another task's journal never joins.
+    """
+    paths = {str(path) for path in seeds} | {str(path) for path, state in found if named and identity(state[0]) == named}
+    size = -1
+    while paths and len(paths) != size:
+        size = len(paths)
+        for path, state in found:
+            earlier = {item["path"] for item in state[0].get("previous", [])}
+            if str(path) in paths:
+                paths |= earlier
+            elif earlier & paths and journal_tasks(state[0]) <= {None, named}:
+                paths.add(str(path))
+    return paths
+
+
+# Of an ended attempt itself: they say nothing that new work would have to pay.
+MINOR_PENDING = r"rodada de revisão sem|tentativa sem comprovação|registro de comandos|\d+ comando"
+
+
+def obligations(path, record, known, chosen=None):
+    """What an ended journal and those it took over still owe, for a person to say whether new work continues it.
+
+    known: {path: record} of the project; a taken over journal that is missing there keeps all it left pending.
+    """
+    entry = attempt_entry(path, record, None)
+    chain = [*record.get("previous", []), entry]
+    owed = red_debts(chain)[0]
+    kinds = [pair for item in chain for pair in item.get("kinds", {}).items()]
+    untested = {cid for cid, _ in kinds} - {cid for cid, kind in kinds if kind in ("new", "regression")}
+    code = sorted(set(entry["implemented"]) - untested - owed)
+    pending = []
+    for item in chain:
+        own = record if item is entry else known.get(item["path"], {"events": []})
+        if [e["kind"] for e in own["events"] if e["kind"] in ("review", "review-blocked", "review-manual")][-1:] == ["review"]:
+            seen = {earlier["path"] for earlier in own.get("previous", [])}  # what its reviewers were told about
+            pending = [(source, text) for source, text in pending if source not in seen]
+        pending += [(item["path"], text) for text in item["pending"] if not re.match(MINOR_PENDING, text)]
+    result = [f"CA new sem Red e Green comprovados: {', '.join(sorted(owed))}"] if owed else []
+    result += [f"código sem Green: {', '.join(code)}"] if code else []
+    result += dict.fromkeys(text for _, text in pending)
+    if chosen and record.get("profile") in PROFILES[PROFILES.index(chosen) + 1:]:
+        result.append(f"perfil {record['profile']}, maior que o {chosen} pedido")
+    return result
+
+
+def unfinished(found, work=frozenset(), task=None, chosen=None):
+    """[(path, record, obligations)] of ended journals that no journal took over and that may be of this work.
+
+    Text and files are shown, never compared: only two different canonical tasks are surely two works.
+    """
+    taken = {item["path"] for _, state in found for item in state[0].get("previous", [])}
+    known, result = {str(path): state[0] for path, state in found}, []
+    for path, state in found:
+        record = state[0]
+        if record.get("manual_close") and str(path) not in taken | work and (task is None or journal_tasks(record) <= {None, task}):
+            owed = obligations(path, record, known, chosen)
+            if owed:
+                result.append((path, record, owed))
+    return result
+
+
+def show_unfinished(items):
+    lines = []
+    for path, record, owed in items:
+        before, files = record.get("write_baseline") or {}, record.get("write_files") or {}
+        changed = sorted(name for name in {*before, *files} if before.get(name) != files.get(name))
+        lines.append(f"- {path}: {json.dumps(identity(record) or record.get('no_task') or 'não identificado no init', ensure_ascii=False)}; "
+                     f"perfil {record.get('profile') or 'não declarado'}; critérios {', '.join(c['id'] for c in record['criteria'])}; "
+                     f"arquivos registrados: {', '.join(changed) or 'nenhum'}; pendente: {'; '.join(owed)}")
+    return "\n".join(lines)
+
+
+def earlier_attempts(root, args, criteria, snapshot):
+    """(ended journals of this work not yet approved, oldest first; its higher_profiles; new CA an approved one left out;
+    unfinished ones that the person said are other work)."""
+    found, problems = project_journals(root)
+    named = identity({"criteria": criteria, "demand": args.demand})
+    need(named is None or in_journals_dir(args.journal.absolute()), f"journal de tarefa ou demanda fica em {journals_dir()}/<pasta>/journal.jsonl; "
+         "em outro lugar o próximo init não o encontraria (a base XDG_STATE_HOME tem de ser a mesma em todas as sessões)")
+    for text, owner in problems:
+        need(owner is None or identity(owner) != named, "journal deste mesmo trabalho em uso ou ilegível; confira com o usuário: " + text)
+        print("AVISO: " + text)
+    replaced = None
+    if args.replaces is not None:
+        given = args.replaces.resolve()
+        header = json.loads(given.read_text(encoding="utf-8").splitlines()[0]) if given.is_file() else {}
+        need(header.get("root") == str(root), "--replaces exige um journal deste projeto")
+        replaced = next((path for path, _ in found if path.samefile(given)), given)
+        if replaced == given and given not in dict(found):
+            found.append((given, replay(given)))
+        need(dict(found)[replaced][0].get("manual_close"), "--replaces exige journal encerrado sem aprovação; registre abandon nele antes")
+    work = same_work(found, named, [replaced] if replaced else [])
+    same = [(path, state) for path, state in found if str(path) in work or named is None and identity(state[0]) is None]
+    still_open = ", ".join(str(path) for path, state in same if not state[3])
+    need(not still_open or named is None, f"já há journal aberto para {named}: {still_open}; continue nele ou registre abandon")
+    need(not still_open, f"já há journal aberto sem tarefa nem demanda: {still_open}; continue nele, ou identifique este trabalho com --demand")
+    settled = {item["path"] for _, state in found if state[3] and not state[0].get("manual_close")
+               for item in state[0].get("previous", [])}
+    need(str(replaced) not in settled, "o journal de --replaces já foi considerado por um journal aprovado; retire a opção")
+    ended = sorted(((path, state[0]) for path, state in same if state[0].get("manual_close") and str(path) not in settled
+                    and (named or replaced is None or str(path) in work)),
+                   key=lambda item: item[1]["opened_at"])
+    need(named or replaced or not ended, "há journal encerrado sem aprovação e sem identificação neste projeto: "
+         + ", ".join(str(path) for path, _ in ended) + "; se este trabalho o continua, use --replaces CAMINHO; se não, --demand \"descrição curta\"")
+    task = named if journal_tasks({"criteria": criteria}) - {None} else None
+    doubtful = unfinished(found, work, task, args.profile)
+    need(not doubtful or nonempty(args.independent), "há trabalho abandonado com pendências neste projeto, e só a pessoa pode dizer se este o continua:\n"
+         + show_unfinished(doubtful) + "\nSe continua, use --replaces CAMINHO. Se não, pergunte à pessoa e use --independent \"resposta citada\"")
+    for path, state in found:
+        if not state[3] and str(path) not in work:
+            print(f"AVISO: outro journal aberto neste projeto: {path} ({json.dumps(identity(state[0]) or 'não identificado', ensure_ascii=False)}); "
+                  "se é este mesmo trabalho, abandone o novo e continue nele")
+    need(doubtful or args.independent is None, "--independent serve só quando há trabalho abandonado de relação duvidosa; retire a opção")
+    chain = {}
+    for index, (path, record) in enumerate(ended):
+        after = ended[index + 1][1]["write_baseline"] if index + 1 < len(ended) else snapshot
+        chain.update((item["path"], item) for item in record.get("previous", []))
+        chain.setdefault(str(path), attempt_entry(path, record, after))  # what a later journal recorded prevails
+    for path, state in found:  # an earlier verifier recorded no kinds
+        if "kinds" not in chain.get(str(path), {"kinds": None}):
+            entry = attempt_entry(path, state[0], None)
+            chain[str(path)].update({key: entry[key] for key in ("kinds", "discharged", "owing")})
+    opened = {str(path): state[0]["opened_at"] for path, state in found}
+    chain = {path: chain[path] for path in sorted(chain, key=lambda path: opened.get(path, ""))}  # a later debt outlives an older proof
+    dropped, mine = set(), {str(path) for path, _ in same}  # owed by a journal that an approved one left out
+    for path, state in sorted(found, key=lambda item: item[1][0]["opened_at"]):
+        record = state[0]
+        if state[3] and not record.get("manual_close") and mine & {str(path), *(item["path"] for item in record.get("previous", []))}:
+            dropped |= red_debts(record.get("previous", []))[0]
+            dropped -= {c["id"] for c in record["criteria"]} - set(record.get("changed_kind", {}).get("ids", ()))
+    records = {str(path): state[0] for path, state in same} if named else {str(path): record for path, record in ended}
+    linked = records.keys() | {item["path"] for record in records.values() for item in record.get("previous", [])}
+    return list(chain.values()), higher_profiles([(path, state[0]) for path, state in found if str(path) in linked], args.profile), dropped, [str(path) for path, _, _ in doubtful]
+
+
+def notices(record):
+    """What an approval must not hide: shown to both reviewers and acknowledged at handoff."""
+    result = []
+    for item in record.get("previous", []):
+        name = f"journal anterior {item['path']} (encerrado: {json.dumps(item['reason'], ensure_ascii=False)})"
+        result += [name + ": " + text for text in item["pending"]]
+        if item["changed"] is None:
+            result.append(name + ": arquivos entre os dois journals não conferidos")
+        elif item["changed"]:
+            result.append(name + ": arquivos mudados depois do último registro dele: " + ", ".join(item["changed"]))
+    return result + kind_notices(record) + record.get("test_notices", [])
+
+
+def kind_notices(record):
+    """New CA of earlier journals that this one left out or no longer opens as new."""
+    owed, free = red_debts(record.get("previous", []))
+    kinds = {c["id"]: c["kind"] for c in record["criteria"]}
+    result = [f"CA new de journal anterior, sem Red e Green comprovados, não retomado neste: {cid}" for cid in sorted(owed - kinds.keys())]
+    result += [f"CA deixou de ser new ({kinds[cid]}): {cid}; Red já comprovado ou dispensado em journal anterior"
+               for cid in sorted(free & kinds.keys()) if kinds[cid] != "new"]
+    return result
+
+
+def notice_snapshot(record):
+    # shortcut: the hash covers the wording, so rewording a notice breaks closed journals that acknowledged it; hash the data then
+    items = notices(record)
+    return {"sha256": hashlib.sha256(json.dumps(items, ensure_ascii=False).encode("utf-8")).hexdigest(), "count": len(items)}
+
+
+def show_notices(record):
+    items = notices(record)
+    if items:
+        print("AVISOS — inclua nos pedidos dos dois revisores e reconheça no handoff com --ack-notices "
+              + notice_snapshot(record)["sha256"] + ":")
+        for item in items:
+            print("- " + item)
+    for item in record.get("previous", []):
+        if previous_status(item) != "íntegro":
+            print(f"AVISO: journal anterior {previous_status(item)}: {item['path']}")
+
+
+def notice_summary(record):
+    return {**notice_snapshot(record), "items": notices(record), "inherited_green": record.get("inherited", []),
+            "previous": [{"path": item["path"], "status": previous_status(item)} for item in record.get("previous", [])]}
+
+
+def project_journals(root, skip=None):
+    """(journals of this project as (path, state), problems as (text, header or None)); never writes and never chooses."""
+    found, problems, base = [], [], journals_dir()
+    try:
+        folders = sorted(os.listdir(base))
+    except FileNotFoundError:
+        return found, problems
+    except OSError as exc:
+        return found, [(f"{base}: ilegível ({exc})", None)]
+    for path in (base / folder / "journal.jsonl" for folder in folders):
+        owner = None
+        try:
+            if path.name not in os.listdir(path.parent):  # unlike exists(), reports a folder without permission
+                continue
+            need(path.is_file() and not path.is_symlink(), "não é arquivo regular")
+            if skip and path.samefile(skip):  # the caller holds its lock
+                continue
+            with path.open("rb") as stream:
+                header = json.loads(stream.readline())
+                need(isinstance(header, dict) and isinstance(header.get("root"), str), "init ausente ou ilegível")
+                if header["root"] != str(root):
+                    continue
+                identity(header)  # raises when the criteria are unreadable
+                owner = header
+                fcntl.flock(stream, fcntl.LOCK_SH | fcntl.LOCK_NB)  # writers hold it exclusively
+                found.append((path, replay(path)))
+        except NotADirectoryError:
+            continue
+        except BlockingIOError:
+            problems.append((f"{path}: em uso por outro comando; aguarde o término", owner))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RuntimeError) as exc:
+            problems.append((f"{path}: ilegível ({exc}); pode ser de outro projeto; se não servir mais, mova a pasta", owner))
+    return found, problems
+
+
+def choice_file(root):
+    return journals_dir().parent / "current" / (hashlib.sha256(str(root).encode("utf-8", "surrogateescape")).hexdigest() + ".json")
+
+
+def chosen(root):
+    """Journal that init or active --use selected for this project, or None; never proof that the choice is right."""
+    try:
+        data = json.loads(choice_file(root).read_text(encoding="utf-8"))
+        return Path(data["journal"]) if data["root"] == str(root) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def choose(root, path):
+    file = choice_file(root)
+    file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temporary = file.with_suffix(f".{os.getpid()}.tmp")
+    temporary.write_text(json.dumps({"root": str(root), "journal": str(path)}), encoding="utf-8")
+    os.replace(temporary, file)
+
+
+def show_work(record, current):
+    """What was already decided, so that a new session does not ask again."""
+    quoted = lambda text: json.dumps(text, ensure_ascii=False)
+    print("TRABALHO: " + (journal_tasks(record) - {None} and identity(record)
+                          or quoted(record.get("demand") or record.get("no_task") or "não identificado no init")))
+    print(f"PERFIL: {record.get('profile') or 'não declarado'}; integrações: {record.get('integrations', {}).get('mode') or 'não declaradas'}")
+    print("PLANO REGISTRADO NO INIT: " + quoted(record["events"][0]["ref"]))
+    for item in decided(record):
+        print(f"DECISÃO REGISTRADA sobre {item['waiver']}: {quoted(item['answer'])}"
+              + (" (vale para o alvo atual)" if item["target"] == current else " (alvo antigo; peça de novo se ainda for necessária)"))
+
+
+def concerns(owner, task):
+    """Whether an unusable journal may be this task's; owner is its header, or None when unreadable."""
+    return owner is None or bool(journal_tasks(owner) & {None, task})
+
+
+def project_open(root):
+    return [path for path, state in project_journals(root)[0] if not state[3]]
+
+
+OTHER_WORK = ("Se nenhum é: para código, init com o ID da tarefa ou --demand; se a mudança for só documentos (docs/ ou .md da raiz), sem tarefa, "
+              "siga sem journal. Os abertos ficam como estão; só pergunte à pessoa se houver dúvida real.")
+
+
+def show_active(args):
+    need(args.task is None or re.fullmatch(r"F[0-9]+-T[0-9]+", args.task),
+         "ID inválido em --task; use o da tarefa, como F001-T001")
+    root = git_root(args.root)
+    found, problems = project_journals(root)
+    left = unfinished(found, task=args.task)
+    problems = [text for text, owner in problems if not args.task or concerns(owner, args.task)]
+    found = [item for item in found if not item[1][3]]
+    others = []
+    if args.use is not None:
+        found = [item for item in found if item[0] == args.use.absolute()]
+        need(found, "--use exige um journal aberto, livre e legível deste projeto; rode active --root . para listar")
+        problems = []
+        choose(root, found[0][0])
+    elif args.task:
+        others = [item for item in found if args.task not in journal_tasks(item[1][0])]
+        found = [item for item in found if item not in others]
+    unlinked = [path for path, state in others if None in journal_tasks(state[0])]
+    if not found:  # may or may not be this task: the user knows
+        problems += [f"{path}: aberto, sem tarefa nos critérios" for path in unlinked]
+    if len(found) > 1 and not problems and all(identity(state[0]) or "no_task" in state[0] for _, state in found):
+        print("CONFIRA O TRABALHO: há mais de um journal aberto, cada um de um trabalho identificado:")
+        for path, state in found:
+            print(f"- {path}: {json.dumps(identity(state[0]) or state[0]['no_task'], ensure_ascii=False)}")
+        print("Se um deles é, sem dúvida, o seu: active --root . --use CAMINHO. " + OTHER_WORK)
+        return 2
+    if problems or len(found) > 1:
+        print("RETOMADA RECUSADA: mais de um journal aberto, ou algum em uso, ilegível ou sem tarefa; confira com o usuário qual vale.")
+        for path, state in found:
+            print(f"- {path}: {', '.join(c['id'] for c in state[0]['criteria'])}"
+                  + (f" ({json.dumps(state[0]['demand'], ensure_ascii=False)})" if "demand" in state[0] else ""))
+        for problem in problems:
+            print("- " + problem)
+        if len(found) > 1 and not problems:
+            print("Se um deles é, sem dúvida, o seu trabalho: active --root . --use CAMINHO. Se nenhum é: init com o ID da tarefa ou --demand.")
+        return 2
+    if not found:
+        print(f"NENHUM JOURNAL ATIVO {'para a tarefa ' + args.task if args.task else 'deste projeto'} em "
+              f"{journals_dir()}/<pasta>/journal.jsonl; antes de escrever código, abra um com init.")
+        if left:
+            print("TRABALHO ABANDONADO COM PENDÊNCIAS: se vai continuar algum, abra o init com --replaces CAMINHO; se nenhum, o init pede a "
+                  "resposta da pessoa em --independent:\n" + show_unfinished(left))
+        for path, state in others:
+            print(f"AVISO: há outro aberto neste projeto; confira o ID: {path} ({', '.join(c['id'] for c in state[0]['criteria'])})")
+        return 1
+    for path in unlinked:
+        print(f"AVISO: outro journal aberto, sem tarefa nos critérios: {path}")
+    path, state = found[0]
+    if not args.task and args.use is None and (identity(state[0]) or "no_task" in state[0]):
+        print(f"CONFIRA O TRABALHO: há um journal aberto: {path}")
+        show_work(state[0], target_fingerprint(root, state[0]))
+        print(f"Se é o que vai continuar: active --root . --use {shlex.quote(str(path))}. " + OTHER_WORK)
+        return 3
+    summary = resume_state(state, root, rejection_summary(path, state[0]))
+    print(f"JOURNAL ATIVO: {path}")
+    show_work(state[0], target_fingerprint(root, state[0]))
+    if len(project_open(root)) > 1 and chosen(root) != path:
+        print(f"AVISO: há mais de um journal aberto; antes de editar, rode active --root . --use {shlex.quote(str(path))}")
+    print("CRITÉRIOS: " + ", ".join(c["id"] for c in state[0]["criteria"]))
+    show_notices(state[0])
+    print("PENDÊNCIAS: " + (", ".join(summary["pending_checks"]) or "nenhuma"))
+    print("PRÓXIMA AÇÃO: " + next_action(state, root, summary))
+    return 0
+
+
+def patch_files(text):
+    """[(path, destination, added text or None, [(old, new)])] of an agent "*** Begin Patch" document."""
+    lines = text.replace("\r\n", "\n").strip("\n").split("\n")  # splitlines() would also cut at form feeds
+    need(len(lines) > 2 and lines[0].strip() == "*** Begin Patch" and lines[-1].strip() == "*** End Patch",
+         "patch em formato desconhecido")
+    files, hunks = [], None
+    for line in lines[1:-1]:
+        header = re.match(r"\*\*\* (Add|Update|Delete) File: (.+)", line)
+        if header:
+            hunks = []
+            files.append([header[2].strip(), header[2].strip(), header[1], hunks])
+        elif line.startswith("*** Move to: ") and files:
+            files[-1][1] = line[13:].strip()
+        elif line.startswith("@@") and files:
+            hunks.append(([], []))
+        elif line != "*** End of File":
+            need(files and line[:1] in ("", " ", "+", "-"), "patch em formato desconhecido")
+            if not hunks:
+                hunks.append(([], []))
+            for sign, side in zip("-+", hunks[-1]):
+                if line[:1] in ("", " ", sign):
+                    side.append(line[1:])
+    need(files, "patch sem arquivos")
+    return [(path, target, "\n".join(hunks[0][1]) if kind == "Add" and hunks else "" if kind != "Update" else None,
+             [("\n".join(old), "\n".join(new)) for old, new in hunks] if kind == "Update" else [])
+            for path, target, kind, hunks in files]
+
+
+def guard_changes(operation):
+    """[(path read, path written, whole new text or None, [(old, new)], replace all)] of one operation."""
+    need(isinstance(operation, dict), "operação inválida")
+    kinds = {"write": ("path", "content"), "edit": ("path", "old", "new"), "patch": ("patch",)}
+    fields = kinds.get(operation.get("op"))
+    need(fields and all(isinstance(operation.get(f), str) for f in fields), "operação desconhecida ou incompleta")
+    if operation["op"] == "patch":
+        return [(*item, False) for item in patch_files(operation["patch"])]
+    path = operation["path"]
+    if operation["op"] == "write":
+        return [(path, path, operation["content"], [], False)]
+    return [(path, path, None, [(operation["old"], operation["new"])], operation.get("all") is True)]
+
+
+def completions(text):
+    """{(task, "status" or criterion)} marked as done; loose on purpose, so odd spellings count too."""
+    task, result = None, set()
+    for line in text.splitlines():
+        heading = re.match(r"\s{0,3}#{1,6}\s+(F[0-9]+-T[0-9]+)\b", line)
+        task = heading[1] if heading else task
+        if re.match(r"(?i)\W*status\W+conclu(i\u0301|í|i)d", line):
+            result.add((task, "status"))
+        done = re.match(r"\s*(?:[-*+]|[0-9]+[.)])\s+\[[xX]\]\s.*?((F[0-9]+-T[0-9]+)-)?(CA-?[0-9]+)", line)
+        if done:
+            result.add((done[2] or task, done[3]))
+    return result
+
+
+def guard_code(root):
+    """Why code cannot be written now, or None."""
+    if not (root / ".git").exists():
+        return "o projeto ainda não é um repositório Git, e sem ele não há journal"
+    found, problems = project_journals(root)
+    found = {path: state[0] for path, state in found if not state[3]}
+    record = found.get(chosen(root))
+    if record is None:  # other journals of the project only matter while none was chosen
+        if problems:
+            return "; ".join(text for text, _ in problems)
+        if len(found) > 1:
+            return "mais de um journal aberto; escolha o do seu trabalho com active --root . --use CAMINHO"
+        if not found:
+            return "código exige journal aberto: carregue a skill sdd-implement e abra o journal da tarefa com init"
+        record, = found.values()
+    integrations = record.get("integrations", {})
+    if integrations.get("mode") == "complete" and integrations["ponytail"] != "declared":
+        return "falta o Ponytail: carregue a skill ponytail e registre o evento ponytail no journal"
+    return None
+
+
+def guard_record(root, before, after):
+    """Why this task record cannot be marked as done now, or None."""
+    fresh = {task for task, _ in completions(after) - completions(before)}
+    if not fresh:
+        return None
+    if None in fresh:
+        return "conclusão ou CA marcado sem o ID da tarefa no título (# F001-T001 — ...)"
+    found, problems = project_journals(root)
+    for task in sorted(fresh):
+        states = [state for _, state in found if task in journal_tasks(state[0]) and "abandoned" not in state[0]]
+        unclear = any(concerns(owner, task) for _, owner in problems)
+        if unclear or not states or not all(state[3] for state in states):
+            return (f"{task} só pode ser concluída ou ter CA marcado depois do close do journal dela "
+                    "(ATENDIDO ou manual); siga a próxima ação de active --root .")
+    return None
+
+
+def below(path, folder):
+    """Path relative to folder or None, by identity: letter case or a mount alias must not make a file look outside."""
+    for parent in (path, *path.parents):
+        if parent.exists() and parent.samefile(folder):
+            return path.relative_to(parent)
+    return None
+
+
+def edited(old, text, edits, every):
+    """Text of a file after one operation."""
+    if text is not None:
+        return text
+    for was, now in edits:
+        need(not was or old.count(was) == 1 or (every and was in old),
+             "trecho ausente ou repetido; releia o arquivo e envie mais contexto")
+        old = old.replace(was, now) if was else old + "\n" + now
+    return old
+
+
+def guard(request):
+    """Reason to refuse the operations of an agent editing tool, or None. Friction, not a security boundary."""
+    need(isinstance(request, dict) and all(isinstance(request.get(k), str) and request[k] for k in ("root", "cwd"))
+         and all(isinstance(request.get(k), list) and request[k] for k in ("config", "operations")), "pedido desconhecido")
+    base = Path(request["root"]).resolve()
+    need(base.is_dir(), "raiz do projeto inexistente")
+
+    def worktree(folder):
+        while not folder.is_dir():
+            folder = folder.parent
+        try:
+            return git_root(folder)
+        except ValueError:
+            return base
+
+    project = worktree(base)
+    records = ("task.md", "tasks.md")
+    for operation in request["operations"]:
+        for source, name, text, edits, every in guard_changes(operation):
+            before, after = (Path(request["cwd"], n).resolve() for n in (source, name))
+            for path in {before, after}:
+                if below(path, project) is None:
+                    continue
+                root = worktree(path.parent)
+                places = [below(path, root)]
+                if root.samefile(project):  # a nested worktree has its own journal and no agent files exception
+                    places.append(below(path, base))
+                own = len(places) == 2 and places[1] is not None and places[1].parts[0] in request["config"]
+                if own and path.name.lower().startswith("sdd-guard."):
+                    return "este arquivo é o próprio guard; quem o remove é a pessoa, com install.sh --remove-guard"
+                record = path.name.lower() in records
+                if not (own or record or path.name in ("AGENTS.md", "CLAUDE.md")
+                        or any(p is not None and (p.parts[0] == "docs" or (len(p.parts) == 1 and p.suffix == ".md"))
+                               for p in places)):
+                    reason = guard_code(root)
+                    if reason:
+                        return f"{places[0].as_posix()}: {reason}"
+                    continue
+                current = {p: p.read_text(encoding="utf-8", errors="replace") if p.is_file() else "" for p in (before, after)}
+                if path != after:  # moved away
+                    if own and "sdd-guard" in current[path]:
+                        return "mover este arquivo desligaria o guard"
+                elif record:
+                    old = current[before] if before.name.lower() in records else current[after]
+                    reason = guard_record(root, old, edited(current[before], text, edits, every))
+                    if reason:
+                        return reason
+                elif own and "sdd-guard" in current[after] and "sdd-guard" not in edited(current[before], text, edits, every):
+                    return "a edição desligaria o guard; quem o remove é a pessoa, com install.sh --remove-guard"
+    return None
+
+
 def report(state, root, historical=False, resume=False, diagnostics=None):
     """Read-only snapshot of replayed evidence; neither an approval nor a test runner."""
     record, pending, active, closed, count, refs, reviewed, verified = state
+    if resume:
+        summary = resume_state(state, root, diagnostics)
+        print(json.dumps(summary, ensure_ascii=False, separators=(",", ":")))
+        return 1 if summary["errors"] or record.get("manual_close") else 0
     coverage = {}
-    anchor = current_target = None
-    if resume:
-        anchor = ((record.get("delivery_target") if closed else None)
-                  or record.get("active_review_target") or reviewed
-                  or record.get("last_started_review_target"))
-        if anchor is not None:
-            current_target = target_fingerprint(root, record)
     tools = tool_summary(record, historical=historical)
-    errors = journal_errors(state, root, historical=historical, coverage=coverage,
-                            current_target=current_target, diagnostics=diagnostics, tools=tools)
-    if record.get("manual_close"):
-        status = "MANUAL_REGISTRADO"
-    elif errors:
-        status = "PENDENTE"
-    elif historical:
-        status = "ATENDIDO_HISTORICO"
-    elif closed:
-        status = "ATENDIDO_REGISTRADO"
-    else:
-        status = "CONSISTENTE_SEM_CLOSE"
-    if resume:
-        print(json.dumps(resume_summary(state, coverage, errors, status, current_target, anchor, diagnostics, tools),
-                         ensure_ascii=False, separators=(",", ":")))
-        return 1 if errors or record.get("manual_close") else 0
+    errors = journal_errors(state, root, historical=historical, coverage=coverage, diagnostics=diagnostics, tools=tools)
+    status = g4_status(record, errors, closed, historical)
     events = record["events"]
     criteria = []
     for criterion in record["criteria"]:
@@ -1686,6 +3085,10 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
         item = {"id": cid, "kind": "regression" if moved else criterion["kind"],
                 "evidence": evidence.get("kind"), "receipts": evidence.get("receipts", []),
                 "green_events": sum(e["kind"] == "green" and e.get("id") == cid for e in events)}
+        extra = [{key: e[key] for key in ("by", "how", "target") if key in e}
+                 for e in events if e["kind"] == "manual" and e["id"] == cid and criterion["kind"] != "manual"]
+        if extra:
+            item["complementary"] = extra
         if moved:
             item["reclassified_from"] = {"kind": criterion["kind"]}  # authorization/ref stay in the private journal
         criteria.append(item)
@@ -1701,7 +3104,9 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
                             "receipts": list(record["command_receipts"].values()),
                             "limit": "Exit bruto do comando, não exit do verificador. Red associado histórico pode ter sido rejeitado depois; não é prova semântica ou contagem de testes. Descartes com exit 0 não entram no total não zero."},
               "writes": {"mode": "observed-content" if "write_files" in record else "declared",
-                         "observed_events": record.get("observed_write_events", 0)},
+                         "observed_events": record.get("observed_write_events", 0),
+                         **({"structural_files": record["structural_files"]} if "structural_files" in record else {}),
+                         **({"ignored_files": record["ignored_files"]} if "ignored_files" in record else {})},
               "review": {"last_kind": review.get("kind"),
                          # An archived byte sequence cannot prove completeness or provenance.
                          "report_files_present": bool(review.get("report_files")),
@@ -1709,7 +3114,10 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
                          "reviewed_target": reviewed, "verified_target": verified},
               "delivery_target": record.get("delivery_target"),
               "reference_access": reference_summary(record, refs),
-              "preparation": preparation_summary(record),
+              "preparation": preparation_summary(record), "integrations": record.get("integrations"),
+              "profile": record.get("profile"), "regularized": record.get("regularized"),
+              "waivers": waivers(record), "waiver_decisions": decided(record),
+              "notices": notice_summary(record),
               "rejections": diagnostics, "attempts": attempt_summary(record),
               "tool_integrity": tools,
               "verification": [
@@ -1756,8 +3164,8 @@ def report(state, root, historical=False, resume=False, diagnostics=None):
 
 # Typed declarations are only an input adapter. The existing replay engine
 # remains responsible for transitions, receipts and fingerprints.
-MARK_EVENTS = ("read", "scaffold", "tdd", "test-write", "change", "red-reject",
-               "manual", "reclassify", "review-start", "handoff")
+MARK_EVENTS = ("read", "ponytail", "scaffold", "tdd", "test-write", "change", "ignored", "red-reject",
+               "manual", "reclassify", "waiver-decision", "review-start", "handoff")
 
 
 def typed_init(args):
@@ -1778,9 +3186,16 @@ def typed_event(args):
     event = {"kind": kind, "ref": args.ref}
     if kind == "read":
         event["name"] = args.name
-    if kind in ("scaffold", "change"):
+    if kind == "waiver-decision":
+        event.update(waiver=args.waiver, answer=args.answer)
+    if kind == "change" and args.structural:
+        need(args.ca is None and args.material in (None, "yes") and args.environment in (None, "no"),
+             "--structural é material, sem --ca e sem ambiente")
+        event.update(environment=False, material=True, structural=True)
+    elif kind in ("scaffold", "change"):
+        need(kind == "scaffold" or (args.environment and args.material), "change exige --material e --environment, ou --structural")
         event["environment"] = args.environment == "yes"
-    if kind == "change":
+    if kind == "change" and not args.structural:
         event["material"] = args.material == "yes"
     if kind in ("test-write", "change", "red-reject", "manual", "reclassify"):
         ids = args.ca.split(",") if args.ca is not None else []
@@ -1789,6 +3204,8 @@ def typed_event(args):
         if kind in ("manual", "reclassify"):
             need(len(ids) == 1, f"{kind} exige um único CA")
             event["id"] = ids[0]
+            if kind == "manual":
+                event.update({key: value for key, value in (("by", args.by), ("how", args.how)) if value is not None})
             if kind == "reclassify":
                 event["authorization"] = args.authorization
         else:
@@ -1807,7 +3224,7 @@ def journal_main():
     if cli and cli[0] in COMMAND_EVENTS and "--" in cli:
         index = cli.index("--")
         command, cli = cli[index + 1:], cli[:index]
-    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "tool-update", "review-pass", "review-result", "review-interrupted", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
+    for action in ("init", "event", "run", "discard", "check", "reopen", "close", "close-manual", "abandon", "regularize", "tool-update", "review-pass", "review-result", "review-interrupted", "record-delivery", "report", *MARK_EVENTS, *sorted(COMMAND_EVENTS)):
         descriptions = {
             "report": "Resumo JSON somente leitura de evidências e pendências; não aprova G4.",
             "review-pass": "Modo legado: registre dois pareceres reais sem bloqueio.",
@@ -1838,6 +3255,17 @@ def journal_main():
                            help="Vincule retentativas e confira diagnóstico privado antes do handoff.")
             p.add_argument("--tool-evidence", action="store_true",
                            help="Fixe bytes do verificador e da skill de implementação fora do inventário Git.")
+            p.add_argument("--integrations", choices=("complete", "core-only"),
+                           help="Modo do projeto; complete exige ponytail antes de teste, scaffold ou implementação.")
+            p.add_argument("--profile", choices=PROFILES,
+                           help="Perfil classificado no G0; no strict, dispensa exige waiver-decision.")
+            p.add_argument("--authorization", help="Resposta citada da pessoa que permite perfil menor que o já usado neste trabalho.")
+            p.add_argument("--kind-authorization", help="Resposta citada da pessoa que permite CA que era new virar environment ou manual no recomeço.")
+            p.add_argument("--no-task", help="Motivo real para trabalho sem tarefa canônica em projeto que tem tarefas documentadas.")
+            p.add_argument("--demand", help="Descrição curta do trabalho sem ID de tarefa; identifica o journal na retomada.")
+            p.add_argument("--replaces", type=Path, help="Journal encerrado sem aprovação que este continua; automático com o mesmo ID de tarefa.")
+            p.add_argument("--guard-authorization", help="Resposta citada da pessoa que permite Strict sem o guard de edição ativo.")
+            p.add_argument("--independent", help="Resposta citada da pessoa que diz que os trabalhos abandonados listados pelo init não são este.")
             p.add_argument("--criterion", action="append", help="ID:new, ID:regression, ID:manual ou ID:environment; repita por CA")
             p.add_argument("--ref", help="referência ao plano apresentado; obrigatório com --criterion")
         if action in MARK_EVENTS:
@@ -1845,13 +3273,24 @@ def journal_main():
             if action == "read":
                 p.add_argument("--name", choices=sorted(REFERENCES), required=True)
             if action in ("scaffold", "change"):
-                p.add_argument("--environment", choices=("yes", "no"), required=True)
+                p.add_argument("--environment", choices=("yes", "no"), required=action == "scaffold")
             if action in WRITE_EVENTS or action == "scaffold":
                 p.add_argument("--path", action="append", help="arquivo alterado relativo à raiz; repita por arquivo")
+            if action == "waiver-decision":
+                p.add_argument("--waiver", choices=WAIVERS, required=True)
+                p.add_argument("--answer", required=True, help="resposta humana citada; o verificador não confirma a autoria")
+            if action == "ignored":
+                p.add_argument("--path", action="append", required=True,
+                               help="arquivo inalterado que o Git passou a ignorar; repita por arquivo")
             if action == "change":
-                p.add_argument("--material", choices=("yes", "no"), required=True)
+                p.add_argument("--material", choices=("yes", "no"))
+                p.add_argument("--structural", action="store_true",
+                               help="esqueleto que não atende a nenhum critério (tipos, assinaturas, stub); aceito antes do Red, sem --ca")
             if action in ("test-write", "change", "red-reject", "manual", "reclassify"):
                 p.add_argument("--ca", required=action != "change", help="IDs separados por vírgula; manual/reclassify exigem um ID")
+            if action == "manual":
+                p.add_argument("--by", help="quem conferiu; obrigatório quando complementa CA automatizado")
+                p.add_argument("--how", help="como conferiu (tela, passos, resultado); obrigatório quando complementa CA automatizado")
             if action == "red-reject":
                 p.add_argument("--receipt", type=int, help="recibo exato rejeitado; obrigatório para Red não comprovado superado")
             if action == "reclassify":
@@ -1859,12 +3298,18 @@ def journal_main():
                                help="autorização real do usuário para new -> regression após Red nascido verde")
         if action == "handoff":
             p.add_argument("--ack-rejections", help="SHA-256 do diagnóstico conferido no resumo.")
+            p.add_argument("--ack-notices", help="SHA-256 dos avisos mostrados no review-start e no report.")
         if action in ("review-pass", "review-result"):
             p.add_argument("--standards", required=True, help="referência ao parecer Standards real")
             p.add_argument("--spec", required=True, help="referência ao parecer Spec real")
-            p.add_argument("--standards-file", type=Path, required=action == "review-result", help="texto integral Standards (UTF-8, sem segredos)")
-            p.add_argument("--spec-file", type=Path, required=action == "review-result", help="texto integral Spec (UTF-8, sem segredos); use ambos")
+            p.add_argument("--standards-file", type=Path, help="texto integral Standards (UTF-8, sem segredos)")
+            p.add_argument("--spec-file", type=Path, help="texto integral Spec (UTF-8, sem segredos); use ambos")
             p.add_argument("--ref", required=True, help="referência à conferência dos dois pareceres reais")
+        if action == "review-result":
+            for axis in ("standards", "spec"):
+                p.add_argument(f"--{axis}-origin", choices=REVIEW_ORIGINS, help="quem revisou; obrigatório em journals novos")
+                p.add_argument(f"--{axis}-transcript",
+                               help=f"ID do subagente no Claude Code, ou caminho da transcrição; dispensa --{axis}-file e comprova o texto")
         if action == "review-interrupted":
             p.add_argument("--reason", choices=REVIEW_INTERRUPTION_REASONS, required=True)
             p.add_argument("--ref", required=True, help="referência real à falha/limitação, sem segredos")
@@ -1891,9 +3336,14 @@ def journal_main():
             if action == "red":
                 p.add_argument("--failure-kind", choices=("functional", "bootstrap"))
                 p.add_argument("--expect-failure", help="Trecho literal específico esperado no log, sem segredos.")
-        if action in ("close-manual", "tool-update"):
+        if action == "regularize":
+            p.add_argument("--profile", choices=PROFILES, required=True)
+            p.add_argument("--integrations", choices=("complete", "core-only"), required=True)
+        if action in ("close-manual", "tool-update", "regularize"):
             p.add_argument("--authorization", required=True)
             p.add_argument("--ref", required=True)
+        if action == "abandon":
+            p.add_argument("--ref", required=True, help="motivo real para encerrar o journal sem aprovar a tarefa")
         if action in ("discard", "reopen"):
             p.add_argument("ref")
         if action == "close":
@@ -1901,8 +3351,45 @@ def journal_main():
             p.add_argument("ref")
             p.add_argument("--task", help="ID da tarefa canônica para registro posterior")
             p.add_argument("--delivery-file", action="append", default=[], help="registro canônico existente; repita para roadmap")
+            p.add_argument("--no-delivery", help="motivo real para fechar tarefa documentada sem snapshot de entrega")
+    p = sub.add_parser("active", description="Localize o journal aberto do projeto. Somente leitura; --use só grava a escolha, fora do projeto.")
+    p.add_argument("--root", type=Path, required=True)
+    p.add_argument("--task", help="ID da tarefa (F001-T001)")
+    p.add_argument("--use", type=Path, help="journal do seu trabalho entre os abertos; o guard passa a usá-lo")
+    sub.add_parser("guard", description="Avalia a edição de um agente, em JSON na entrada padrão. 0 permite; 2 recusa.")
     args = parser.parse_args(cli)
+    if args.action == "guard":
+        try:
+            reason = guard(json.load(sys.stdin))
+        except Exception as exc:  # any other exit code would let the edit through
+            reason = (f"não foi possível avaliar a edição: {exc}. Para desligar o guard, a pessoa inicia "
+                      "a sessão do agente com SDD_GUARD=off")
+        if reason:
+            print("SDD GUARD: " + reason)
+        return 2 if reason else 0
+    if args.action == "active":
+        try:
+            return show_active(args)
+        except (OSError, ValueError) as exc:
+            print(f"ENTRADA INVÁLIDA: {exc}")
+            return 2
     path = args.journal.absolute()
+    if args.action in ("init", "check", "report") or not path.is_file():
+        return run_action(args, path, command)
+    try:
+        lock = path.open("r+b")  # NFS only grants an exclusive lock on a writable descriptor
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("ENTRADA INVÁLIDA: outro comando está usando este journal; aguarde e repita, um por vez. Nada foi gravado.")
+        return 2
+    except OSError as exc:
+        print(f"ENTRADA INVÁLIDA: não foi possível travar o journal ({exc.strerror}); use diretório local gravável. Nada foi gravado.")
+        return 2
+    with lock:  # held during the captured command; the kernel drops it if we die
+        return run_action(args, path, command)
+
+
+def run_action(args, path, command):
     try:
         need(path.parent.is_dir() and not (path.parent.stat().st_mode & 0o077)
              and not path.is_symlink(), "use journal em diretório privado (mktemp -d em armazenamento persistente)")
@@ -1913,23 +3400,52 @@ def journal_main():
             root = git_root()
             need(Path.cwd().resolve() == root, "inicie journal na raiz Git do projeto")
             need(not path.parent.resolve().is_relative_to(root), "journal deve ficar fora do worktree")
-            header = {"type": "init", "schema": 3, "root": str(root),
+            policy = require_policy(root, args)
+            header = {"type": "init", "schema": 3, "root": str(root), "profile": args.profile, "reviewer_origin": True,
                       "criteria": data["criteria"], "ref": data["ref"],
                       # Index-independent target; journals without it keep the original fingerprint.
                       "inventory": "present"}
-            if args.observe_writes:
-                header["write_baseline"] = write_snapshot(root, scoped=args.target_evidence)
-            if args.target_evidence:
-                need(args.observe_writes and args.review_verdicts, "--target-evidence exige observação e vereditos")
-                header["target_evidence"] = True
-                header["copy_sequence_evidence"] = True
-            if args.review_verdicts:
-                header["review_verdicts"] = True
-            if args.observe_writes and args.review_verdicts:
-                header["review_chain"] = True
+            need(len(journal_tasks(data)) == 1, "todos os critérios devem ter o ID da mesma tarefa (F001-T001-CA01); um journal por tarefa")
+            task, document, documented = canonical_task(root, data)
+            if args.no_task is not None:
+                need(nonempty(args.no_task) and document is None, "--no-task exige motivo real e tarefa sem documento canônico")
+                header["no_task"] = args.no_task
+            need(document or not documented or args.no_task is not None,
+                 "projeto com tarefas documentadas: use o ID da tarefa existente nos critérios (F001-T001-CA01) ou --no-task com motivo")
+            need(document or not task or args.no_task is not None,
+                 f"documento da tarefa {task} não localizado em docs/features; crie-o antes, ou use --no-task com motivo")
+            need(args.demand is None or (task is None and valid_demand(args.demand)),
+                 "--demand é para trabalho sem ID de tarefa: uma linha de até 200 caracteres")
+            if args.demand is not None:
+                header["demand"] = args.demand
+            header["integrations"] = args.integrations
+            header["write_baseline"] = write_snapshot(root, scoped=True)
+            header["disclosure"] = True
+            previous, higher, dropped, unrelated = earlier_attempts(root, args, data["criteria"], header["write_baseline"])
+            if higher:
+                need(nonempty(args.authorization), lower_than(args.profile, higher)
+                     + 'mantenha o perfil ou, com a decisão da pessoa, use --authorization "resposta citada"')
+                header["lowered"] = {"from": higher[0][0], "paths": [path for _, path in higher], "authorization": args.authorization}
+            else:
+                need(args.authorization is None, "--authorization no init serve só para reduzir o perfil deste mesmo trabalho; retire a opção")
+            changed_kind = require_kinds(args, data["criteria"], previous, dropped)
+            if changed_kind:
+                header["changed_kind"] = changed_kind
+            if previous:
+                header["previous"] = previous
+            if unrelated:
+                header["independent"] = {"paths": unrelated, "authorization": args.independent}
+            guarded, detail = guard_state(root)
+            needed = args.profile == "strict" and guarded != "ativo"
+            need(needed or args.guard_authorization is None, "--guard-authorization serve só para Strict sem guard ativo; retire a opção")
+            need(not needed or nonempty(args.guard_authorization), f"Strict exige o guard ativo, e o estado dele é {guarded}: {detail}. "
+                 'Para seguir sem ele, com a decisão da pessoa, use --guard-authorization "resposta citada"')
+            if args.profile == "strict":
+                header["guard"] = {"state": guarded, **({"authorization": args.guard_authorization} if needed else {})}
+            for mode in ("target_evidence", "copy_sequence_evidence", "review_verdicts", "review_chain"):
+                header[mode] = True
             need(not args.bootstrap_ca or args.red_evidence, "bootstrap-ca exige --red-evidence")
             if args.red_evidence:
-                need(header.get("review_chain"), "--red-evidence exige --observe-writes e --review-verdicts")
                 red_bootstrap_ids(data["criteria"], args.bootstrap_ca)
                 header["red_evidence"] = True
                 header["red_bootstrap_ids"] = args.bootstrap_ca
@@ -1949,7 +3465,23 @@ def journal_main():
                 need(args.reference_evidence, "--tool-evidence exige --reference-evidence")
                 header["tool_manifest"] = tool_manifest()
             append(path, header, create=True)
+            if previous:
+                opened = replay(path)[0]
+                print(f"CONTINUAÇÃO de {len(previous)} journal(s) encerrado(s) sem aprovação; revisão e verificação não são herdadas.")
+                show_notices(opened)
+                if opened["inherited"]:
+                    print("GREEN ANTERIOR com arquivos iguais; basta regression nova: " + ", ".join(opened["inherited"]))
+            left = sorted(dropped - {c["id"] for c in data["criteria"]})
+            if left:
+                print("AVISO: CA new deixado por journal já aprovado, continua pendente: " + ", ".join(left))
+            print(policy)
+            if guarded != "ativo":
+                print(f"AVISO: guard {guarded}; edição de código sem journal não é impedida neste projeto: {detail}")
             print(f"JOURNAL INICIADO: {path}")
+            if in_journals_dir(path):
+                choose(root, journals_dir() / path.parent.name / path.name)
+            else:
+                print(f"AVISO: journal fora de {journals_dir()}/<pasta>/journal.jsonl; active não o encontra em nova sessão.")
             return 0
         state = replay(path)
         record, pending, active, closed, count, refs, reviewed, verified = state
@@ -1964,6 +3496,7 @@ def journal_main():
             diagnostics = rejection_summary(path, record)
             if diagnostics["status"] != "not-recorded" or diagnostics["matches_ack"] is False:
                 print("DIAGNÓSTICO DE REJEIÇÕES: " + diagnostics["status"] + "; consulte report --historical.")
+            show_waivers(record)
             errors = journal_errors(state, root, historical=True)
             if errors:
                 print("G4 PENDENTE: " + "; ".join(errors))
@@ -1972,12 +3505,16 @@ def journal_main():
             return 0
         need(root.is_dir(), "worktree original indisponível")
         if args.action == "check":
+            if "abandoned" in record:
+                print("JOURNAL ABANDONADO — não aprova a tarefa: " + json.dumps(record["abandoned"], ensure_ascii=False))
+                return 1
             if record.get("manual_close"):
                 print("G4 MANUAL REGISTRADO — não equivale a journal consistente.")
                 return 1
             diagnostics = rejection_summary(path, record)
             if diagnostics["status"] != "not-recorded" or diagnostics["matches_ack"] is False:
                 print("DIAGNÓSTICO DE REJEIÇÕES: " + diagnostics["status"] + "; consulte report.")
+            show_waivers(record)
             errors = journal_errors(state, root, diagnostics=diagnostics)
             if errors:
                 print("G4 PENDENTE: " + "; ".join(errors))
@@ -1996,7 +3533,26 @@ def journal_main():
             append(path, entry)
             print("FERRAMENTAL ATUALIZADO — " + entry["before"] + " -> " + manifest_hash(entry["tool_manifest"]))
             return 0
-        if args.action != "reopen":  # reopen only withdraws handoff; a new one is checked under the matching tool
+        if args.action == "regularize":  # declares rules, not evidence; the later close needs the matching tool
+            policy = check_policy(root, args.profile, args.integrations)
+            named = identity(record)
+            if named and "profile" not in record:
+                found, problems = project_journals(root, skip=path)
+                need(all(owner is None or identity(owner) != named for _, owner in problems),
+                     "journal deste mesmo trabalho em uso ou ilegível: " + "; ".join(text for text, _ in problems))
+                work = same_work(found, named)
+                higher = higher_profiles([(other, item[0]) for other, item in found if str(other) in work], args.profile)
+                need(not higher, lower_than(args.profile, higher)
+                     + "para reduzir com a decisão da pessoa, registre abandon e abra outro journal com --authorization")
+            entry = {"type": "regularize", "profile": args.profile, "integrations": args.integrations,
+                     "authorization": args.authorization, "ref": args.ref}
+            replay(path, entry)
+            append(path, entry)
+            print(policy)
+            print("JOURNAL REGULARIZADO — autorização declarada pelo agente; o que faltou antes continua sem prova.")
+            return 0
+        # abandon approves nothing; reopen only withdraws handoff and the next one needs the matching tool
+        if args.action not in ("reopen", "abandon"):
             require_tool_match(record)
         if args.action == "record-delivery":
             need(closed and not record.get("manual_close") and record.get("delivery")
@@ -2019,6 +3575,8 @@ def journal_main():
             argv = args.argv if args.action == "run" else command
             if args.action in COMMAND_EVENTS:
                 need(not pending and nonempty(args.ref), "resolva comando pendente; informe referência real")
+                need(args.action != "prepare" or record["active_review_target"] is None,
+                     "rodada de revisão aberta; registre review-interrupted antes de preparar ambiente")
                 intent = {"kind": args.action, "ref": args.ref}
                 if args.action in ("red", "green", "regression", "environment-check"):
                     intent["ids"] = args.ca.split(",")
@@ -2031,6 +3589,12 @@ def journal_main():
                     else:
                         need(args.failure_kind is None and args.expect_failure is None,
                              "classificação/marcador exigem novo journal com --red-evidence")
+                    if scoped:  # the Red only proves the absence of behavior if everything written so far is known
+                        snapshot = write_snapshot(root, True)
+                        need(snapshot == record["write_files"],
+                             "antes do Red, registre o que já foi escrito: teste com test-write; esqueleto que não atende ao "
+                             "critério com change --structural --path; dependência (com --ca se o ciclo foi reaberto) e docs/ com change --material no; o resto (código ou outro documento já "
+                             "escrito), não desfaça nem restaure: mostre à pessoa e pergunte (evidencias.md, Código que já existe); " + snapshot_gap(snapshot, record["write_files"]))
                 expected = dict(intent, exit=1 if args.action == "red" else 0)
                 validate_prefix(record, criterion_events(expected, record["criteria"]), append=True)
                 if args.action in ("bootstrap", "verify"):
@@ -2143,11 +3707,16 @@ def journal_main():
                 event = typed_event(args)
             else:
                 event = json.load(sys.stdin)
-            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint", "review_snapshot", "failure_kind", "expected_failure", "reference_sha256", "rejection_ack"} & event.keys()),
+            need(not ({"target", "report_files", "verdicts", "write_delta", "write_checkpoint", "write_ignored", "review_snapshot", "failure_kind", "expected_failure", "reference_sha256", "rejection_ack", "notices_ack"} & event.keys()),
                  "fingerprint, arquivos de parecer e deltas são coletados pelo journal, não declarados")
             if event["kind"] in ("review", "review-blocked"):
                 need((args.action == "review-result") == bool(record.get("review_verdicts")),
                      "journal com vereditos exige review-result; preserve modo legado nos anteriores")
+            if event["kind"] == "waiver-decision":
+                event.update(task=", ".join(sorted(journal_tasks(record) - {None})) or None, authorship=DECLARED)
+            if event["kind"] == "ignored":
+                need(args.action == "ignored" and scoped, "ignored exige comando tipado e init --target-evidence")
+                event["write_ignored"] = ignored_files(root, record["write_files"], args.path)
             if "write_files" in record:
                 if event["kind"] in WRITE_EVENTS or (scoped and event["kind"] == "scaffold"):
                     need(args.action == event["kind"],
@@ -2159,6 +3728,14 @@ def journal_main():
                     event["write_checkpoint"] = write_snapshot(root)
             elif args.action in WRITE_EVENTS or args.action == "scaffold":
                 need(not args.path, "--path exige init --observe-writes; preserve o journal anterior")
+            if event["kind"] == "handoff" and record.get("disclosure"):
+                snapshot, ack = notice_snapshot(record), getattr(args, "ack_notices", None)
+                need(ack == (snapshot["sha256"] if snapshot["count"] else None),
+                     "há avisos a reconhecer com --ack-notices " + snapshot["sha256"] + ": " + "; ".join(notices(record))
+                     if snapshot["count"] else "não há avisos; retire --ack-notices")
+                need(all(previous_status(item) != "alterado" for item in record.get("previous", [])),
+                     "journal anterior desta tarefa foi alterado depois do init; investigue antes de prosseguir")
+                event["notices_ack"] = snapshot
             if event["kind"] == "handoff" and record.get("attempt_evidence"):
                 need(args.action == "handoff", "use handoff tipado para conferir rejeições")
                 diagnostics = rejection_summary(path, record)
@@ -2172,6 +3749,10 @@ def journal_main():
                 need(args.ack_rejections is None, "--ack-rejections exige --attempt-evidence")
             if needs_target(event["kind"], record):
                 event["target"] = target_fingerprint(root, record)
+            if event["kind"] == "review-start":
+                require_ready(root, record)
+                if "guard" in record:
+                    event["guard"] = guard_state(root)[0]
             if record.get("review_chain") and event["kind"] == "review-start":
                 event["review_snapshot"] = write_snapshot(root, scoped)
                 need(target_fingerprint(root, record) == event["target"], "alvo mudou durante snapshot de revisão")
@@ -2185,8 +3766,13 @@ def journal_main():
                 print(contents.decode("utf-8"), end="\n", flush=True)
                 print("REFERÊNCIA RECUPERADA (compreensão não comprovada): " + event["reference_sha256"], flush=True)
             if args.action == "review-result":
-                contents = {"Standards": read_report(args.standards_file), "Spec": read_report(args.spec_file)}
-                verdicts = review_verdicts(contents)
+                need(record.get("open_review_target") is not None, "review-result exige rodada aberta por review-start")
+                contents, proofs = review_returns(args, record, root)
+                verdicts = review_verdicts(contents, event["target"] if record.get("reviewer_origin") else None)
+                if record.get("reviewer_origin"):
+                    event["reviewers"] = review_origin(
+                        args, proofs, any(getattr(args, axis.lower() + "_origin") == "subagent" and axis not in proofs for axis in contents)
+                        and transcript_seen(root, record["open_review_at"], proofs))
                 blocked = "BLOCKED" in verdicts.values()
                 event.update(kind="review-blocked" if blocked else "review", blocking=blocked,
                              verdicts=verdicts)
@@ -2201,6 +3787,12 @@ def journal_main():
                                                                   "Spec": args.spec_file})
         elif args.action in ("discard", "reopen"):
             entry = {"type": args.action, "ref": args.ref}
+        elif args.action == "abandon":
+            entry = {"type": "abandon", "ref": args.ref}
+            replay(path, entry)
+            append(path, entry)
+            print("JOURNAL ABANDONADO — não aprova a tarefa; para continuar, abra outro com init.")
+            return 0
         elif args.action == "close-manual":
             entry = {"type": "close-manual", "authorization": args.authorization, "ref": args.ref}
             replay(path, entry)
@@ -2212,18 +3804,39 @@ def journal_main():
             need(bool(args.task) == bool(args.delivery_file) and
                  (args.state == "ATENDIDO" or not args.delivery_file),
                  "snapshot de entrega somente no close ATENDIDO, com --task e --delivery-file")
+            need(args.no_delivery is None or (args.state == "ATENDIDO" and not args.delivery_file
+                                              and nonempty(args.no_delivery)),
+                 "--no-delivery exige motivo, close ATENDIDO e ausência de --delivery-file")
             if args.state != "ATENDIDO":
                 entry = {"type": "decision", "state": args.state, "ref": args.ref}
                 replay(path, entry)
                 append(path, entry)
                 print(f"G4 {args.state}: {args.ref}")
                 return 1
+            if "regularized" in record:  # AGENTS.md may have been edited since
+                try:
+                    check_policy(root, record["profile"], record["integrations"]["mode"])
+                except JournalError as exc:
+                    raise JournalError(f"{exc}; este journal foi regularizado com outra política: abra novo journal "
+                                       "ou use close-manual autorizado")
             errors = journal_errors(state, root, diagnostics=rejection_summary(path, record))
             if errors:
                 reject(path, "close", "; ".join(errors), "PendingEvidence")
                 print("G4 PENDENTE: " + "; ".join(errors))
                 return 1
+            task, document, documented = canonical_task(root, record)
+            if args.delivery_file:
+                tasks = journal_tasks(record) - {None}
+                need("no_task" not in record and (not tasks or args.task in tasks) and
+                     (document is None or document in args.delivery_file),
+                     f"entrega não corresponde à tarefa deste journal: {', '.join(sorted(tasks)) or 'nenhuma'}; registro: {document or 'não localizado'}")
+            elif args.no_delivery is None:
+                need(document is None and ("no_task" in record or not documented),
+                     f"projeto com registro canônico: feche com --task {task or '<ID>'} --delivery-file {document or '<registro>'} (e o "
+                     "roadmap, se for atualizar) ou justifique com --no-delivery; o close não pode ser reaberto")
             entry = {"type": "close", "ref": args.ref, "target": target_fingerprint(root, record)}
+            if args.no_delivery is not None:
+                entry["no_delivery"] = args.no_delivery
             if "tool_manifest" in record:
                 require_tool_match(record)
                 entry["tool_close"] = manifest_hash(record["tool_manifest"])
@@ -2234,10 +3847,29 @@ def journal_main():
                 entry["delivery"] = snapshot
         replay(path, entry)
         append(path, entry)
+        if args.action == "close" and "lowered" in record:
+            print("DISPENSA OU LIMITE: " + waiver_items(record)["lowered-profile"])
         print("G4 ATENDIDO — decisão registrada pelo workflow; não autoriza Git." if args.action == "close"
               else "EVENTO REGISTRADO")
+        if args.action == "waiver-decision":
+            print(f"Decisão {DECLARED}.")
         if args.action in ("event", "review-pass", "review-result", *MARK_EVENTS) and "target" in entry["event"]:
             print(f"ALVO SHA-256: {entry['event']['target']}")
+        if args.action == "review-start":
+            show_notices(record)
+            if record.get("disclosure") and not any(e["kind"] == "preflight" for e in record["events"]):
+                print("AVISO: nenhuma suíte completa registrada com preflight; sem ela, o revisor pode bloquear por falta de prova.")
+            if record.get("reviewer_origin"):
+                print("COPIE NOS DOIS PEDIDOS — o parecer termina com estas duas linhas, escritas pelo revisor, com um só veredito:\n"
+                      f"SDD-TARGET: {entry['event']['target']}\nSDD-REVIEW: PASS ou BLOCKED\n"
+                      "Não edite nada até o review-result: qualquer escrita muda o alvo e descarta os pareceres. "
+                      "Achado não bloqueante não exige edição.")
+                print("DEPOIS DOS DOIS RETORNOS: python3 " + shlex.join([str(Path(__file__).resolve()), "review-result", str(path)])
+                      + " --standards ID --spec ID --standards-origin subagent --spec-origin subagent"
+                      " --standards-transcript ID --spec-transcript ID --ref \"conferência\"\n"
+                      "O ID é o do subagente no Claude Code; o verificador lê o parecer da transcrição, sem copiar nem resumir. "
+                      "Em outra interface, use --standards-file e --spec-file com o texto integral: fica como origem declarada"
+                      + (" e o G4 exige decisão humana (waiver-decision --waiver unproven-review)." if record.get("profile") == "strict" else "."))
         if args.action == "review-result" and entry["event"]["blocking"]:
             print("REVISÃO BLOQUEADA REGISTRADA — corrija achados e faça nova revisão; G4 pendente.")
             return 1
@@ -2249,7 +3881,8 @@ def journal_main():
                              ensure_ascii=False))
             return 2
         if args.action not in ("init", "check"):
-            reject(path, args.action, str(exc) if isinstance(exc, JournalError) else "entrada ou operação inválida",
+            reject(path, args.action, str(exc) if isinstance(exc, JournalError) else
+                   f"arquivo ausente ou inacessível ({type(exc).__name__})" if isinstance(exc, OSError) else "entrada ou operação inválida",
                    type(exc).__name__)
         print(f"ENTRADA INVÁLIDA: {exc}")
         return 2

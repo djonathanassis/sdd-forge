@@ -1,9 +1,9 @@
 # Tarefas — <Nome da funcionalidade>
 
 - Feature: <ID>
-- Fonte: [Spec](spec.md)
+- Fonte: [Spec](spec.md) — <revisão vigente aprovada; referência à fonte dona dos CA se distinta, e revisão/referência da decisão aplicável>
 - Perfil: <Standard ou Strict>
-- Decomposição: <rascunho ou aprovada; evidência/data real>
+- Decomposição: <revisão; rascunho ou aprovada; evidência/data real>
 - Autorização de commits locais por feature (opcional): <não concedida por padrão; se concedida, ID da feature, escopo/limites de arquivos, data, evidência real da aprovação e eventual revogação. Somente após G4; não autoriza push, PR, merge ou G3.>
 
 ## Índice e ordem
@@ -32,4 +32,4 @@
 
 ## Validação da decomposição
 
-<!-- Registre aprovação real, cobertura ou exceção aprovada, pendências. Não é G3. O grafo e ondas são recalculados a partir das fontes donas; Mermaid opcional para dependências complexas, derivado do grafo; não copie status/escopo do task.md. Remova seções e comentários não aplicáveis. -->
+<!-- Registre aprovação real, resultado da conferência estrutural e semântica, cobertura ou exceção aprovada, pendências. Liste todas as tarefas da funcionalidade selecionada; sem planos antecipados. Não é G3. O grafo e ondas são recalculados a partir das fontes donas; Mermaid opcional para dependências complexas, derivado do grafo; não copie status/escopo do task.md. Remova seções e comentários não aplicáveis. -->

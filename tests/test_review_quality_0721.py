@@ -4,6 +4,7 @@ import sys
 import unittest
 from test_distribution import SKILLS
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import ORIGIN, signed
 
 
 class ReviewQualityPolicy(unittest.TestCase):
@@ -46,17 +47,17 @@ class ReviewQualityPolicy(unittest.TestCase):
     def test_explicit_crossed_classes_and_receipt_fidelity(self):
         review = (SKILLS / 'sdd-implement/references/revisao.md').read_text()
         verify = (SKILLS / 'sdd-implement/references/verificacao.md').read_text()
-        evidence = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
-        for source in (review, verify):
-            self.assertIn('decimal negativo não nulo', source)
-            self.assertIn('custo de re-revisão', source)
+        evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
+        for required in ('decimal negativo não nulo', 'custo de re-revisão'):
+            self.assertIn(required, review.split('## Correção focalizada de cobertura (M-03)', 1)[1])
+        self.assertIn('Correção focalizada de cobertura (M-03) de revisao.md', verify)  # one owner, one pointer
         self.assertIn('exit bruto do comando em report.commands.receipts', review)
         self.assertIn('não conte tentativa descartada como Red aceito', evidence)
         self.assertIn('NÃO MEDIDO ou NÃO CONSULTADO', evidence)
         self.assertIn('Motivo individual ou motivo comum explícito', evidence)
 
     def test_handoff_requires_real_sources_and_explicit_limits(self):
-        text = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        text = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         section = text.split('Conferência de afirmações materiais (M-07)', 1)[1].split('## Relatório derivado', 1)[0]
         for required in ('grep de log não é inspeção do código', 'Tail parcial ou estado inicial ausente = NÃO VERIFICADO',
                          'Mensagem real em rejections.jsonl', 'identifique hipótese como hipótese',
@@ -107,7 +108,7 @@ class PortableReviewTransport(unittest.TestCase):
             self.assertIn(required, prec)
 
     def test_evidence_records_mode_and_delegates_policy(self):
-        evidence = (SKILLS / 'sdd-implement/references/evidencias.md').read_text()
+        evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
         self.assertIn('modalidade real (foreground ou background)', evidence)
         self.assertIn('perda de independência', evidence)
         self.assertIn('Execução independente e sincronização', evidence)
@@ -121,7 +122,8 @@ class AdditiveCoverage(unittest.TestCase):
         fixture.ObservedWrites.setUp(self)
         self.journal.unlink()
         self.call('init', '--observe-writes', '--review-verdicts', '--red-evidence',
-                  '--criterion-evidence', '--target-evidence', '--criterion', 'CA1:new', '--ref', 'plan')
+                  '--criterion-evidence', '--target-evidence', '--integrations', 'core-only', '--profile', 'light',
+                  '--criterion', 'CA1:new', '--ref', 'plan')
         self.mark('tdd')
         (self.root / 'test.php').write_text('initial assertion')
         self.mark('test-write', '--ca', 'CA1', '--path', 'test.php')
@@ -138,12 +140,12 @@ class AdditiveCoverage(unittest.TestCase):
         return self.call(kind, '--ref', kind, *options, '--', sys.executable, '-c', script, expected=expected)
 
     def review(self, round_no):
-        self.mark('review-start')
+        started = self.mark('review-start')
         a, b = self.state / 'standards.md', self.state / 'spec.md'
-        a.write_text(f'Standards fixture round {round_no}\nSDD-REVIEW: PASS\n')
-        b.write_text(f'Spec fixture round {round_no}\nSDD-REVIEW: PASS\n')
+        a.write_text(signed(started, f'Standards fixture round {round_no}\nSDD-REVIEW: PASS\n'))
+        b.write_text(signed(started, f'Spec fixture round {round_no}\nSDD-REVIEW: PASS\n'))
         self.call('review-result', '--standards', f's{round_no}', '--spec', f'p{round_no}',
-                  '--standards-file', str(a), '--spec-file', str(b), '--ref', 'fixture')
+                  '--standards-file', str(a), '--spec-file', str(b), '--ref', 'fixture', *ORIGIN)
 
     def test_additive_test_after_pass_needs_regression_and_new_review_not_fake_red(self):
         before_code = (self.root / 'app.php').read_bytes()
@@ -156,7 +158,9 @@ class AdditiveCoverage(unittest.TestCase):
         self.review(2)
         self.mark('read', '--name', 'verificacao')
         self.command('verify', 'pass')
-        self.mark('handoff')
+        notices = json.loads(self.call('report', expected=1))['notices']
+        self.assertEqual(1, len(notices['items']))  # the changed test passed without a new Red
+        self.mark('handoff', '--ack-notices', notices['sha256'])
         self.call('close', 'ATENDIDO', 'checked')
         report = json.loads(self.call('report', '--historical'))
         self.assertEqual(report['criteria'][0]['evidence'], 'regression')

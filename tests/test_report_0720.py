@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 import tempfile
 import unittest
 from unittest.mock import patch
+from test_inventory_baseline_0721 import open_earlier, regularize_earlier
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'skills/sdd-implement/scripts/check-execution.py'
 SPEC = importlib.util.spec_from_file_location('execution_report', SCRIPT)
@@ -32,9 +33,10 @@ class Report(unittest.TestCase):
         subprocess.run(['git', 'init', '-q', str(self.root)], check=True)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(self.root)
-        self.call('init', '--criterion', 'CA1:new', '--criterion', 'CA2:manual', '--ref', 'private-plan')
+        open_earlier(self.root, self.journal, '--criterion', 'CA1:new', '--criterion', 'CA2:manual', '--ref', 'private-plan')
 
     def call(self, action, *args, expected=0):
+        regularize_earlier(self.root, self.journal, action, args)
         output = io.StringIO()
         with patch.object(sys, 'argv', [str(SCRIPT), action, str(self.journal), *args]), contextlib.redirect_stdout(output):
             code = EXEC.journal_main()

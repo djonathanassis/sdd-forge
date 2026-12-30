@@ -1,6 +1,88 @@
 # Changelog — SDD Forge
 
-## v0.7.21 — candidata funcional congelada (publicação a confirmar)
+## v0.7.22 — preparada para publicação; é release só com a tag `v0.7.22`
+
+- MEL-112 (Ponytail/Untangle): instalação completa fixa e copia a skill oficial Ponytail, sem instalar plugins/hooks, e preserva Untangle manual-only, ambos no mesmo escopo do núcleo. Ponytail é obrigatório para implementar; Untangle para refatoração estrutural Brownfield autorizada. Core-only preservado; diagnóstico G0 somente leitura, nenhum gate/journal alterado. Doctor diferencia presença e invocação. CI aprovado (cumulativo em 51868564713, `d5f7703`, 3/3); validação em agentes reais parcial, no Claude Code (I6).
+
+- A01 (MEL-111, primeira etapa): descoberta explícita do produto, brief global único aprovado antes das próximas etapas, reutilização de equivalente existente e descoberta local proporcional. EGM permanece primeira opção; Product Brief da Full Cycle em revisão fixada é fallback externo opcional, com Matt como aprofundamento complementar e procedimento nativo no core-only. Contrato, template e testes de distribuição/política; instalação externa pelo operador. Sem registro de uso com agente real. Sem nova skill própria, novo gate, alteração do journal ou mudança de versão nesta etapa.
+
+- A02 (MEL-111, segunda etapa): requisitos gerais e arquitetura compartilhada antes do roadmap do produto novo, inclusive MVP único; HLD e LLD proporcionais, aprovação em sequência, reutilização de equivalentes e dispensa justificada em Brownfield/mudança local. Contrato centralizado no workflow; skills HLD/LLD/roadmap existentes, gates G0–G4, modos de instalação, journal e versão preservados. Testes offline de roteamento e distribuição; exercitada em parte com agente real, no Claude Code (I6).
+
+- A03 (MEL-111, terceira etapa): roadmap obrigatório de produto novo, inclusive MVP único, após brief e arquitetura aprovados e antes de PRD/spec; Brownfield preserva planejamento vigente com dispensa justificada para mudanças locais. Roteamento e pré-requisitos da skill sdd-roadmap, validação instrucional de dependências, seleção de funcionalidade elegível, status com evidências e template compatível com a entrega canônica. Mecanismos anteriores da skill preservados; testes históricos permitem apenas seções alteradas autorizadas, sem alteração de snapshots. Sem mudança de gates, journal, instalador ou versão. Exercitada em parte com agente real, no Claude Code (I6).
+
+- A04 (MEL-111, quarta etapa): confirmação de funcionalidade elegível e respectivas fontes antes de PRD/spec, inclusive em pedidos diretos; preservação de IDs e aprovação da revisão atual, fonte única dos requisitos e resolução de conflitos com arquitetura vigente, sem documentos vazios ou futuros. Moldes e regressões de contrato/distribuição atualizados. Restabelecida a indicação explícita de aprovações aplicáveis e dispensa justificada no roteamento HLD/LLD, que faltava desde A02 e causava falha no CI. Sem mudança de gates, journal, instalador ou versão. Exercitada em parte com agente real, no Claude Code (I6).
+
+- A05 (MEL-111, quinta etapa): decomposição completa da funcionalidade selecionada após aprovação vigente das fontes e gates aplicáveis, incluindo pedidos diretos de sdd-tasks, cobertura na fonte dona, conferência estrutural antes da aprovação e após persistência, preservação de histórico e separação entre decomposição e planejamento individual sob demanda (opção B). Índice e tarefas individuais mantêm o formato anterior; sem planos antecipados, novos gates, alterações do checker, instalador ou integrações. Exercitada em parte com agente real, no Claude Code (I6).
+
+- A06 (MEL-111, sexta etapa): planejamento sob demanda da tarefa elegível com identidade canônica, conferência estrutural antes do G3 e após persistência, inclusive chamada direta; revisão vigente aprovada, preflight de implementação, baseline Brownfield e TDD na fatia. Sem novos artefatos obrigatórios, gates, alterações no checker, schema, instalador ou integrações. MEL-112 preservado. Exercitada em parte com agente real, no Claude Code (I6).
+
+- A07 (MEL-111, sétima etapa): pré-checagem de cobertura e qualidade por stack antes da revisão, reutilizando provas válidas; conferência de seleção, asserções, falhas e skips, sem confundir exit 0 com prova funcional. Preserva Standards/Spec, barreira de sincronização, verificação final tipada no alvo revisado, Docker, alternativas autorizadas e limites de integração. Sem novo relatório por tarefa, checker, schema ou gates; CI aprovado (bcbd7ba, run 50603100790, e cumulativo em 51868564713); exercitada em parte com agente real, no Claude Code (I6).
+
+- A08 (MEL-111, oitava etapa): snapshot canônico antes do close, conferência de alteração administrativa e condição de entrega, distinção entre G4 e entrega efetiva, inspeção de caminhos/bytes/modos staged e do commit real, retomada sem reconstruir evidências e encaminhamento da próxima tarefa elegível a G3. Reutiliza os comandos existentes; checagem semântica e de conteúdo é responsabilidade do executor/workflow, não nova trava mecânica. Sem mudança de checker, schema, gates, integrações ou nova skill. CI aprovado (cumulativo em 51868564713, `d5f7703`, 3/3); exercitada em parte com agente real, no Claude Code (I6).
+
+- MEL-114 (apps/): Greenfield: aplicações em `apps/<nome>/` com `AGENTS.md` próprio, mesmo com uma só; raiz mantém SDD, gates e regras compartilhadas. Contrato em `sdd-setup/references/apps.md`; layout e Compose por app em `ambiente.md`. Brownfield preservado, sem migração forçada.
+
+- MEL-114 (doctor): `check-apps.py` valida layout e referências (erro/aviso); prova só a estrutura, não o carregamento (resultado real por agente na entrada "Agentes" abaixo).
+
+- MEL-114: spec, tasks e plan-task: registram e leem o `AGENTS.md` das aplicações afetadas. HLD, LLD, roadmap e implement inalterados (testes de arquitetura/tamanho).
+
+- MEL-115 (MCPDoc, experimental): fontes `llms.txt` por projeto em `docs/agents/mcpdoc.json`; `mcpdoc.py check [--probe]` e `render` (sem escrita, preserva servidores, recusa conflito); servidor Docker `mcpdoc==0.0.10`; política de um provedor por pergunta com Context7; proposto por padrão pelo `sdd-setup` no modo completo (uma aprovação, recusa registrada); fora do instalador e do `--core-only`.
+
+- MEL-114: Agentes: no Claude Code 2.1.356 (execução real) `AGENTS.md` só carrega via `CLAUDE.md` com `@AGENTS.md`; o contrato passa a exigir esse ponteiro na raiz e em cada `apps/<nome>/` e o `check-apps.py` avisa quando falta. OpenCode e Codex seguem pela documentação oficial, sem execução real.
+
+- MEL-116 (MCPDoc): `mcpdoc.py detect PROJETO` lista, por aplicação de `## Aplicações` (ou a raiz), as dependências diretas de `composer.json`, `package.json` e `pyproject.toml` com a restrição declarada e a versão do lockfile (`lock=`, `lock=ambígua(...)` quando os locks divergem); offline, sem escrita, recusa caminhos fora da raiz. Passa a ser o passo 1 do setup MCPDoc; limite de domínios do mcpdoc 0.0.10 documentado. Manifest sem dependências diretas e stack não suportada geram INFO com leitura manual; loop de links simbólicos gera WARN. Testado no CI (Python 3.10 sem TOML, 3.13) e em Docker (3.11, 3.12); em sessão real, `detect` exercitado em um projeto Python, só no Claude Code (I6).
+
+- Correção (MEL-114): `sdd-setup` declara o ponteiro `@AGENTS.md` obrigatório no Claude Code (raiz e cada aplicação), alinhado a `references/apps.md`; outros agentes não exigem `CLAUDE.md`.
+
+- Estabilização E4:
+  - Journal (MEL-121, MEL-109): comandos simultâneos no mesmo journal são recusados sem gravar (exit 2). **Muda o uso:** `close ATENDIDO` de tarefa documentada exige `--task` e `--delivery-file`, ou `--no-delivery "motivo"`, e a entrega tem de ser da tarefa do journal. O init recusa critérios de tarefas diferentes ou com ID curto misturado; em projeto com tarefas documentadas, ID curto exige `--no-task "motivo"`. Dispensas aparecem em `check` e `report`. Journals anteriores continuam legíveis; os abertos seguem as regras novas em `review-start` e `close`.
+  - Revisão (MEL-119, MEL-054 parcial): ordem da revisão e linha literal do veredito passam à SKILL.md do implement; **muda o uso:** `review-start` recusa a rodada se o status não for canônico ou se faltar evidência por CA no registro da tarefa.
+  - Ponytail (MEL-112): `init --integrations complete|core-only` e evento `ponytail`, exigido antes da primeira escrita no modo completo. Com a opção, mudança administrativa só vale para `docs/**/*.md`. Init sem a opção continua aceito e aparece como limite em `check` e `report`. Substituído pelas correções pós-I6, abaixo.
+  - Verificador estrutural (MEL-095): desvios de formato, arquivos ilegíveis e inconsistências já detectadas em uma execução, com localização. Cobertura, ondas e plano dependem do formato válido. Formato aceito inalterado.
+  - Planejamento e ambiente (MEL-118, MEL-015, MEL-120): plano de esqueleto derivado do build, isolamento desde o Red e credenciais fora de argv e logs.
+  - Arquitetura e setup (MEL-117, MEL-115): aprovação registrada no próprio documento e MCPDoc citado só quando configurado.
+
+- Correções pós-I6 (I6-R1). As exigências novas valem para journals criados a partir daqui; os anteriores continuam legíveis e seguem as próprias regras, salvo o que o I6-R3 passou a exigir dos que ainda estão abertos.
+  - Arquivo que a tarefa passa a ignorar (MEL-125): `ignored --path` tira do inventário o arquivo inalterado que entrou no `.gitignore`; conteúdo alterado, removido ou rastreado continua recusado.
+  - Política e Strict (MEL-122): **muda o uso:** `init` exige `--integrations`, `--profile light|standard|strict`, `--observe-writes`, `--review-verdicts` e `--target-evidence`; lê a política do `AGENTS.md` e recusa valor abaixo dela ou linha ambígua. Um `AGENTS.md` existente pode precisar de ajuste para ter um valor só por linha, como `- Perfil padrão: strict.`. No Strict, `handoff` e `close ATENDIDO` com dispensa exigem `waiver-decision` com a resposta humana citada; o registro é declaração do agente, não prova de autoria.
+  - Retomada (MEL-123): `active --root .` mostra o journal aberto do projeto e a próxima ação, e recusa quando há mais de um, ou algum em uso ou ilegível; `abandon` encerra journal travado sem aprovar a tarefa.
+  - Guard opcional (MEL-124; revisa o "sem hooks" do MEL-112): `install.sh --with-guard` recusa, no Claude Code e no OpenCode, edição de código sem journal (e sem Ponytail no modo completo) e conclusão de tarefa sem close. Só por projeto, reversível com `--remove-guard`. Não cobre escrita por shell nem Codex; protege contra omissão, não é barreira de segurança.
+  - Origem do parecer (MEL-054, ainda parcial): **muda o uso:** `review-result` exige `--standards-origin` e `--spec-origin`, e o parecer termina com `SDD-TARGET` e `SDD-REVIEW`. No Claude Code, `--*-transcript` recusa texto diferente do retorno do revisor. Guardar o parecer não comprova independência.
+  - MCPDoc (MEL-115): o probe se identifica como `sdd-forge-mcpdoc/<versão>`; antes, uma fonte válida respondia 403. HTTPS e recusa de redirecionamento não mudam.
+  - Skills (MEL-126): `sdd-implement` abre com um preflight curto, válido também no Light.
+
+- Correções após o I6-R2 (I6-R3). Journals já fechados não mudam.
+  - Parecer sem prova (MEL-054, ainda parcial): **muda o uso:** no Strict, parecer que não foi conferido com a transcrição do revisor bloqueia handoff e close até uma decisão humana registrada. No Claude Code, basta passar `--*-transcript`: o texto integral é arquivado a partir dela. A conferência cobre o texto, não a independência do revisor.
+  - Journal antigo aberto (MEL-122): **muda o uso:** `close ATENDIDO` exige antes `regularize`, que declara perfil e integrações sem criar evidência retroativa.
+  - Troca de journal (MEL-123): **muda o uso:** o journal novo mostra o que o anterior da mesma tarefa deixou (revisão bloqueada, comandos recusados, arquivos alterados ou removidos no intervalo) e o handoff exige reconhecer com `--ack-notices`.
+  - Perfil (MEL-122): **muda o uso:** trocar de journal não reduz mais o perfil da mesma tarefa ou demanda, nem depois de aprovada. Reduzir exige `init --authorization "resposta citada"`, fica visível em check, report e close e não vai abaixo do `AGENTS.md`.
+  - TDD: **muda o uso:** o Red só roda com toda escrita registrada. Esqueleto antes do Red é permitido com `change --structural`, se não fizer o teste passar. Teste excluído, ignorado ou alterado e aprovado sem novo Red aparece para os revisores.
+  - Retomada (MEL-129): `init --demand` identifica trabalho sem tarefa, e `active --use` escolhe em qual journal trabalhar; o guard segue essa escolha e recusa sem ela.
+  - Menos atrito (MEL-127): `manual` complementa CA com prova automática, `prepare` é aceito depois de mudança de ambiente, e o plano compara valores fixos com spec e LLD. `evidencias.md` foi dividida: casos raros ficam em `evidencias-casos.md`, lidos sob demanda.
+  - `.env` (MEL-120, opcional, Claude Code): `install.sh --protect-env` acrescenta a regra nativa que recusa a leitura de `.env`; `--unprotect-env` remove. Não cobre scripts nem outros comandos de shell.
+
+- Correções após o I6-R4 (I6-R5), exercitadas em parte no I6-R6. Journals já fechados não mudam.
+  - Tipo do CA no recomeço (MEL-123): **muda o uso:** CA `new` sem Red e Green comprovados não recomeça como `regression`; CA que era `new`, mesmo comprovado, virar `environment` ou `manual` exige `init --kind-authorization "resposta citada"`, dispensa visível que no Strict pede decisão humana e não passa para o journal seguinte. O verificador anterior não lê journal novo que cite journals anteriores ou registre transcrição não conferida.
+  - Mensagens (MEL-127): recusas de Red, de parecer e de prova de ambiente dizem o que foi encontrado e o próximo passo; `review-start` imprime as duas linhas finais do parecer.
+  - Pareceres (MEL-054, ainda parcial): **muda o uso:** arquivo identificado com o ID de um subagente é comparado com a transcrição, mesmo sem `--*-transcript`, e recusado se diferir. Sem ID, a dispensa informa se havia transcrição não conferida.
+  - Retomada (MEL-129): com outros trabalhos abertos e identificados, `active` lista as saídas em vez de recusar; mudança só documental, sem tarefa, segue sem journal.
+  - Antes da revisão (MEL-119): **muda o uso:** `review-start` recusa número de comando na evidência e tipo de CA diferente do journal; avisa se não há suíte completa registrada.
+
+- Correções após o NO-GO do I6-R6 (I6-R7), exercitadas em parte no I6-R8. Journals existentes não mudam.
+  - Guard (MEL-130): **muda o uso:** vem ligado na primeira instalação de cada projeto, salvo `--without-guard` ou Light fixado; instalador, doctor e `init` dizem o estado dele. No Strict, `init` sem guard ativo exige `--guard-authorization "resposta citada"`, dispensa visível que pede decisão humana.
+  - Identidade do trabalho (MEL-131): **muda o uso:** a descrição de `--demand` é só rótulo. Com journal abandonado pendente de relação duvidosa, `init` exige `--replaces` ou `--independent "resposta citada"`; `active` o mostra.
+
+- Incremento mínimo após o I6-R8, só em textos e mensagens: nenhuma condição do verificador mudou; mudam as instruções ao agente.
+  - Código existente: as skills e a recusa do Red não mandam mais desfazer trabalho já escrito; o agente mostra a situação e pergunta.
+  - Projeto existente (A8): a recusa por status fora do formato ou por tarefa em dois documentos diz como sair.
+  - Menos repetição (MEL-127): um `change` por fatia, suíte uma vez no `verify` depois da revisão, e sugestão opcional não abre nova rodada depois de PASS nos dois eixos.
+  - Links simbólicos e submódulos: continuam recusados; agora a recusa diz o caminho, a causa e a saída.
+  - README: limites conhecidos da v0.7.22.
+  - Reteste dos três casos em que o agente desfez código no I6-R8: não se repetiu (três sessões, um só modelo). Uma demanda Standard chegou ao G4, com respostas humanas simuladas.
+
+- Distribuição (I7): VERSION e marcadores 0.7.22; snapshot integral da tag v0.7.21 em `migration/v0.7.21`; ensaio de instalação nova e de atualização da v0.7.21, com configurações, arquivos do usuário e journals preservados. O download foi simulado: a atualização pela release real não está validada. O instalador, o atualizador e os snapshots anteriores não mudaram nesta etapa.
+
+## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19)
 
 ### Confiabilidade operacional
 

@@ -3,6 +3,7 @@ import json
 import sys
 import unittest
 import test_review_reports_0720 as fixture
+from test_inventory_baseline_0721 import open_earlier
 
 
 class ReviewChain(unittest.TestCase):
@@ -14,7 +15,7 @@ class ReviewChain(unittest.TestCase):
         fixture.ReviewReports.setUp(self)
         self.journal.unlink()
         (self.root / 'app.txt').write_text('initial')
-        self.call('init', '--observe-writes', '--review-verdicts',
+        open_earlier(self.root, self.journal, '--observe-writes', '--review-verdicts',
                   '--criterion', 'CA1:regression', '--ref', 'plan')
         self.call('tdd', '--ref', 'fixture')
         self.regression()

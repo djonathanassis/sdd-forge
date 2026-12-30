@@ -4,11 +4,16 @@ AAAA-MM-DD · <Autor> · Status: rascunho
 
 **Fonte:** [Concepts Brief](concepts_brief.md)
 
+**Arquitetura:** [HLD](hld.md) · [LLD](lld.md)
+
 <!--
 COMO USAR ESTE MOLDE
 Preencha as seções na ordem. O roadmap diz em qual ordem entregar e por quê.
 Use o Concepts Brief como fonte do escopo e das metas. Ajuste o link da fonte
-conforme o caminho real. Não invente valores. Onde faltar informação, escreva
+conforme o caminho real. Em produto novo, confira brief e arquitetura aprovados
+antes de criar; nos equivalentes, use os caminhos efetivos. Em Brownfield,
+referencie apenas fontes suficientes e decisões afetadas, sem gerar documentos
+só para preencher os links. Não invente valores. Onde faltar informação, escreva
 "A definir" e registre a pendência. Se não houver prazo definido, omita datas
 por fase e explique isso nas restrições. Remova os comentários ao finalizar.
 -->
@@ -41,6 +46,11 @@ Organize da fase mais próxima à mais distante. Explique o motivo da ordem.
 Use uma subseção por fase. Repita a estrutura abaixo conforme necessário.
 F01 é um identificador de fase, não de tarefa ou funcionalidade.
 Liste capacidades do produto, não componentes técnicos. Use F001, F002 etc. para funcionalidades, ou os IDs já existentes; F01 identifica uma fase. Cada funcionalidade tem uma linha proprietária. Status possíveis: Planejada, PRD pronto (quando aplicável), Spec pronta, Em andamento, Concluída. Não duplique status nem crie links fictícios.
+Dependências internas por ID: use — para nenhuma, A definir se houver dúvida
+real que bloqueie a entrega. Verifique referências, ciclos e ordem das fases.
+Mantenha as seis colunas e um único registro proprietário de cada funcionalidade.
+Status da tarefa fica na fonte própria; Concluída exige validação integrada,
+critérios atendidos e política de entrega satisfeita.
 -->
 
 ### F01 — <Nome da fase>
@@ -103,7 +113,8 @@ Apague se não houver candidatas.
 ## Questões em aberto
 
 <!--
-Uma linha por decisão pendente. Indique quando a pendência bloqueia uma fase.
+Uma linha por decisão pendente. Indique quando a pendência bloqueia uma fase
+ou funcionalidade. Não aprove o roadmap com pendência bloqueante do planejamento.
 Se não houver pendências, diga isso explicitamente.
 -->
 

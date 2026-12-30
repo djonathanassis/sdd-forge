@@ -4,6 +4,7 @@ import json
 import sys
 import unittest
 import test_observed_writes_0720 as fixture
+from test_inventory_baseline_0721 import open_earlier
 
 
 class ReferenceEvidence(unittest.TestCase):
@@ -13,7 +14,7 @@ class ReferenceEvidence(unittest.TestCase):
     def setUp(self):
         fixture.ObservedWrites.setUp(self)
         self.journal.unlink()
-        self.call('init', '--reference-evidence', '--criterion', 'CA1:manual', '--ref', 'plan')
+        open_earlier(self.root, self.journal, '--reference-evidence', '--criterion', 'CA1:manual', '--ref', 'plan')
 
     def report(self, *args, expected=1):
         return json.loads(self.call('report', *args, expected=expected))
@@ -77,7 +78,7 @@ class ReferenceEvidence(unittest.TestCase):
 
     def test_legacy_declaration_not_upgraded(self):
         self.journal.unlink()
-        self.call('init', '--criterion', 'CA1:manual', '--ref', 'old')
+        open_earlier(self.root, self.journal, '--criterion', 'CA1:manual', '--ref', 'old')
         self.mark('read', '--name', 'scaffolds')
         r = self.report()['reference_access']
         self.assertEqual(r['mode'], 'declared')
