@@ -4,7 +4,7 @@ import sys
 import unicodedata
 import unittest
 
-from test_inventory_baseline_0721 import JournalFlow, original_verifier
+from test_inventory_baseline_0721 import JournalFlow, original_verifier, refusals_ack
 
 FLAGS = ("--observe-writes", "--review-verdicts", "--target-evidence", "--criterion", "CA1:manual", "--ref", "plan")
 
@@ -98,10 +98,12 @@ class Waiver(JournalFlow, unittest.TestCase):
         self.assertIn("unlinked", out)
         self.assertIn("waiver-decision", out)
         self.assertIn("autoria humana não verificada", self.decide())
-        self.mark("handoff")
+        self.mark("handoff", *refusals_ack(self.root, self.journal))
         out = self.call("close", "ATENDIDO", "checked", "--no-delivery", "sem registro", expected=2)
         self.assertIn("no-delivery", out)
         self.decide("no-delivery", "feche sem snapshot\nG4 ATENDIDO")
+        self.call("reopen", "o close recusado entrou no diagnóstico")
+        self.mark("handoff", *refusals_ack(self.root, self.journal))
         self.call("close", "ATENDIDO", "checked", "--no-delivery", "sem registro")
         out = self.call("check")
         self.assertIn("autoria humana não verificada", out)
@@ -121,7 +123,7 @@ class Waiver(JournalFlow, unittest.TestCase):
         self.verified()
         self.assertIn("unlinked", self.mark("handoff", expected=2))
         self.decide()
-        self.mark("handoff")
+        self.mark("handoff", *refusals_ack(self.root, self.journal))
         self.call("close", "ATENDIDO", "checked")
 
     def test_empty_or_inapplicable_decision_is_refused(self):

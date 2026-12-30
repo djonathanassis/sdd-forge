@@ -328,9 +328,18 @@ class JournalError(ValueError):
     pass
 
 
+class AckMissing(JournalError):
+    """A handoff without the current acknowledgement; not logged as a refusal, which would change the hash it just showed."""
+
+
 def need(ok, message):
     if not ok:
         raise JournalError(message)
+
+
+def acknowledged(condition, message):
+    if not condition:
+        raise AckMissing(message)
 
 
 def nonempty(value):
@@ -735,9 +744,8 @@ def project_policy(root):
 
 
 def require_policy(root, args):
-    need(args.observe_writes and args.review_verdicts and args.target_evidence and args.integrations and args.profile,
-         "init exige --observe-writes, --review-verdicts, --target-evidence (recusa escrita não declarada), "
-         "--integrations complete|core-only e --profile light|standard|strict, conforme AGENTS.md e o risco do G0")
+    need(args.integrations and args.profile,
+         "init exige --integrations complete|core-only e --profile light|standard|strict, conforme AGENTS.md e o risco do G0")
     return check_policy(root, args.profile, args.integrations)
 
 
@@ -778,6 +786,21 @@ KIND_WORDS = {"novo": "new", "Novo": "new", "new": "new", "New": "new", "regress
               "ambiente": "environment", "environment": "environment", "manual": "manual"}
 
 
+def has_evidence(criterion, task, text):
+    """The ID, alone or inside "CA01 a CA03", said to be something other than pending. A manual CA may wait for the person."""
+    prefix = "(?:" + re.escape(task + "-") + ")?"
+    short = criterion["id"].removeprefix(task + "-")
+    spans = [m.end() for m in re.finditer(r"(?<![\w-])" + prefix + re.escape(short) + r"(?!\w)", text)]
+    number = re.fullmatch(r"CA(\d+)", short)
+    if number:
+        interval = r"(?<![\w-])" + prefix + r"CA(\d+)[`*]*\s*(?:a|até|-|–|—)\s*[`*]*" + prefix + r"CA(\d+)(?!\w)"
+        for m in re.finditer(interval, text):
+            if int(m[1]) <= int(number[1]) <= int(m[2]):
+                spans = [end for end in spans if not m.start() < end < m.end()] + [m.end()]
+    pending = re.compile(r"[`*]*\s*[:—–-]?\s*[`*]*pendentes?\b", re.I)
+    return any(criterion["kind"] == "manual" or not pending.match(text, end) for end in spans)
+
+
 def require_ready(root, record):
     """Refuse a round the reviewers could only block: record format and one evidence entry per criterion."""
     task, name, documented = canonical_task(root, record)
@@ -801,10 +824,9 @@ def require_ready(root, record):
         need(len(parts) == 2, f"tarefa ou seção Evidências e bloqueios só em comentário ou bloco de código: {name}")
         before, text = parts
     text = re.split(r"(?m)^ {0,3}#{1," + str(level) + r"}(?:\s|$)", text, maxsplit=1)[0]
-    missing = [c["id"] for c in record["criteria"] if not re.search(
-        r"(?<![\w-])(?:" + re.escape(c["id"]) + "|" + re.escape(c["id"].removeprefix(task + "-")) + r")(?!\w)", text)]
+    missing = [c["id"] for c in record["criteria"] if not has_evidence(c, task, text)]
     need(not missing, f"sem evidência registrada em {name}, seção Evidências e bloqueios: "
-         + ", ".join(missing) + "; registre cada CA pelo ID antes de abrir a revisão")
+         + ", ".join(missing) + "; registre cada CA pelo ID, com o resultado e não \"pendente\", antes de abrir a revisão")
     if not record.get("disclosure"):
         return
     # Each correction of the record is a new target and a new receipt, so a cited number is born old.
@@ -3215,6 +3237,14 @@ def typed_event(args):
     return event
 
 
+class JoinIds(argparse.Action):
+    """A repeated --ca adds IDs; argparse would keep only the last one."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        earlier = getattr(namespace, self.dest)
+        setattr(namespace, self.dest, values if earlier is None else f"{earlier},{values}")
+
+
 def journal_main():
     parser = argparse.ArgumentParser(description="Registro incremental de execução SDD (Python 3.10+)")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -3237,24 +3267,11 @@ def journal_main():
         p = sub.add_parser(action, description=descriptions.get(action))
         p.add_argument("journal", type=Path)
         if action == "init":
-            p.add_argument("--observe-writes", action="store_true",
-                           help="Registre baseline de conteúdo; exige --path em test-write/change.")
-            p.add_argument("--review-verdicts", action="store_true",
-                           help="Exija review-result com vereditos originais dos dois eixos.")
-            p.add_argument("--red-evidence", action="store_true",
-                           help="Exija classificação e marcador de falha antes de executar Red.")
+            for name in ("observe-writes", "review-verdicts", "red-evidence", "target-evidence",
+                         "reference-evidence", "criterion-evidence", "attempt-evidence", "tool-evidence"):
+                p.add_argument("--" + name, action="store_true", help="Sempre ligado; aceito por compatibilidade.")
             p.add_argument("--bootstrap-ca", action="append", default=[],
                            help="CA novo cujo comportamento é bootstrap; repita por ID, conforme plano.")
-            p.add_argument("--target-evidence", action="store_true",
-                           help="Cadeia desde init, metadado Finder não rastreado excluído, bootstrap com cópia vinculada.")
-            p.add_argument("--reference-evidence", action="store_true",
-                           help="read recupera, exibe e arquiva a referência instalada, não apenas declara.")
-            p.add_argument("--criterion-evidence", action="store_true",
-                           help="Red com um CA por comando e CA de ambiente com evidência executável.")
-            p.add_argument("--attempt-evidence", action="store_true",
-                           help="Vincule retentativas e confira diagnóstico privado antes do handoff.")
-            p.add_argument("--tool-evidence", action="store_true",
-                           help="Fixe bytes do verificador e da skill de implementação fora do inventário Git.")
             p.add_argument("--integrations", choices=("complete", "core-only"),
                            help="Modo do projeto; complete exige ponytail antes de teste, scaffold ou implementação.")
             p.add_argument("--profile", choices=PROFILES,
@@ -3287,7 +3304,8 @@ def journal_main():
                 p.add_argument("--structural", action="store_true",
                                help="esqueleto que não atende a nenhum critério (tipos, assinaturas, stub); aceito antes do Red, sem --ca")
             if action in ("test-write", "change", "red-reject", "manual", "reclassify"):
-                p.add_argument("--ca", required=action != "change", help="IDs separados por vírgula; manual/reclassify exigem um ID")
+                p.add_argument("--ca", action=JoinIds, required=action != "change",
+                               help="IDs separados por vírgula, ou repita a opção; manual/reclassify exigem um ID")
             if action == "manual":
                 p.add_argument("--by", help="quem conferiu; obrigatório quando complementa CA automatizado")
                 p.add_argument("--how", help="como conferiu (tela, passos, resultado); obrigatório quando complementa CA automatizado")
@@ -3332,7 +3350,7 @@ def journal_main():
             p.add_argument("--ref", required=True)
             p.add_argument("--changed-reason", help="Motivo real de retentativa com argv/marcador diferente; sem segredos.")
             if action in ("red", "green", "regression", "environment-check"):
-                p.add_argument("--ca", required=True, help="IDs separados por vírgula")
+                p.add_argument("--ca", action=JoinIds, required=True, help="IDs separados por vírgula, ou repita a opção")
             if action == "red":
                 p.add_argument("--failure-kind", choices=("functional", "bootstrap"))
                 p.add_argument("--expect-failure", help="Trecho literal específico esperado no log, sem segredos.")
@@ -3442,28 +3460,14 @@ def run_action(args, path, command):
                  'Para seguir sem ele, com a decisão da pessoa, use --guard-authorization "resposta citada"')
             if args.profile == "strict":
                 header["guard"] = {"state": guarded, **({"authorization": args.guard_authorization} if needed else {})}
-            for mode in ("target_evidence", "copy_sequence_evidence", "review_verdicts", "review_chain"):
+            for mode in ("target_evidence", "copy_sequence_evidence", "review_verdicts", "review_chain", "red_evidence",
+                         "criterion_evidence", "attempt_evidence", "reference_evidence"):
                 header[mode] = True
-            need(not args.bootstrap_ca or args.red_evidence, "bootstrap-ca exige --red-evidence")
-            if args.red_evidence:
-                red_bootstrap_ids(data["criteria"], args.bootstrap_ca)
-                header["red_evidence"] = True
-                header["red_bootstrap_ids"] = args.bootstrap_ca
-            if args.criterion_evidence:
-                need(header.get("red_evidence"), "--criterion-evidence exige --red-evidence")
-                header["criterion_evidence"] = True
-                if any(c["kind"] == "environment" for c in data["criteria"]):
-                    header["environment_prepare"] = True
-            need(args.criterion_evidence or all(c["kind"] != "environment" for c in data["criteria"]),
-                 "CA de ambiente exige --criterion-evidence")
-            if args.attempt_evidence:
-                need(args.criterion_evidence, "--attempt-evidence exige --criterion-evidence")
-                header["attempt_evidence"] = True
-            if args.reference_evidence:
-                header["reference_evidence"] = True
-            if args.tool_evidence:
-                need(args.reference_evidence, "--tool-evidence exige --reference-evidence")
-                header["tool_manifest"] = tool_manifest()
+            red_bootstrap_ids(data["criteria"], args.bootstrap_ca)
+            header["red_bootstrap_ids"] = args.bootstrap_ca
+            if any(c["kind"] == "environment" for c in data["criteria"]):
+                header["environment_prepare"] = True
+            header["tool_manifest"] = tool_manifest()
             append(path, header, create=True)
             if previous:
                 opened = replay(path)[0]
@@ -3730,9 +3734,9 @@ def run_action(args, path, command):
                 need(not args.path, "--path exige init --observe-writes; preserve o journal anterior")
             if event["kind"] == "handoff" and record.get("disclosure"):
                 snapshot, ack = notice_snapshot(record), getattr(args, "ack_notices", None)
-                need(ack == (snapshot["sha256"] if snapshot["count"] else None),
-                     "há avisos a reconhecer com --ack-notices " + snapshot["sha256"] + ": " + "; ".join(notices(record))
-                     if snapshot["count"] else "não há avisos; retire --ack-notices")
+                acknowledged(ack == (snapshot["sha256"] if snapshot["count"] else None),
+                             "há avisos a reconhecer com --ack-notices " + snapshot["sha256"] + ": " + "; ".join(notices(record))
+                             if snapshot["count"] else "não há avisos; retire --ack-notices")
                 need(all(previous_status(item) != "alterado" for item in record.get("previous", [])),
                      "journal anterior desta tarefa foi alterado depois do init; investigue antes de prosseguir")
                 event["notices_ack"] = snapshot
@@ -3741,9 +3745,12 @@ def run_action(args, path, command):
                 diagnostics = rejection_summary(path, record)
                 snapshot = diagnostics["snapshot"]
                 need(snapshot is not None, "diagnóstico de rejeições indisponível; preserve-o e investigue")
-                need((not snapshot["count"] and args.ack_rejections is None)
-                     or args.ack_rejections == snapshot["sha256"],
-                     "confira rejections.jsonl e report; reconheça no resumo com --ack-rejections SHA-256 atual")
+                acknowledged((not snapshot["count"] and args.ack_rejections is None) or args.ack_rejections == snapshot["sha256"],
+                             f"{snapshot['count']} recusa(s) neste journal: "
+                             + ", ".join(e["action"] + (f" (recibo {e['receipt']})" if e["receipt"] else "") for e in diagnostics["entries"])
+                             + f". Leia os motivos em {path.parent / 'rejections.jsonl'}, cite no resumo os que importam "
+                             "e repita com --ack-rejections " + snapshot["sha256"]
+                             if snapshot["count"] else "não há recusas; retire --ack-rejections")
                 event["rejection_ack"] = snapshot
             elif args.action == "handoff":
                 need(args.ack_rejections is None, "--ack-rejections exige --attempt-evidence")
@@ -3880,7 +3887,7 @@ def run_action(args, path, command):
             print(json.dumps({"g4": "INVALIDO", "error": "Journal ou alvo inválido; consulte check para diagnóstico."},
                              ensure_ascii=False))
             return 2
-        if args.action not in ("init", "check"):
+        if args.action not in ("init", "check") and not isinstance(exc, AckMissing):
             reject(path, args.action, str(exc) if isinstance(exc, JournalError) else
                    f"arquivo ausente ou inacessível ({type(exc).__name__})" if isinstance(exc, OSError) else "entrada ou operação inválida",
                    type(exc).__name__)

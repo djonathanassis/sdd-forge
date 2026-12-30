@@ -4,7 +4,7 @@ import sys
 import unittest
 from test_distribution import SKILLS
 import test_observed_writes_0720 as fixture
-from test_inventory_baseline_0721 import ORIGIN, signed
+from test_inventory_baseline_0721 import ORIGIN, refusals_ack, signed
 
 
 class ReviewQualityPolicy(unittest.TestCase):
@@ -160,7 +160,7 @@ class AdditiveCoverage(unittest.TestCase):
         self.command('verify', 'pass')
         notices = json.loads(self.call('report', expected=1))['notices']
         self.assertEqual(1, len(notices['items']))  # the changed test passed without a new Red
-        self.mark('handoff', '--ack-notices', notices['sha256'])
+        self.mark('handoff', '--ack-notices', notices['sha256'], *refusals_ack(self.root, self.journal))
         self.call('close', 'ATENDIDO', 'checked')
         report = json.loads(self.call('report', '--historical'))
         self.assertEqual(report['criteria'][0]['evidence'], 'regression')

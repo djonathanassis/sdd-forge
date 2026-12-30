@@ -4,7 +4,7 @@ import shutil
 import sys
 import unittest
 
-from test_inventory_baseline_0721 import ORIGIN, JournalFlow, signed
+from test_inventory_baseline_0721 import ORIGIN, JournalFlow, refusals_ack, signed
 
 
 class Origin(JournalFlow, unittest.TestCase):
@@ -275,7 +275,7 @@ class Strict(JournalFlow, unittest.TestCase):
         self.finish_strict()
 
     def finish_strict(self):
-        self.mark("handoff")
+        self.mark("handoff", *refusals_ack(self.root, self.journal))
         self.call("close", "ATENDIDO", "checked")
         self.call("check")
 

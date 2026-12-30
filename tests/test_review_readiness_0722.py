@@ -281,12 +281,6 @@ class Ponytail(JournalFlow, unittest.TestCase):
         self.mark("ponytail")
         self.admin("late.py", expected=2)  # declaring the skill does not make code administrative
 
-    def test_mode_requires_the_check_of_undeclared_writes(self):
-        self.journal.unlink()
-        for flags in ((), ("--observe-writes",), ("--observe-writes", "--review-verdicts")):
-            self.assertIn("--target-evidence", self.call("init", *flags, "--integrations", "complete", "--profile", "light",
-                                                         "--criterion", "CA1:manual", "--ref", "plan", expected=2))
-
     def test_undeclared_write_cannot_reach_review(self):
         self.begin("complete")
         (self.root / "hidden.py").write_text("x = 1")

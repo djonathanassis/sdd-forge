@@ -7,7 +7,7 @@ import subprocess
 import sys
 import unittest
 import test_observed_writes_0720 as fixture
-from test_inventory_baseline_0721 import ORIGIN, open_earlier, signed
+from test_inventory_baseline_0721 import ORIGIN, open_earlier, refusals_ack, signed
 
 
 class TargetEvidence(unittest.TestCase):
@@ -37,7 +37,7 @@ class TargetEvidence(unittest.TestCase):
 
     def finish(self):
         self.call('verify', '--ref', 'verify', '--', sys.executable, '-c', 'pass')
-        self.mark('handoff')
+        self.mark('handoff', *refusals_ack(self.root, self.journal))
         self.call('close', 'ATENDIDO', 'checked')
 
     def report(self, *args, expected=1):
@@ -97,10 +97,11 @@ class TargetEvidence(unittest.TestCase):
         shutil.copy2(self.root / 'app.php', clean / 'app.php')
         return clean
 
-    def bootstrap(self, clean, script='pass', expected=0, ref='clean'):
+    def bootstrap(self, clean, script='pass', expected=0, ref='clean', reason=None):
         # Private journal and copy must be siblings, not within each other.
         return self.call('bootstrap', '--ref', ref, '--clean-copy', str(clean.resolve()),
-                         '--copy-path', 'app.php', '--', sys.executable, '-c', script,
+                         '--copy-path', 'app.php', *(('--changed-reason', reason) if reason else ()),
+                         '--', sys.executable, '-c', script,
                          expected=expected)
 
     def isolated(self):
@@ -145,7 +146,7 @@ class TargetEvidence(unittest.TestCase):
         self.assertEqual(self.report()['target_evidence']['clean_copy_receipts'], [])
         self.assertEqual((self.root / 'app.php').read_text(), 'original')
         shutil.copy2(self.root / 'app.php', clean / 'app.php')
-        self.bootstrap(clean)
+        self.bootstrap(clean, reason="cópia restaurada")
         self.finish()
 
     def test_retry_repeats_known_sequence_from_first_step(self):
@@ -160,7 +161,7 @@ class TargetEvidence(unittest.TestCase):
         self.call('verify', '--ref', 'verify', '--', sys.executable, '-c', 'pass', expected=2)
         self.bootstrap(clean, ref='step-one')
         self.assertTrue(self.report()['target_evidence']['retry_pending'])
-        self.bootstrap(clean, ref='step-two')
+        self.bootstrap(clean, ref='step-two', reason='fixture corrigida')
         self.finish()
         evidence = self.report('--historical', expected=0)['target_evidence']
         self.assertFalse(evidence['retry_pending'])

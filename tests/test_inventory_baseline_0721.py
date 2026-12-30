@@ -40,6 +40,15 @@ def open_earlier(root, journal, *args, data=None):
     journal.chmod(0o600)
 
 
+def refusals_ack(root, journal, script=SCRIPT):
+    """Handoff option for a journal that kept refusals on purpose; nothing for a clean or an earlier one."""
+    if '"attempt_evidence": true' not in journal.read_text().splitlines()[0]:
+        return []
+    report = subprocess.run([sys.executable, str(script), "report", str(journal)], cwd=root, text=True, capture_output=True)
+    refused = json.loads(report.stdout)["rejections"]["snapshot"]
+    return ["--ack-rejections", refused["sha256"]] if refused["count"] else []
+
+
 def regularize_earlier(root, journal, action, args):
     """A journal opened before --profile and --integrations closes only after an explicit regularization."""
     text = journal.read_text() if action == "close" and args[0] == "ATENDIDO" else ""
@@ -266,7 +275,8 @@ class JournalFlow:
         notices = json.loads(report.stdout).get("notices") or {}  # a removed file has to be acknowledged
         for item in notices.get("items", []):
             self.assertRegex(item, "^arquivo excluído: ")
-        self.mark("handoff", *(["--ack-notices", notices["sha256"]] if notices.get("items") else []))
+        self.mark("handoff", *(["--ack-notices", notices["sha256"]] if notices.get("items") else []),
+                  *refusals_ack(self.root, self.journal, self.script))
         if close:
             self.call("close", "ATENDIDO", "checked")
 
