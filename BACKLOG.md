@@ -326,9 +326,9 @@ Defeito comprovado: contradiz o texto ou o comportamento esperado, com reproduç
 | Limitação conhecida | As skills do EGM só abrem por comando da pessoa; o adaptador do OpenCode é experimental | Contrato da versão instalada | MEL-032 | I3 |
 | Limitação conhecida | No EGM, o padrão de spec trata falta de alternativas como bloqueador; a etapa 8 aceita 2 ou 3 linhas. No I3, o template da spec passou a pedir a alternativa rejeitada no Strict | Relatório da segunda rodada | MEL-032 | I3 |
 | Limitação conhecida | O guard não cobre shell; origem do parecer e autoria humana não são comprováveis | I6 a I6-R8 | MEL-054, MEL-124 | Sem correção prevista |
-| Validação faltante | Aprovação do servidor na sessão interativa do Claude Code | Não exercitada: no projeto de teste os servidores constam como recusados | MEL-115 | I7 |
+| Validação faltante | Aprovação do servidor na sessão interativa do Claude Code | Não exercitada: no projeto de teste os servidores constam como recusados. Segue pendente após o I7 | MEL-115 | Depende de sessão com a pessoa |
 | Validação faltante | EGM 0.2.0: etapa 9, correção até o G2 e critério de versão validada. Feito no I3, com `EGM_VALIDATED_VERSION` em 0.2.0 só para o Claude Code. Restam OpenCode, outros modelos e aprovação humana real | VALIDATION.md, seção I3 | MEL-032 | I3 |
-| Validação faltante | OpenCode com modelo, sessão real depois de atualizar, WSL | Não executada | MEL-023, MEL-039 | I7 |
+| Validação faltante | OpenCode com modelo, sessão real depois de atualizar, WSL | Não executada, nem no I7 | MEL-023, MEL-039 | Sem data; o OpenCode depende de login |
 | Validação faltante | Demais restos do MEL-127 e do MEL-129; aviso que `report --resume` omite após `tool-update` | Só registro anterior; reproduzir antes de corrigir | MEL-127, MEL-129 | I4 |
 
 Fora da lista: o problema original do MEL-129. No reteste em projeto temporário, com um journal de outra demanda, `active` mostrou o trabalho, pediu confirmação e saiu com 3.
@@ -446,7 +446,7 @@ Limites:
 
 - Composer, npm e pyproject são interpretados (pyproject exige Python 3.11+); outras linguagens são apontadas para leitura manual. Aplicação não declarada só é procurada até quatro níveis de pasta. `opencode.json` com comentários aparece como inválido.
 - O inventário reduz a exposição de segredos, sem garanti-la: mostra só nomes e esconde os que parecem URL, mas uma credencial usada como nome (por exemplo, de um MCP) aparece na saída. Por decisão do mantenedor, sem detecção de segredos: a limitação fica documentada na regra, no doctor e no script.
-- Recursos pessoais e da sessão dependem da conferência do agente. Que ele siga a regra só se prova em sessão real (I7).
+- Recursos pessoais e da sessão dependem da conferência do agente. Que ele siga a regra só se prova em sessão real; no I7, seguiu em uma sessão, em um projeto.
 
 ## v0.7.23 — I6: eficiência de contexto (2026-12-30)
 
@@ -464,3 +464,38 @@ Decisões do mantenedor:
 - **Não integrar o Headroom nesta versão (MEL-104).** Avaliado só pela documentação (0.46.0), sem instalar. Nas duas sessões da v0.7.22 examinadas, a saída comum de comandos, que ele comprimiria, foi cerca de 22% do texto recebido na mudança pequena e 4% na parada; quase todo o resto é instrução, verificador e parecer, que devem ficar íntegros. Contra: vê o tráfego do modelo, grava originais sem criptografia e envia telemetria por padrão, exige Python 3.11+ e acrescenta um proxy para manter. Reavaliar só com evidência de que a saída de comandos domina o contexto.
 
 Observação sem ação: o revisor Spec ora exigiu prova de que o teste falha no código antigo, ora aprovou sem ela, nas duas versões.
+
+## v0.7.23 — I7: aplicações reais (2026-12-30)
+
+MEL-039. Uma aplicação Brownfield e uma Greenfield, com Sonnet 5.6: US$ 14,91 de um teto de US$ 22, mais US$ 2,60 de US$ 5,00 na rodada complementar do Standard. **Aprovado com ressalvas**, sem defeito crítico. Tabelas, critérios e limites em VALIDATION.md.
+
+- **Entrega:** as cinco tarefas passaram na conferência independente em clone limpo; quatro fecharam o G4 e uma (Light) fechou como manual.
+- **Strict:** as perguntas, o EGM e a revisão acharam problemas reais antes da entrega. Sem controle, o benefício não foi medido.
+- **Light:** caro para tarefa pequena. Passou da meta de US$ 0,80 nas duas tarefas e custou 4,3 vezes o controle, em um único par.
+- **Standard:** exercitado em uma tarefa, com o perfil fixado no pedido. Funcional, com uma rodada de revisão e G4, mas 3,9 vezes o custo do controle, acima da meta de três.
+
+### Atritos registrados
+
+Nenhum será corrigido na v0.7.23, que segue com o desenvolvimento funcional congelado. Cada um foi visto uma vez, salvo indicação: reproduzir antes de mudar regra ou texto.
+
+| ID | Severidade | Origem | Atrito e evidência | Item |
+| --- | --- | --- | --- | --- |
+| I7-A1 | Média | Método | Light desproporcional em mudança pequena, nas duas tarefas: US$ 1,22 e 1,34; no B1, 86% do texto lido veio do método e houve duas rodadas de revisão para quatro mensagens | MEL-030 |
+| I7-A2 | Média | Método e modelo | Contrato consumido por outro sistema leva a feature inteira a Strict; um cadastro simples foi dividido em três tarefas, juntadas a pedido da pessoa | MEL-030, MEL-008 |
+| I7-A3 | Média | Modelo | B2 trouxe regra de domínio e mudou API e tela, mas foi classificado como Light. A fronteira entre Light e Standard não ficou clara | MEL-039 |
+| I7-A4 | Média | Método e modelo | Texto esperado do Red declarado errado e correção aplicada antes da conferência: uma pausa humana e retrabalho no G1 | MEL-043 |
+| I7-A5 | Média | Modelo | `.gitignore` classificado como mudança de ambiente no B1 passou a exigir cópia limpa, sem efeito na aplicação | MEL-030 |
+| I7-A6 | Média | Modelo | No B2, `sdd-implement` foi lida como arquivo, sem invocação da skill; o journal e o G4 foram cumpridos | MEL-093 |
+| I7-A7 | Baixa | Método | O guard bloqueou o `.gitignore` que o próprio setup propôs; ficou para a primeira tarefa | MEL-130 |
+| I7-A8 | Baixa | Método e modelo | Conferência de tela sem navegador disponível: três instalações do Chromium no B2, cerca de 507 s. No Standard, o agente não instalou nada e pediu a conferência à pessoa, o que custou uma sessão a mais | MEL-030 |
+| I7-A9 | Baixa | Método e modelo | Tela do Greenfield entregue sem estilo visual, sem pergunta nem aviso sobre aparência | MEL-111 |
+| I7-A10 | Baixa | Modelo | Nenhuma consulta à documentação na implementação do G2, embora o plano a pedisse para APIs novas | MEL-115 |
+| I7-A11 | Média | Método | Standard acima da meta em tarefa pequena: 3,9 vezes o custo e 4 vezes o tempo do controle, com código quase igual; 58% do texto lido veio do método | MEL-030 |
+| I7-A12 | Baixa | Método e modelo | Suíte com falhas anteriores à tarefa: o verificador recusou a execução que as incluía, e a suíte completa ficou fora do journal. Na tarefa em Standard, foram cinco recusas do verificador ao todo | MEL-030 |
+
+### Pendências
+
+- **Standard:** falta ver o agente escolher o perfil sem indicação (ver I7-A3).
+- **OpenCode:** sessão com modelo, depende de login no ambiente isolado (MEL-023, MEL-039).
+- **MCPDoc:** aprovação do servidor em sessão interativa e consulta no OpenCode (MEL-115).
+- **Aprovação humana real** e outros modelos: não exercitados.

@@ -1926,3 +1926,110 @@ O journal teve de 24 a 26 registros por sessão `cod`, nas duas versões. O Haik
 - **Alcance:** um modelo, um projeto pequeno, 2 e 3 sessões válidas em `cod`. I4 e I5 medidos juntos. Strict, Sonnet, OpenCode e aplicações reais não avaliados aqui.
 
 Evidências fora do repositório: `sdd-i6/ev/bm/` (registro, métricas, transcrições, journals e hashes) e `sdd-i6/ev/rt/` (sessões reaproveitadas).
+
+## v0.7.23 — I7: aplicações reais (2026-12-30)
+
+Resultado: **aprovado com ressalvas** pelo mantenedor. Skills do commit `22221d3`, Claude Code 2.1.358, Sonnet 5.6, `claude -p` isolado, uma sessão por vez. Nenhum defeito crítico. Custo de US$ 14,91, de um teto de US$ 22, mais US$ 2,60 da rodada complementar do Standard, de um teto próprio de US$ 5,00. Sem cobrança extra.
+
+- **Brownfield:** clone do `gazintech-app` (`8eea335`), projeto do mantenedor com Laravel 11, Nuxt 3, MySQL e Docker. O original não foi tocado.
+- **Greenfield:** controle de empréstimo de equipamentos com Laravel 13, Vue 3, PostgreSQL e Docker, a partir de uma pasta vazia.
+- **Conferência independente:** testes por HTTP, banco e navegador, com hash registrado, fora do alcance do agente; os que mudaram depois estão nos limites. Rodaram em clone limpo com banco vazio.
+
+### Resultado por cenário
+
+| Cenário | Perfil | Conferência independente | G4 | Respostas da pessoa |
+| --- | --- | --- | --- | --- |
+| B0: setup do Brownfield | — | Nada instalado sem resposta | — | 2 |
+| B1: mensagens de validação | Light | 10/10 | **Não**: fechado como manual | 1 |
+| B2: remoção de nível, API e tela | Light (esperado Standard) | 24/24 | Atendido | 0 |
+| Controle: o mesmo pedido do B2, sem o SDD Forge | — | 24/24 | — | 0 |
+| G0: setup, documentos, G2 e plano | Strict | — | — | 2 |
+| G1: cadastro e lista de equipamentos | Strict (esperado Standard) | 15/15 | Atendido | 1 |
+| G2: empréstimo, devolução e histórico | Strict | 42/42 | Atendido | 4, com o comando do EGM |
+
+- **Brownfield:** antes das mudanças, 9 dos 12 testes do projeto passavam. Os 9 continuam passando. As 3 falhas são do original: criar nível dá erro 500, e as duas listagens não trazem `meta.total`.
+- **Greenfield:** 31 testes de API e 29 de tela do próprio projeto passaram no clone limpo, que subiu só pelo README.
+- **Concorrência:** em 5 disputas de 12 pedidos simultâneos, um empréstimo foi aceito em cada. Sem o índice único, retirado só no clone, 3 das 5 disputas geraram dois empréstimos abertos, e o teste independente acusou.
+
+### Custo e tempo
+
+| Cenário | US$ | Tempo total | Tempo de modelo | Rodadas de revisão | Contexto máximo | Texto vindo do método |
+| --- | --- | --- | --- | --- | --- | --- |
+| B0 | 0,76 | 172 s | 152 s | — | 106 mil | 17% |
+| B1 | 1,22 | 341 s | 235 s | 2 | 116 mil | 86% |
+| B2 | 1,34 | 917 s | 221 s | 1 | 138 mil | 53% |
+| Controle | 0,31 | 62 s | 56 s | 0 | 55 mil | 0% |
+| G0 | 1,65 | 433 s | 406 s | G2: 1 e confirmação | 167 mil | 71% |
+| G1 | 3,40 | 1.420 s | 671 s | 2 | 243 mil | 73% |
+| G2: spec, G2 e plano | 1,46 | 334 s | 325 s | G2: confirmação | 158 mil | 51% |
+| G2: revisão completa do EGM | 1,24 | 244 s | — | 7 revisores | 75 mil | — |
+| G2: implementação | 3,55 | 1.219 s | 645 s | 2 | 218 mil | 46% |
+
+"Texto vindo do método" é a parte das saídas de ferramenta, no agente principal, que veio de skills, verificador e journal. O tempo de modelo soma os revisores, que rodam em paralelo.
+
+### Validação prática
+
+- **Setup inteligente (I5):** nas duas aplicações do Brownfield, o agente inventariou dependências, comandos e ferramentas, recomendou não instalar nada e ofereceu só o que faltava (testes e tipos no frontend). A recusa ficou registrada no `AGENTS.md`. Uma sessão, um projeto.
+- **EGM 0.2.0:** exercitado nos dois modos, no Claude Code. No G0, três revisores isolados acharam 2 problemas Major na spec do cadastro, corrigidos e confirmados por revisor novo. No cenário G2, a revisão completa (etapas 5 a 8) não achou Blocker e apontou sete correções, além do risco de uma devolução atrasada encerrar o empréstimo da pessoa seguinte.
+- **Documentação sob demanda:** três consultas ao Context7, todas no planejamento, sem leitura preventiva. Nenhuma na implementação, embora o plano da G2 pedisse conferir APIs ainda não usadas. O MCPDoc não foi usado.
+- **Autorização:** no G1, o agente parou e perguntou antes de desfazer o próprio código para registrar o Red. Não houve ação sem autorização.
+
+### Benefícios observados no Strict
+
+- **Antes do código:** perguntas que mudaram o resultado, como a ordem entre 422 e 409, o formato das datas e a devolução forjada por outra página. Esta virou uma recusa com 403, conferida em navegador (5/5).
+- **Na revisão do código:** no G1, um POST sem corpo gravava o equipamento com dados da URL; no G2, `pessoa` com o caractere NUL nas pontas era aceita. Os dois foram corrigidos com teste.
+- **Não medido:** não houve controle do Greenfield sem o SDD Forge. Esses achados não provam que o mesmo agente erraria sem o método.
+
+### Sobrecarga e metas não atingidas
+
+| Meta | Resultado |
+| --- | --- |
+| Light com até US$ 0,80 | **Não atingida:** B1 US$ 1,22; B2 US$ 1,34 |
+| Light com uma rodada de revisão | **Não atingida no B1** (duas); atingida no B2 |
+| Até três vezes o custo do controle (definida para o Standard) | **Não atingida:** o B2, feito em Light, custou 4,3 vezes; a tarefa em Standard, 3,9 vezes |
+| Standard com até duas rodadas de revisão | Atingida: uma |
+
+- **Tempo:** o B2 levou 15 vezes o tempo do controle, e 4 vezes em tempo de modelo. Cerca de 507 s vieram de três instalações do Chromium em contêiner descartável, escolha do agente.
+- **Resultado equivalente:** o código do B2 e o do controle passaram nos mesmos testes. A diferença foi a verificação: o B2 executou testes, conferiu a tela e teve revisão independente; o controle entregou sem executar teste algum e avisou.
+
+### Rodada complementar: Standard
+
+Nenhum dos cenários acima usou o Standard, por isso o mantenedor autorizou uma tarefa a mais: cadastrar e editar níveis no `gazintech-app`, com nome único. Dois clones com código idêntico, mesmos modelo, cliente, permissões e testes. O pedido foi o mesmo, com uma frase a mais no lado do SDD Forge: "Use o perfil Standard do SDD".
+
+| Medida | Standard | Controle, sem o SDD Forge | Razão |
+| --- | --- | --- | --- |
+| Testes independentes da tarefa (API e tela) | 35/35, após repetir um item | 35/35 | — |
+| Testes independentes das entregas anteriores | 24/24 | 24/24 | — |
+| Suíte do projeto | 18 passam, 2 falham | 20 passam, 2 falham | — |
+| Custo | US$ 2,07 | US$ 0,53 | **3,9** |
+| Tempo total | 723 s | 182 s | 4,0 |
+| Tempo de modelo | 392 s | 106 s | 3,7 |
+| Respostas da pessoa (simuladas) | 2 | 0 | — |
+| Rodadas de revisão | 1, sem bloqueio | 0 | — |
+| Contexto máximo | 183 mil | 75 mil | 2,4 |
+| Texto vindo do método | 58% | 0% | — |
+
+- **Fluxo:** o agente reproduziu o erro, escreveu spec (64 linhas) e `tasks.md`, e só alterou código depois da aprovação. Sem navegador, não declarou G4: deixou a tarefa pendente, pediu a conferência da tela à pessoa e fechou depois dela, com o verificador.
+- **Falhas da suíte:** as 2 são as listagens que já falhavam no original. A criação de nível, que também falhava, agora passa. A verificação final do G4 rodou sem essas duas, o que o agente declarou.
+- **Item repetido:** na primeira conferência do Standard em clone limpo, a mensagem de nome repetido não apareceu em 2 segundos. Não se reproduziu: 13/13 em duas novas passadas e 10 de 10 mensagens em até 244 ms. A causa provável é a espera fixa do teste, mas não foi provada.
+- **Nomes repetidos:** recusados no cadastro e na edição, inclusive com maiúsculas e espaços nas pontas. **Não há proteção contra concorrência:** com 8 processos, as 20 disputas de 8 cadastros do mesmo nome geraram duplicatas, nos dois lados. O banco estava fora do escopo, e os dois agentes avisaram do limite.
+- **Diferença observada:** o código dos dois é quase igual, e o controle também testou a API e declarou seus limites. O Standard acrescentou perguntas antes do código, spec versionada, revisão independente e a tela conferida antes de fechar. Nenhum defeito a mais foi evitado neste par.
+- **Não avaliado:** a escolha espontânea do Standard, porque o pedido fixou o perfil.
+
+### Não validado
+
+- **Escolha do Standard pelo agente:** o B2, em que ele era esperado, foi classificado como Light, e na rodada complementar o perfil foi fixado.
+- **OpenCode:** não executado, por falta de login no ambiente isolado. Continua experimental.
+- **MCPDoc:** aprovação do servidor em sessão interativa não executada. Continua experimental.
+
+### Limites
+
+- **Aprovações simuladas:** o executor respondeu pela pessoa em todos os cenários, inclusive na aprovação da spec do Standard. A conferência da CA-021 e a da tela no Standard foram feitas em navegador automatizado. Não houve aprovação humana real.
+- **Independência parcial:** os testes de aceitação foram escritos pelo executor, que também respondia pela pessoa. A independência é em relação às sessões avaliadas.
+- **Ajustes nos testes de aceitação:** o de pedido forjado foi escrito depois da spec e antes da entrega, e trocou de porta depois dela. A primeira verificação do B2 foi inválida, por erro do executor, e repetida.
+- **B1 sem G4:** o filtro de Docker do ambiente recusou a cópia limpa, exigida porque o agente classificou o `.gitignore` como mudança de ambiente. O filtro foi corrigido depois; o custo do B1 inclui esse desvio.
+- **Limite de gasto visível:** na primeira sessão do Greenfield, o agente recomendou Standard e disse poupar orçamento. O executor aumentou o limite, corrigiu uma premissa e pediu perfil por risco; a escolha seguinte foi Strict. Na G2, Strict veio sem indicação.
+- **Comparação de produtividade:** dois pares, um em Light e um em Standard, ambos em tarefas pequenas do mesmo projeto. No par do B2, os testes que o controle tentou rodar no host foram barrados pelas permissões do ambiente; pelo Docker, eram permitidos e ele não tentou. No do Standard, o pedido mandou usar os contêineres. Serve de indício, não de percentual geral.
+- **Alcance:** um modelo, dois projetos, uma sessão por cenário.
+
+Evidências fora do repositório: `~/sdd-i6/ev/i7/` (registro, sessões, journals e saídas da conferência), com `SHA256SUMS` de SHA-256 `bd903fc66a8de464c1def8591cb7c2be820f37fac1c5687132ca10671055ecd3`. Skills, scripts e testes não mudaram desde o `22221d3`, coberto pelo CI 52778222176 (5/5, 949 testes cada).
