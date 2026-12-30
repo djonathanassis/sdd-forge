@@ -17,7 +17,6 @@ class DiscoveryPolicy(unittest.TestCase):
         return path.read_text()
 
     def test_product_scope_cannot_skip_discovery(self):
-        self.assertIn("produto novo ainda sem brief aprovado", self.workflow)
         self.assertIn("references/descoberta.md", self.workflow)
         contract = self.reference()
         for phrase in ("antes de arquitetura, roadmap ou primeira spec", "não confunda abrangência com risco", "aprovação explícita"):

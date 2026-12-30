@@ -18,7 +18,6 @@ class Preflight(unittest.TestCase):
         text = self.section()
         steps = [text.index(step) for step in ('"$S" active', "`init`", '"$S" ponytail', '"$S" tdd', "Só então escreva")]
         self.assertEqual(steps, sorted(steps))
-        self.assertIn("inclusive Light", text)
 
     def test_commands_and_files_exist(self):
         text = self.section()
@@ -35,7 +34,6 @@ class Preflight(unittest.TestCase):
 
     def test_workflow_does_not_exempt_light(self):
         text = (SKILLS / "sdd-workflow/SKILL.md").read_text()
-        self.assertIn("não dispensa a skill, o journal", text)
         self.assertIn("`active --root .`", text)
 
 

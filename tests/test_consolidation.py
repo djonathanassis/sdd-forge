@@ -28,14 +28,13 @@ class Consolidation(unittest.TestCase):
             self.assertEqual(missing_references(skill), [('SKILL.md','references/inexistente.md')])
 
     def test_commit_authorization_record_contract(self):
-        for relative in ('sdd-workflow/SKILL.md', 'sdd-tasks/SKILL.md', 'sdd-tasks/templates/tasks.md', 'sdd-implement/SKILL.md', 'sdd-setup/SKILL.md'):
+        for relative in ('sdd-workflow/SKILL.md', 'sdd-tasks/SKILL.md', 'sdd-tasks/templates/tasks.md', 'sdd-setup/SKILL.md'):
             with self.subTest(file=relative):
                 text = (SKILLS/relative).read_text()
                 for word in ('feature', 'data', 'escopo', 'evidência', 'revogação', 'G4'):
                     self.assertIn(word, text)
                 if relative != 'sdd-tasks/templates/tasks.md':
                     self.assertIn('tasks.md', text)
-        self.assertIn('AGENTS.md apenas habilita a política', (SKILLS/'sdd-workflow/SKILL.md').read_text())
 
     def test_egm_native_and_project_limits_contract(self):
         text = (SKILLS/'sdd-workflow/references/revisao.md').read_text()

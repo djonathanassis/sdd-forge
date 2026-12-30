@@ -11,7 +11,7 @@ IDs MEL propostos após as validações TEST-02 a TEST-05 e manutenção da dist
 | MEL-005 | Média | Stage 8 por escolha manual | Orientar resolução/pausa conforme achados, preservar relatórios e distinguir desvio manual | Implementado; validação real pendente |
 | MEL-006 | Média | VAL-011, escapes Unicode recorrentes | Reler documento gravado e conferir literais após escrita/correção | Exercitado TEST-03 |
 | MEL-007 | Média | VAL-024 | Isolar e tratar saídas temporárias sem perder trabalho alheio ou evidência | Exercitado TEST-03/04 |
-| MEL-008 | Baixa | Duplicação de instruções | Remover repetição específica Matt, referenciar fonte dona; revisar outras duplicações quando demonstradas | Parcial; revisão ampla pendente |
+| MEL-008 | Baixa | Duplicação de instruções | Remover repetição específica Matt, referenciar fonte dona; revisar outras duplicações quando demonstradas | Caminho de implementação revisado no I4 da v0.7.23; repetições pequenas nas outras skills adiadas |
 | MEL-009 | Média | TEST-03 VAL-027/028 | Confirmar release carregado, não apenas instalado | Exercitado TEST-05: versão carregada declarada pelo agente |
 | MEL-010 | Alta | TEST-03 VAL-033/035 | Repetir bootstrap limpo após correção | Implementado; revalidação v0.7.17 pendente |
 | MEL-011 | Média | TEST-03 VAL-028 | Distinguir configuração e planejamento | Implementado; revalidação v0.7.17 pendente |
@@ -280,10 +280,10 @@ A baseline `ba48b41` permanece congelada; CI 50409438847 com 3/3 ambientes aprov
 | --- | --- | --- | --- |
 | A8 | Média | MEL-119 | Corrigido na mensagem, sem afrouxar a regra. Brownfield: status legado ou a mesma tarefa em pasta de histórico bloqueiam `review-start`; agora a recusa diz como sair. Arquivo alheio em outra codificação já não bloqueia. |
 | A10 | Baixa | MEL-112 | Instrução ambígua para quem escreveu antes de invocar o Ponytail. |
-| A13 | Baixa | MEL-015, MEL-120 | `docker compose -p` não isola volume com nome fixo ou externo, `container_name` nem portas; Compose ainda lê o `.env`. |
-| A14 | Baixa | MEL-119 | Intervalo "CA01 a CA03" é recusado; "CA01: pendente" é aceito. |
+| A13 | Baixa | MEL-015, MEL-120 | Corrigido no I4 da v0.7.23. `docker compose -p` não isola volume com nome fixo ou externo, `container_name` nem portas; Compose ainda lê o `.env`. |
+| A14 | Baixa | MEL-119 | Corrigido no I4 da v0.7.23. Intervalo "CA01 a CA03" é recusado; "CA01: pendente" é aceito. |
 | A15 | Baixa | MEL-115, publicação | README e UPDATE completados com estado e limites; linha do MEL-115 atualizada. Os marcadores de versão ficam para a publicação. |
-| A16 | Baixa | MEL-117 | Cálculo do "hash da versão revisada" não definido. |
+| A16 | Baixa | MEL-117 | Corrigido no I4 da v0.7.23. Cálculo do "hash da versão revisada" não definido. |
 
 Os IDs MEL-109/110 existentes permanecem inalterados. O novo ciclo prioriza o fluxo do produto, não novas integrações ou expansão indiscriminada do journal. Outras sugestões de qualidade e documentação permanecem proporcionais e não bloqueantes até avaliação.
 
@@ -378,3 +378,55 @@ Mesmos pedidos, projetos-base e modelos das rodadas anteriores. A baseline não 
 | B6 | Tamanho em bytes das leituras obrigatórias, sem modelo | Arquivos da tag `v0.7.22` | Sim |
 
 Medir: custo, tempo, turnos, contexto inicial e máximo, entrada nova, gravação e leitura de cache, saída, rodadas de revisão e resultado do G4. Qualidade vem antes: um ganho com perda de Red, revisão, G4 ou código preservado conta como reprovação. Uma sessão por caso não sustenta percentual de ganho; B1 e B2 pedem 3 repetições nos dois lados. As respostas humanas das rodadas anteriores foram simuladas.
+
+## v0.7.23 — I4: simplificação (2026-12-30)
+
+Baseline `e08e4d2`. Sem sessão com agente. Detalhe do diagnóstico: 51 journals encerrados com revisão, nos quais 38 de 318 comandos se repetiram com sucesso no mesmo alvo, somando cerca de 2 minutos. O peso estava na leitura, não na repetição.
+
+### Leitura obrigatória de uma tarefa de implementação
+
+| Arquivo | Antes (bytes) | Depois (bytes) |
+| --- | --- | --- |
+| `sdd-workflow/SKILL.md` | 42.411 | 25.617 |
+| `sdd-implement/SKILL.md` | 14.113 | 9.572 |
+| `sdd-implement/references/evidencias.md` | 31.911 | 22.007 |
+| `sdd-implement/references/revisao.md` | 21.479 | 11.835 |
+| `sdd-implement/references/verificacao.md` | 9.923 | 5.895 |
+| Total | 119.837 | 74.926 |
+
+`evidencias-casos.md`, lido só no caso indicado, passou de 48.823 para 49.113 bytes: recebeu as condições completas de `reclassify` e `tool-update`.
+
+### Regras repetidas que passaram a ter um dono
+
+| Regra | Dono | Onde ficou só a referência ou um resumo |
+| --- | --- | --- |
+| Autorização Git | `sdd-workflow`, seção 7 | `sdd-implement` mantém a proibição e a conferência do stage |
+| Execução em Docker | `sdd-implement`, Ambiente de execução | `sdd-workflow` mantém a política; `verificacao.md`, a prova |
+| Red, fatias e código existente | `evidencias.md`, Red focalizado | `sdd-implement`, `revisao.md` |
+| Alteração depois do `review-start` | `revisao.md`, Registrar e corrigir | `sdd-implement`, `verificacao.md` |
+| Combinação de classes de entrada | plano em `sdd-workflow`; revisão em `revisao.md` (M-03) | `verificacao.md`; saiu do Light de `evidencias.md` |
+| Pré-checagem e contexto dos revisores | `revisao.md` | `sdd-implement`, `evidencias.md` |
+| Decisão do G4 e close | `sdd-workflow`, seção 8 | `sdd-implement`, `evidencias.md`, `verificacao.md` |
+| Contratos de PRD, spec, tarefas, plano e arquitetura | cada skill dona | `sdd-workflow`, seção 4 |
+
+Conferência: as 1.334 sentenças antigas foram comparadas por vocabulário com o texto novo; as 225 sem correspondente próximo foram lidas uma a uma, e as regras ausentes voltaram. A comparação foi feita depois da reescrita, não antes, e não prova equivalência de sentido.
+
+### Verificador
+
+- `init` liga sempre as oito opções de evidência. As opções antigas são aceitas sem efeito; journals existentes mantêm o modo em que foram abertos. Antes, omitir cinco delas abria um journal que aceitava como Red qualquer comando que falhasse.
+- `handoff` sem reconhecimento lista as recusas e mostra o SHA-256. Essa recusa não entra mais em `rejections.jsonl`; o reconhecimento continua obrigatório.
+- `--ca` repetido soma os IDs.
+- `review-start` aceita "CA01 a CA03" e recusa "CA01: pendente", exceto em CA manual, que pode aguardar a pessoa.
+
+### Testes
+
+- Frases exatas dos cinco arquivos saíram dos testes. `tests/test_core_contract_0723.py` confere os controles críticos no arquivo dono (e que a remoção de cada um é percebida), os comandos de exemplo no analisador real, as referências citadas e o limite de 84.000 bytes.
+- De 949 para 940 testes: saíram 23 (21 só procuravam frases; 2 exigiam opções que agora são sempre ligadas) e entraram 14.
+- Os controles são reconhecidos por termos: reescrever uma regra pode exigir ajuste do termo, e enfraquecer uma frase sem tirar os termos não é percebido.
+
+### Adiado
+
+- Dividir `check-execution.py`: o agente o executa sem ler; o retrabalho não se paga agora.
+- Remover os modos antigos do journal: pode tornar journals de usuários ilegíveis.
+- Um só revisor no Light: enfraquece a revisão; exige comparação.
+- Restos do MEL-127 e do MEL-129, e o aviso omitido em `report --resume`: faltam reproduções. A10 continua aberto.

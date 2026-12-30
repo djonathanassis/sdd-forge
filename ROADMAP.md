@@ -2,14 +2,14 @@
 
 ## Ciclo v0.7.23 — Efficiency, Simplicity & Integration Stability
 
-Autorizado em 2026-12-30, na branch `feature/v0.7.23`, a partir da `main` em `60a945f` (código idêntico ao da tag `v0.7.22`). Objetivo: metodologia simples, confiável e produtiva, com limitações transparentes. I1 e I2 concluídos, I3 autorizado; cada incremento seguinte pede autorização própria.
+Autorizado em 2026-12-30, na branch `feature/v0.7.23`, a partir da `main` em `60a945f` (código idêntico ao da tag `v0.7.22`). Objetivo: metodologia simples, confiável e produtiva, com limitações transparentes. I1 a I3 concluídos, I4 implementado; cada incremento seguinte pede autorização própria.
 
 | ID | Incremento | Backlog | Critério de avanço | Estado |
 | --- | --- | --- | --- | --- |
 | I1 | Diagnóstico e baseline de produtividade | MEL-103, MEL-063 | Pendências classificadas com evidência; baseline medida em sessões reais já gravadas; benchmark e orçamento aprovados | Concluído em 2026-12-30; diagnóstico no BACKLOG |
 | I2 | Estabilização do MCPDoc e documentação sob demanda | MEL-115, MEL-116 | Mesmas perguntas com os dois provedores, resposta correta e contexto medido; fonte fora do ar exercitada; decisão de manter, reduzir ou retirar o MCPDoc | Implementado; q1 a q3 comparadas e fonte fora do ar (q5) exercitada com agente. Decisão: reduzir a opcional, só a pedido, ainda experimental. Pendentes: aprovação na sessão interativa e consulta no OpenCode |
 | I3 | Estabilização do EGM 0.2.0 | MEL-032 | Critério de versão validada escrito antes da rodada; etapa 9 exercitada em um `plan.md` real; G2 fechado pelo SDD após a correção dos achados | Implementado; V1 a V6 atendidos no Claude Code, com aprovações simuladas; `EGM_VALIDATED_VERSION` em 0.2.0. OpenCode não validado |
-| I4 | Simplificação das skills e da governança | MEL-030, MEL-008 | Menos tokens obrigatórios por tarefa, sem perder regra nem teste; 11 skills, três perfis e G0–G4 preservados | Não iniciado |
+| I4 | Simplificação das skills e da governança | MEL-030, MEL-008 | Menos tokens obrigatórios por tarefa, sem perder regra nem teste; 11 skills, três perfis e G0–G4 preservados | Implementado: leitura obrigatória da implementação de 119,8 KB para 74,9 KB (−38%); journal completo por padrão; A13, A14 e A16 corrigidos. Ganho em tokens e obediência do agente ainda não medidos em sessão (I6) |
 | I5 | Setup inteligente | MEL-102 | Recomendações contextuais somente leitura, aprovação por diff, nada instalado por rotina | Não iniciado |
 | I6 | Eficiência de contexto e economia de tokens | MEL-030, MEL-103 | Ganho medido contra a baseline do I1, sem regressão de TDD, revisão, G4 ou C9 | Não iniciado |
 | I7 | Validação prática e regressão | MEL-039 | Benchmark repetido no candidato final; suíte completa no CI | Não iniciado |
@@ -184,7 +184,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
 | v0.7.21 (estável publicada) | Confiabilidade, eficiência e experiência de uso | Publicada em 2026-12-19 (tag v0.7.21); baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas |
 | v0.7.22 (estável publicada) | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-109, MEL-114–126, MEL-130 e MEL-131 implementados; publicada em 2026-12-29 (tag `v0.7.22`), CI com 945 testes por job, 5/5; escopo supervisionado no Claude Code; validação com agentes reais parcial (I6 a I6-R8 e reteste) |
-| v0.7.23 (em desenvolvimento) | Eficiência, simplicidade e estabilidade das integrações | I1 a I8 no início deste documento; só o I1 autorizado |
+| v0.7.23 (em desenvolvimento) | Eficiência, simplicidade e estabilidade das integrações | I1 a I8 no início deste documento; I1 a I4 implementados |
 | v0.7.24–v0.7.27 (propostas) | Estrutura, segurança, observação e memória | Ver plano de evolução e MEL-104–108; nenhuma implementação ou release autorizada por esta tabela |
 | v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |

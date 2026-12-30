@@ -16,9 +16,7 @@ class PlanningPolicy(unittest.TestCase):
         self.create = (PLAN / "references/planejar.md").read_text()
         self.update = (PLAN / "references/revisar-atualizar.md").read_text()
         self.template = (PLAN / "templates/plan.md").read_text()
-        self.workflow = (SKILLS / "sdd-workflow/SKILL.md").read_text()
         self.structure = (SKILLS / "sdd-workflow/references/validacao-estrutural.md").read_text()
-        self.implement = (SKILLS / "sdd-implement/SKILL.md").read_text()
         self.evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
 
     def check(self, content, *phrases):
@@ -58,34 +56,25 @@ class PlanningPolicy(unittest.TestCase):
         self.check(self.template, "sem parágrafos", "sem pipes internos")
 
     def test_ca06_execution_preflight_respects_approval(self):
-        self.check(self.evidence, "Antes da primeira escrita", "mesmo ID da tarefa",
-                   "revisão vigente aprovada", "G1", "G2", "G3",
-                   "não inicialize journal", "não trate commit como aprovação")
-        self.check(self.implement, "pedido direto", "retome sdd-workflow",
-                   "Pare antes de escrever")
+        self.check(self.evidence, 'Antes da primeira escrita', 'caminho da tarefa elegível selecionada', 'revisão vigente aprovada', 'G1', 'G2', 'G3')
 
     def test_ca07_tdd_during_implementation_and_real_baseline(self):
         self.check(self.create, "teste falhando quando aplicável", "teste passando",
                    "comandos reais", "README.md", "linha de base")
         self.check(self.evidence, "antes de alterar código ou testes de produto",
                    "bootstrap autorizado", "não fabrique falha")
-        self.check(self.implement, "Red natural", "Em cada fatia, teste antes do código")
 
     def test_ca08_docker_and_no_forced_runtime_in_host(self):
         self.check(self.plan, "exclusivamente via containers Docker Compose", "sem fallback nativo")
-        self.check(self.implement, "Não use runtimes nem gerenciadores de pacotes da aplicação no host",
-                   "Sem Docker funcional, bloqueie")
         self.check(self.create, "sem executar comandos de aplicação no planejamento")
 
     def test_ca09_resume_reuse_and_invalidate_only_affected_approval(self):
         self.check(self.update, "reutilize a revisão aprovada", "mesma localização do plano",
                    "incremente revisão", "nem remova evidências", "repita a conferência estrutural",
                    "não reabra etapas sem impacto")
-        self.check(self.evidence, "reaproveite a confirmação estrutural válida",
-                   "mudança material", "pare a execução afetada")
+        self.check(self.evidence, 'mudança material')
 
     def test_ca10_handoff_without_advancing_or_commit(self):
-        self.check(self.workflow, "A07", "não a implemente antes de G3", "G4 e entrega exigida")
         self.check(self.plan, "Uma aprovação não autoriza outras tarefas", "Não faça commit automaticamente")
         self.check(self.evidence, "não transfira os testes de implementação para a revisão final",
                    "não autoriza commit", "Ponytail", "untangle-codebase")

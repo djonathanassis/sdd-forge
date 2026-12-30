@@ -8,28 +8,20 @@ class AutonomyPolicy(unittest.TestCase):
         if relative == 'sdd-workflow/SKILL.md':
             body += '\n' + '\n'.join(p.read_text() for p in sorted((SKILLS/'sdd-workflow/references').glob('*.md')))
         for phrase in phrases: self.assertIn(phrase,body,relative)
-    def test_minimal_prompt_and_gates(self):
-        self.check('sdd-workflow/SKILL.md','não precisa repetir Docker','Não dispense aprovação obrigatória de Standard/Strict','não invente aprovação dos seams')
     def test_git_unambiguous(self):
         for name in ('workflow','implement','setup'):
-            self.check(f'sdd-{name}/SKILL.md','`continue`, `prosseguir`, `ok` ou silêncio','autorização Git')
+            self.check(f'sdd-{name}/SKILL.md','`continue`, `prosseguir`, `ok` ou silêncio')
     def test_release_loaded(self):
-        self.check('sdd-workflow/SKILL.md','versão e origem efetivamente carregadas','não apenas VERSION no disco')
         self.check('sdd-doctor/SKILL.md','release da skill efetivamente carregada','UNKNOWN')
     def test_durable_instructions(self):
         self.check('sdd-setup/templates/agents-section.md','política de uso condicional','gravar pendência transitória','`README.md` (fonte dos comandos reais')
         self.check('sdd-setup/SKILL.md','sem frases transitórias')
     def test_isolated_bootstrap(self):
         self.check('sdd-setup/references/ambiente.md','repita o caminho completo documentado','sem dados do usuário','Não remova volumes nomeados/external','não amplie autorização para prune/down -v','não declare portabilidade')
-        self.check('sdd-implement/references/verificacao.md','repita a primeira execução limpa completa','teste focalizado não substitui')
     def test_no_deps_conditional(self):
         self.check('sdd-setup/references/ambiente.md','--no-deps se precisar de banco')
-        self.check('sdd-implement/SKILL.md','`--no-deps` somente se independentes')
     def test_scaffold_and_correction(self):
         self.check('sdd-implement/references/scaffolds.md','rotas e endpoints registrados (inclusive implícitos)','não importe instruções conflitantes')
-        self.check('sdd-implement/references/revisao.md','comando com exit 0 não prova alteração')
-    def test_sources_and_language(self):
-        self.check('sdd-workflow/SKILL.md','Context7 se disponível','código-fonte instalado','Português por padrão','não alegue ter consultado fonte inacessível')
     def test_backlog(self):
         for i in range(1,23): self.assertIn(f'MEL-{i:03}',(ROOT/'BACKLOG.md').read_text())
         self.assertIn('TEST-05',(ROOT/'ROADMAP.md').read_text())

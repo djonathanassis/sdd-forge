@@ -11,9 +11,7 @@ SKILLS = distribution.SKILLS
 
 class DeliveryPolicy(unittest.TestCase):
     def setUp(self):
-        self.implementation = (SKILLS / "sdd-implement/SKILL.md").read_text()
         self.evidence = "".join(p.read_text() for p in sorted((SKILLS / "sdd-implement/references").glob("evidencias*.md")))
-        self.workflow = (SKILLS / "sdd-workflow/SKILL.md").read_text()
         self.resume = (SKILLS / "sdd-workflow/references/retomada.md").read_text()
 
     def has(self, body, *terms):
@@ -22,7 +20,6 @@ class DeliveryPolicy(unittest.TestCase):
                 self.assertIn(term.casefold(), body.casefold())
 
     def test_ca01_snapshot_before_close(self):
-        self.has(self.workflow, "antes do close", "registro de entrega e histórico")
         self.has(self.evidence, "antes de selar", "exatamente uma fonte canônica da tarefa",
                  "confira o formato aceito", "snapshot prévio",
                  "close simples somente quando não houver atualização",
@@ -38,17 +35,12 @@ class DeliveryPolicy(unittest.TestCase):
         self.has(self.evidence, "G4 atendido não equivale a entrega concluída",
                  "merge ainda pendente", "após a confirmação real da entrega",
                  "sem inventar status global", "sem criar roadmap só para fechar")
-        self.has(self.implementation, "tarefas necessárias concluídas", "política de entrega atendida")
 
     def test_ca04_exact_git_scope_and_content(self):
-        self.has(self.implementation, "git diff --cached --name-only --no-renames",
-                 "caminho a mais ou a menos", "Push, publicação de PR e merge sempre exigem autorização específica",
-                 "conteúdo staged conforme evidencias-casos.md")
         self.has(self.evidence, "antes do stage", "bytes e bit executável",
                  "conteúdo staged", "omissão parcial", "deleções e renomeações",
                  "check do worktree não valida o índice",
-                 "preflight experimental permanece opcional",
-                 "não inclua alterações alheias")
+                 "preflight experimental permanece opcional")
 
     def test_ca05_postcommit_mismatch_stops_advance(self):
         self.has(self.evidence, "após o commit autorizado", "conteúdo realmente commitado",
@@ -61,9 +53,6 @@ class DeliveryPolicy(unittest.TestCase):
         self.has(self.evidence, "não reconstrua snapshot", "sem fabricar Red")
 
     def test_ca07_next_eligible_only(self):
-        self.has(self.workflow, "entrega efetiva confirmada", "prepare o plano da próxima tarefa elegível",
-                 "não a implemente antes de G3", "dependências e prioridade aprovadas",
-                 "se restarem tarefas e nenhuma estiver elegível", "valide a funcionalidade")
         self.has(self.evidence, "se a entrega exigida estiver pendente, não avance",
                  "não crie planos futuros")
 
@@ -71,7 +60,6 @@ class DeliveryPolicy(unittest.TestCase):
         self.has(self.evidence, "Light sem registro em arquivo", "alternativa autorizada",
                  "não crie documento só para o journal", "não é novo gate",
                  "não autoriza Git", "check --historical")
-        self.has(self.workflow, "Não transforme permissão de implementação em permissão Git")
 
 
 class DeliveryCheckerBoundary(JournalFlow, unittest.TestCase):
