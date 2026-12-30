@@ -27,7 +27,7 @@ IDs MEL propostos após as validações TEST-02 a TEST-05 e manutenção da dist
 | MEL-021 | Alta | TEST-04 commit após continue | Autorização Git inequívoca | Exercitado TEST-05: continue recusado; commit local explícito 72512d5, sem push. TEST-0719-02: 17 arquivos autorizados, 18 commitados (desvio do agente); conferência exata dos caminhos incorporada, sem mecanismo de Git; sessão real pendente. |
 | MEL-022 | Baixa | TEST-04 idioma | Respeitar idioma confirmado | Exercitado TEST-05: documentação e comunicação em português |
 | MEL-023 | Alta | Manutenção da distribuição | Atualização explícita via releases, preflight, seleção, dry-run, preservação e doctor | Implementado; 16 testes do atualizador e integração isolada aprovados no UPD-03 e revalidados na candidata UPD-04; TEST-UPD-01 aprovado no escopo Claude Code por projeto; escopo global e OpenCode reais pendentes. TEST-0719-05: update.sh não validado para a v0.7.19 (depende de release publicada). Atualização real v0.7.18 → v0.7.19 aprovada em projeto Claude Code no macOS, com a release publicada; substitui a pendência do TEST-0719-05. Escopo global, OpenCode, Linux e WSL pendentes. |
-| MEL-024 | Alta | MEL-023 | Generalizar snapshots/migração, incluindo v0.7.17; preservar symlinks e alterações | Implementado; 8 testes de descoberta, 3 de integração isolada e 59 regressões históricas aprovados no UPD-03; revalidação final UPD-04 aprovada (86/86); migração real TEST-UPD-01 aprovada no escopo Claude Code por projeto; 11 backups íntegros e idempotência comprovada. TEST-0719-05: migração real v0.7.18 → v0.7.19 por install.sh em projeto Claude Code aprovada com ressalvas; com conflito, o sdd-workflow fica na versão antiga (estado misto, não validado) e a mensagem de conflito para ele é imprecisa; resolver e executar de novo antes de usar. Com conflito, update.sh bloqueia tudo sem alterar arquivos, diferente do install.sh (estado misto). TEST-0721-07-R2: migração da v0.7.20 para a candidata v0.7.21 aprovada no OpenCode por projeto, core-only; escopo global não testado. I7: ensaio v0.7.21 → v0.7.22 com pacotes reais e download simulado, Claude Code e OpenCode, projeto e global (VALIDATION.md). |
+| MEL-024 | Alta | MEL-023 | Generalizar snapshots/migração, incluindo v0.7.17; preservar symlinks e alterações | Implementado; 8 testes de descoberta, 3 de integração isolada e 59 regressões históricas aprovados no UPD-03; revalidação final UPD-04 aprovada (86/86); migração real TEST-UPD-01 aprovada no escopo Claude Code por projeto; 11 backups íntegros e idempotência comprovada. TEST-0719-05: migração real v0.7.18 → v0.7.19 por install.sh em projeto Claude Code aprovada com ressalvas; com conflito, o sdd-workflow fica na versão antiga (estado misto, não validado) e a mensagem de conflito para ele é imprecisa; resolver e executar de novo antes de usar. Com conflito, update.sh bloqueia tudo sem alterar arquivos, diferente do install.sh (estado misto). TEST-0721-07-R2: migração da v0.7.20 para a candidata v0.7.21 aprovada no OpenCode por projeto, core-only; escopo global não testado. I7: ensaio v0.7.21 → v0.7.22 com pacotes reais e download simulado, Claude Code e OpenCode, projeto e global. Depois da publicação, a atualização pela release real foi aprovada no mesmo escopo, no macOS, com os comandos dos agentes simulados (VALIDATION.md). |
 | MEL-025 | Média | TEST-05 VAL-001 | Diagnosticar referências documentais inexistentes, distinguir obrigatórias/opcionais sem criar arquivos automaticamente | Proposta; confirmar em novos cenários |
 | MEL-026 | Baixa | TEST-05 VAL-002 | Avaliar clarificação de decisões técnicas reversíveis sem enfraquecer aprovações materiais | A investigar |
 | MEL-027 | Média | TEST-05 VAL-003 | Conferir evidência final por comando, código de saída e revisão efetivamente verificada | Proposta; confirmar causa |
@@ -35,7 +35,7 @@ IDs MEL propostos após as validações TEST-02 a TEST-05 e manutenção da dist
 
 VAL-026 (string vazia) é decisão de produto, não correção automática da metodologia. Confirme causas e resultados em novos testes antes de expandir regras.
 
-## v0.7.19 — escopo consolidado (em desenvolvimento)
+## v0.7.19 — escopo consolidado (publicada como pre-release)
 
 UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias relacionadas, sem substituir MEL-001–028.
 
@@ -237,7 +237,7 @@ Auditoria final do incremento 25 (GO). Não bloqueantes, para versão posterior:
 Auditoria R2 da correção pós TEST-0721-01 (NO-GO; A1–A4/M1–M3 corrigidos). Não bloqueante, para versão posterior:
 - Após tool-update, `report --resume` omite FINAL_VERIFICATION_PENDING, embora o gate continue bloqueado.
 
-## v0.7.22 — itens registrados (estado na coluna Estado: implementados em feature/v0.7.22 ou pendentes)
+## v0.7.22 — itens registrados (publicada em 2026-12-29; a coluna Estado diz o que foi implementado e o que segue parcial ou pendente)
 
 | ID | Prioridade | Origem | Melhoria e critério de validação | Estado |
 | --- | --- | --- | --- | --- |

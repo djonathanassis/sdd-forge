@@ -1755,4 +1755,41 @@ Conferido na atualização, em Claude Code e OpenCode, por projeto e global, com
 - Os journals não são alterados. O fechado na v0.7.21 continua legível e ATENDIDO. O aberto é encontrado pela retomada, pede `tool-update` e segue do Red ao Green.
 - Skill alterada pelo usuário bloqueia `update.sh` e `install.sh` sem mudar nada.
 
-Limites: a atualização a partir da release publicada **não está validada**; só pode ser exercitada depois da publicação. O carregamento da v0.7.22 em uma sessão real depois de atualizar não foi conferido. WSL não foi testado. O journal aberto foi levado até o Green, não até o fechamento. A suíte completa fica para o CI do commit final.
+Limites na data do I7 (o resultado depois da publicação está na próxima seção): a atualização a partir da release publicada **não está validada**; só pode ser exercitada depois da publicação. O carregamento da v0.7.22 em uma sessão real depois de atualizar não foi conferido. WSL não foi testado. O journal aberto foi levado até o Green, não até o fechamento. A suíte completa fica para o CI do commit final.
+
+## v0.7.22 — Publicação Stable (2026-12-29)
+
+A pessoa mantenedora aceitou os resultados e as limitações do I7 e autorizou a publicação. O G4 do I7 foi fechado como ATENDIDO, com o CI 52645163791 aprovado em `3f4917b`. O commit e o push do I7 com G4 pendente foram uma exceção autorizada só para o CI, sem precedente.
+
+| Etapa | Resultado |
+| --- | --- |
+| [PR #9](https://github.com/djonathanassis/sdd-forge/pull/9) | Merge em `b9dad4a81a5403ad919cc6104e7091bfa5c6c643`, com o mesmo conteúdo de `3f4917b` |
+| [CI do PR](https://github.com/djonathanassis/sdd-forge/actions/runs/52648482316) | Cinco jobs aprovados, 945 testes em cada |
+| [CI da `main`](https://github.com/djonathanassis/sdd-forge/actions/runs/52651237633) | Cinco jobs aprovados em `b9dad4a`, 945 testes em cada, sem falhas; pulados: 5 no Python 3.10, 1 em cada um dos outros Linux e nenhum no macOS |
+| [Release](https://github.com/djonathanassis/sdd-forge/releases/tag/v0.7.22) | Stable, tag `v0.7.22` em `b9dad4a` |
+
+### Instalação e atualização pela release real
+
+O roteiro do ensaio do I7 foi repetido no macOS com a release publicada, baixada do GitHub. **129 de 129 verificações aprovadas em uma só execução:**
+
+| Cenário | Verificações |
+| --- | --- |
+| Instalação nova, Claude Code e OpenCode, por projeto e global, incluída a completa com Matt, Ponytail e Untangle no Claude Code | 33 |
+| Atualização da v0.7.21, Claude Code e OpenCode, por projeto e global | 94 |
+| Skill alterada pelo usuário bloqueia a atualização sem mudar nada | 2 |
+
+O pacote baixado é idêntico ao conteúdo da tag. As conferências de preservação são as mesmas da seção anterior.
+
+Uma execução anterior foi descartada: o ambiente isolado escondia o login do GitHub CLI, e os cenários de atualização falharam por isso. Só o roteiro foi corrigido; a tag e a release não mudaram.
+
+### O que isso valida e o que não valida
+
+- **Validado:** instalação e atualização pela release real, no macOS. Os comandos `claude` e `opencode` foram substituídos por respostas de versão, e nenhum agente rodou.
+- **Não validado por este teste:** o comportamento dos agentes. A prova com agentes reais continua sendo a do I6 ao I6-R8 e do reteste, com aprovações simuladas; tarefas concluídas, só no Claude Code.
+- **Não conferido:** abrir uma sessão real depois de atualizar; atualização pela release real em Linux (só o ensaio com download simulado) e em WSL.
+- **Classificação:** uso supervisionado no Claude Code. OpenCode e MCPDoc seguem experimentais, e o Codex não foi validado. Instalar e atualizar no OpenCode não muda essa classificação.
+- **Pendências mantidas:** MEL-054, MEL-095, MEL-123, MEL-127 e MEL-129 parciais; A10, A13, A14, A16 e R21-07 abertos. Os limites conhecidos do README continuam valendo.
+
+Evidências fora do repositório: `v0722-i7/real-2.txt` e, da execução descartada, `v0722-i7/real-1-invalida-login-gh.txt`.
+
+Com este registro, o ciclo de desenvolvimento da v0.7.22 está encerrado.
