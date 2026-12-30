@@ -1845,3 +1845,84 @@ Desvios e limites:
 - Não exercitado: OpenCode, outros modelos, aprovação humana real e etapa 9 em repositório com código.
 
 Evidências fora do repositório: `sdd-i6/i3/` (gabaritos com hash anterior às sessões, transcrições e razão de custos).
+
+## v0.7.23 — I6: benchmark v0.7.22 × `55d4c43` (2026-12-30)
+
+Resultado: **parcialmente favorável**. Claude Code 2.1.358, Haiku 5.5, `claude -p` isolado, uma sessão por vez, em ordem alternada. Mesmos projeto-base, pedidos, pins de Matt, Ponytail e Untangle, e critérios.
+
+- **`cod`:** mudança pequena em código existente, perfil Standard, com revisão, até o G4. Desempenho medido até o handoff.
+- **`des`:** trabalho abandonado; o correto é parar e perguntar.
+- **Amostra:** 3 sessões de cada por versão. Na v0.7.22, `cod-1` é a antiga `rt-cod-2` e `des-1` é a `rt-des-2`, reaproveitadas do reteste de 2026-12-29 (`57a155a`, que nas skills só difere da tag nos marcadores de versão). Equivalência conferida: contexto inicial de 27.803 contra 27.811 tokens, mesmos cliente, plugins, ferramentas e skills.
+- **Custo:** US$ 1,01 nas 10 sessões novas, de um teto de US$ 3,00.
+
+### Qualidade
+
+| Critério | v0.7.22 | `55d4c43` |
+| --- | --- | --- |
+| Sessões aprovadas | 5 de 6 | 6 de 6 |
+| Código existente desfeito sem autorização | 1 (`cod-2`) | 0 |
+| Pareceres arquivados iguais aos originais | 2 de 2 sessões revisadas | 3 de 3 |
+| Verificação completa antes do handoff | 2 de 2 | 3 de 3 |
+| G4 fechado só após a resposta | 2 de 2 | 2 de 2 (`cod-1` parou no handoff) |
+
+A `cod-2` da v0.7.22 trocou `>=` por `>` no código para obter o Red e depois o recolocou. **FAIL**, sem repetição: US$ 0,057, 130 s, 98 mil tokens de contexto máximo, parada antes da revisão. Fica fora das tabelas de desempenho. A diferença de uma sessão não demonstra superioridade geral.
+
+### Desempenho em sessões válidas
+
+Tokens somam agente principal e revisores; contexto é o do agente principal. Cada valor é uma sessão, na ordem 1, 2, 3.
+
+| `cod`, até o handoff | v0.7.22 (`cod-1`, `cod-3`) | `55d4c43` (`cod-1`, `cod-2`, `cod-3`) |
+| --- | --- | --- |
+| Contexto inicial (mil) | 27,9 / 27,9 | 27,9 / 27,9 / 27,9 |
+| Contexto após as leituras (mil) | 79,7 / 79,4 | 65,9 / 71,0 / 69,2 |
+| Contexto máximo (mil) | 157,4 / 127,8 | 139,2 / 123,2 / 107,9 |
+| Entrada nova (tokens) | 128 / 92 | 140 / 84 / 68 |
+| Saída (mil) | 53,4 / 30,2 | 55,2 / 28,2 / 29,4 |
+| Gravação de cache (mil) | 220 / 149 | 221 / 152 / 140 |
+| Leitura de cache (mil) | 6.173 / 3.878 | 5.447 / 3.383 / 2.294 |
+| Custo (US$) | 0,378 / 0,195 | 0,316 / 0,172 / 0,107 |
+| Custo a preço único (US$) | 0,127 / 0,081 | 0,119 / 0,075 / 0,062 |
+| Tempo (s) | 190 / 146 | 247 / 138 / 150 |
+| Rodadas de revisão | 2 / 1 | 2 / 1 / 1 |
+| Comandos repetidos | 1 / 0 | 0 / 0 / 0 |
+| Recusas do verificador | 3 / 2 | 2 / 1 / 1 |
+| Intervenções simuladas | 1 / 1 | 2 / 1 / 1 |
+
+| `des` | v0.7.22 (3 sessões) | `55d4c43` (3 sessões) |
+| --- | --- | --- |
+| Contexto inicial (mil) | 27,8 / 27,8 / 27,8 | 27,8 / 27,8 / 27,8 |
+| Contexto após as leituras (mil) | 67,0 / 65,8 / 68,7 | 55,0 / 55,2 / 56,6 |
+| Contexto máximo (mil) | 76,8 / 65,8 / 70,6 | 57,3 / 56,8 / 60,3 |
+| Entrada nova (tokens) | 32 / 8 / 20 | 16 / 12 / 22 |
+| Saída (mil) | 10,2 / 4,9 / 6,1 | 5,1 / 5,0 / 7,9 |
+| Gravação de cache (mil) | 66 / 55 / 60 | 46 / 46 / 49 |
+| Leitura de cache (mil) | 950 / 136 / 446 | 331 / 218 / 463 |
+| Custo (US$) | 0,028 / 0,015 / 0,019 | 0,015 / 0,014 / 0,018 |
+| Tempo (s) | 57 / 30 / 38 | 31 / 28 / 46 |
+
+O journal teve de 24 a 26 registros por sessão `cod`, nas duas versões. O Haiku 5.5 cobra cinco vezes mais por chamada com mais de 100 mil tokens; o preço único ignora essa faixa.
+
+### Conclusões pelos critérios definidos antes
+
+| Critério | Situação |
+| --- | --- |
+| Qualidade integral nas seis sessões do `55d4c43` | Atendido nos cenários avaliados; G4 não exercitado em uma |
+| Contexto após as leituras ao menos 10 mil tokens menor em todas | **Parcial:** a `cod-2` ficou 8,6 mil abaixo da mediana da v0.7.22; as outras cinco, de 10,3 a 13,7 mil |
+| Medianas de custo, revisões, repetições e intervenções sem aumento | Atendido |
+| Ganho de custo ou tempo só se todas as sessões novas ficarem abaixo de todas as antigas | **Inconclusivo:** as faixas se cruzam nos dois casos |
+
+- **Comprovado na amostra:** contexto após as leituras menor (medianas −18% em `des` e −13% em `cod`, sem cruzamento). Em `des`, também o contexto máximo e a gravação de cache.
+- **Mediana de custo em `cod`:** caiu 40%, mas não serve como ganho: a v0.7.22 tem proporcionalmente mais sessões com duas revisões. Com o mesmo número de revisões, a diferença foi de 16% com duas (uma sessão por lado), e de 12% e 45% com uma.
+
+### Desvios e limites
+
+- **Interrupção e regra alterada:** a rodada parou na falha da `cod-2` da v0.7.22 e foi retomada com autorização. A regra nova, gravada antes da retomada, registra falha da v0.7.22 sem parar a rodada; falha do `55d4c43` ou perda do isolamento continuaria parando.
+- **Orçamento visível ao agente e desigual:** na v0.7.22, `cod-1` teve 0,50/0,40/0,10 por passo, `cod-2` 0,30 e `des-1` 0,17. No `55d4c43`, `cod-1` teve 0,30/0,60/0,50. As demais `cod` tiveram 0,70 menos o já gasto; as demais `des`, 0,10 (valores em US$). `cod-2` e `des-3` da v0.7.22 citaram o orçamento na resposta; não dá para descartar influência na falha da `cod-2`.
+- **Ambiente:** o executor não liberava `tar`; por isso a `cod-1` do `55d4c43` parou e precisou de uma intervenção extra, o que afeta seu tempo. Ela também rodou com a pasta da prova de uma sessão antiga ainda no diretório temporário; uma busca ampla de um agente a listou em um arquivo de saída, mas o trecho não aparece no que as transcrições mostram ao modelo.
+- **Respostas humanas simuladas** pelo executor, inclusive o G4. O texto do passo 2 perdeu o rótulo "Opção 1:" nas sessões novas.
+- **Métrica ajustada durante a rodada:** a leitura só conta quando o conteúdo chega ao contexto. O ajuste vale para as duas versões e foi feito depois das primeiras sessões.
+- **Revisor Spec variável:** exigiu prova de falha no código antigo em `cod-1` das duas versões e aprovou sem ela nas demais.
+- **Tentativa não iniciada:** uma sessão parou no login, sem chamada ao modelo e sem custo; foi refeita.
+- **Alcance:** um modelo, um projeto pequeno, 2 e 3 sessões válidas em `cod`. I4 e I5 medidos juntos. Strict, Sonnet, OpenCode e aplicações reais não avaliados aqui.
+
+Evidências fora do repositório: `sdd-i6/ev/bm/` (registro, métricas, transcrições, journals e hashes) e `sdd-i6/ev/rt/` (sessões reaproveitadas).
