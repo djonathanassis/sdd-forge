@@ -2,7 +2,7 @@
 
 ## Ciclo v0.7.23 — Efficiency, Simplicity & Integration Stability
 
-Autorizado em 2026-12-30, na branch `feature/v0.7.23`, a partir da `main` em `60a945f` (código idêntico ao da tag `v0.7.22`). Objetivo: metodologia simples, confiável e produtiva, com limitações transparentes. I1 a I7 concluídos, o I7 com ressalvas; I8 em preparação, com publicação sujeita a autorização própria.
+Autorizado em 2026-12-30, na branch `feature/v0.7.23`, a partir da `main` em `60a945f` (código idêntico ao da tag `v0.7.22`). Objetivo: metodologia simples, confiável e produtiva, com limitações transparentes. I1 a I7 concluídos, o I7 com ressalvas; I8 publicado em 2026-12-30. O ciclo de desenvolvimento da v0.7.23 está encerrado.
 
 | ID | Incremento | Backlog | Critério de avanço | Estado |
 | --- | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Autorizado em 2026-12-30, na branch `feature/v0.7.23`, a partir da `main` em `60
 | I5 | Setup inteligente | MEL-102 | Recomendações contextuais somente leitura, aprovação por diff, nada instalado por rotina | Concluído em 2026-12-30; commit `55d4c43`; CI 52765792291 aprovado nos cinco jobs, com 949 testes cada. Inventário por aplicação (`inventory.py`) e regra de recomendação no `sdd-setup`. Comportamento do agente validado em uma sessão, no I7 |
 | I6 | Eficiência de contexto e economia de tokens | MEL-030, MEL-103 | Ganho medido contra a baseline do I1, sem regressão de TDD, revisão, G4 ou C9 | Concluído em 2026-12-30, com resultado parcialmente favorável: menos contexto na amostra, meta de contexto parcialmente atendida, custo e tempo inconclusivos, qualidade preservada nos cenários avaliados. Headroom não integrado. Resultados e limites em VALIDATION.md |
 | I7 | Validação prática e regressão | MEL-039 | Construção de aplicações reais e avaliação prática da metodologia, sem repetir extensivamente testes comportamentais; suíte completa no CI | Concluído em 2026-12-30, aprovado com ressalvas: aplicações Brownfield e Greenfield funcionais em conferência independente, os três perfis e o EGM 0.2.0 exercitados, sem defeito crítico. Light e Standard acima das metas de custo; Light também da de revisão. OpenCode, MCPDoc interativo e a escolha do Standard pelo agente não validados. Resultados e limites em VALIDATION.md; atritos no BACKLOG. CI 52829863361 aprovado nos cinco jobs (`834df4b`) |
-| I8 | Migração, versionamento e publicação Stable | MEL-023, MEL-024 | CI verde no commit exato, ensaio de atualização da v0.7.22 e autorização específica de publicação | Versão preparada em 2026-12-30: snapshot da v0.7.22, marcadores e ensaio de instalação e atualização aprovados no macOS e no Linux, com download simulado. Publicação e teste pela release real pendentes |
+| I8 | Migração, versionamento e publicação Stable | MEL-023, MEL-024 | CI verde no commit exato, ensaio de atualização da v0.7.22 e autorização específica de publicação | Publicado em 2026-12-30 (tag `v0.7.23` em `ce6086b`), com CI 52846487904 aprovado nos cinco jobs; instalação e atualização pela release real validadas no macOS (150 verificações) |
 
 Durante o ciclo não mudam a tag nem a release `v0.7.22`. `VERSION` e `migration/` só mudam no I8; `EGM_VALIDATED_VERSION`, só com a evidência do I3 e autorização. Classificação das pendências, medições e benchmark: BACKLOG.md, seção v0.7.23.
 
@@ -184,7 +184,7 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
 | v0.7.21 (estável publicada) | Confiabilidade, eficiência e experiência de uso | Publicada em 2026-12-19 (tag v0.7.21); baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas |
 | v0.7.22 (estável publicada) | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-109, MEL-114–126, MEL-130 e MEL-131 implementados; publicada em 2026-12-29 (tag `v0.7.22`), CI com 945 testes por job, 5/5; escopo supervisionado no Claude Code; validação com agentes reais parcial (I6 a I6-R8 e reteste) |
-| v0.7.23 (em desenvolvimento) | Eficiência, simplicidade e estabilidade das integrações | I1 a I8 no início deste documento; I1 a I7 concluídos, o I7 com ressalvas; I8 preparado, publicação pendente |
+| v0.7.23 (estável publicada) | Eficiência, simplicidade e estabilidade das integrações | I1 a I8 no início deste documento; I1 a I7 concluídos, o I7 com ressalvas; publicada em 2026-12-30 (tag `v0.7.23`), CI com 955 testes por job, 5/5; escopo supervisionado no Claude Code |
 | v0.7.24–v0.7.27 (propostas) | Estrutura, segurança, observação e memória | Ver plano de evolução e MEL-104–108; nenhuma implementação ou release autorizada por esta tabela |
 | v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |

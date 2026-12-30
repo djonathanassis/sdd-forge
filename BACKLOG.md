@@ -500,9 +500,9 @@ Nenhum será corrigido na v0.7.23, que segue com o desenvolvimento funcional con
 - **MCPDoc:** aprovação do servidor em sessão interativa e consulta no OpenCode (MEL-115).
 - **Aprovação humana real** e outros modelos: não exercitados.
 
-## v0.7.23 — I8: preparação da versão (2026-12-30)
+## v0.7.23 — I8: preparação e publicação (2026-12-30)
 
-MEL-023 e MEL-024. Baseline `834df4b`. Nenhum atrito do I7 foi corrigido. Resultado do ensaio em VALIDATION.md.
+MEL-023 e MEL-024. Baseline `834df4b`. Nenhum atrito do I7 foi corrigido. Publicada em 2026-12-30; os atritos I7-A1 a I7-A12 e I8-A1 seguem abertos, sem versão definida. Resultados em VALIDATION.md.
 
 | ID | Severidade | Origem | Atrito e evidência | Item |
 | --- | --- | --- | --- | --- |

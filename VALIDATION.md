@@ -2060,6 +2060,41 @@ Conferido na atualização, em Claude Code e OpenCode, por projeto e global, com
 
 **MCPDoc:** o digest fixado ainda é o atual da mesma tag. Os 41 pacotes resolvidos com a data-limite não têm vulnerabilidade listada no OSV em 2026-12-30. Isso não garante segurança: o OSV só mostra o que já foi publicado, a consulta não cobre a imagem base nem o código do mcpdoc, que está arquivado. O servidor não foi iniciado de novo, porque nada mudou desde o I2.
 
-Limites: a atualização a partir da release publicada **não está validada**; só pode ser exercitada depois da publicação. Pareceres e respostas do journal são de fixture. Não conferidos: sessão real depois de atualizar, WSL, OpenCode com modelo, MCPDoc interativo e aprovação humana real. A suíte completa fica para o CI do commit final.
+Limites na data da preparação (o resultado depois da publicação está na próxima seção): a atualização a partir da release publicada **não está validada**; só pode ser exercitada depois da publicação. Pareceres e respostas do journal são de fixture. Não conferidos: sessão real depois de atualizar, WSL, OpenCode com modelo, MCPDoc interativo e aprovação humana real. A suíte completa fica para o CI do commit final.
 
 Evidências fora do repositório: `sdd-i6/v0723-i8/`.
+
+## v0.7.23 — Publicação Stable (2026-12-30)
+
+A pessoa mantenedora aprovou os resultados, as limitações e os textos, e autorizou a publicação no escopo supervisionado no Claude Code.
+
+| Etapa | Resultado |
+| --- | --- |
+| [CI da branch](https://github.com/djonathanassis/sdd-forge/actions/runs/52838301458) | Cinco jobs aprovados em `f755ea6` |
+| [PR #10](https://github.com/djonathanassis/sdd-forge/pull/10) | Merge em `ce6086ba39194dd4300ac2ba1255338a5c4b8f36`, com o mesmo conteúdo de `f755ea6` |
+| [CI do PR](https://github.com/djonathanassis/sdd-forge/actions/runs/52843038091) | Cinco jobs aprovados |
+| [CI da `main`](https://github.com/djonathanassis/sdd-forge/actions/runs/52846487904) | Cinco jobs aprovados em `ce6086b` |
+| [Release](https://github.com/djonathanassis/sdd-forge/releases/tag/v0.7.23) | Stable e Latest, tag `v0.7.23` em `ce6086b` |
+
+Nos três CIs, 955 testes por job, sem falhas. **Pulados:** 6 no Linux com Python 3.10 (5 pedem `tomllib`, do Python 3.11 em diante; 1 só vale onde o sistema de arquivos ignora maiúsculas), esse último também nos demais Linux, e nenhum no macOS.
+
+### Instalação e atualização pela release real
+
+O roteiro do ensaio foi repetido no macOS com as releases v0.7.22 e v0.7.23 baixadas do GitHub. **150 de 150 verificações aprovadas, na primeira execução:**
+
+| Cenário | Verificações |
+| --- | --- |
+| Instalação nova, Claude Code e OpenCode, por projeto e global, incluída a completa com Matt, Ponytail e Untangle no Claude Code | 33 |
+| Atualização da v0.7.22, Claude Code e OpenCode, por projeto e global, e uma vez com o `update.sh` da v0.7.23 | 115 |
+| Skill alterada pelo usuário bloqueia a atualização sem mudar nada | 2 |
+
+O pacote baixado tem os mesmos 927 arquivos e permissões da tag e do `f755ea6`. As conferências de preservação são as da seção anterior.
+
+### O que isso valida e o que não valida
+
+- **Validado:** instalação e atualização pela release real, no macOS, com os comandos `claude` e `opencode` simulados. Nenhum agente rodou.
+- **Não conferido:** sessão real depois de atualizar; release real no Linux (só o ensaio com download simulado); WSL; OpenCode com modelo; MCPDoc interativo; aprovação humana real.
+- **Metas não atingidas:** o custo do Light e do Standard, no I7.
+- **Pendências mantidas:** MEL-054, MEL-095, MEL-123, MEL-127 e MEL-129 parciais; A10, I7-A1 a I7-A12 e I8-A1 abertos.
+
+Evidências fora do repositório: `sdd-i6/v0723-i8/real-1.txt`, de SHA-256 `c194ce86149e52c8fd17419f5f15285e5116d590077aa9923fc66bb91a2eb7e4`.
