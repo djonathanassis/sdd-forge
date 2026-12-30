@@ -117,9 +117,9 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-100 | Alta | TEST-0719-02 achados 1 e 2 | Múltiplos ciclos Red–Green por CA (fatias), com referências distintas, red-reject para Red que nasce verde e ciclo incompleto bloqueando o handoff; schema 3. | Implementado; 1ª revisão independente não aprovou; 2ª aprovou com ressalvas, sem bloqueadores; validada em sessão real no TEST-0719-03 (dois ciclos Red–Green), o que resolve o bloqueio desta melhoria; caminhos negativos cobertos só offline. A publicação ainda depende da matriz em VALIDATION.md. red-reject descarta um Red aceito por vez. Não bloqueantes, sem implementação na v0.7.19 (avaliar depois): novo test-write após red-reject; referências comparadas como texto, por Red e Green; Red que falha ao executar só se resolve pela mesma referência; estado redundante e muitos conjuntos em check(); cobertura de mutação parcial; com Red que falhou ao executar pendente em ciclo reaberto, red-reject descarta o Red aceito (recuperável por regression, test-write e a mesma referência). |
 | MEL-101 | Média | TEST-0719-02 achados 3 e 10 | Validação integrada de features e releases, incluindo quando repetir a instalação limpa. | Candidata para versão futura; não implementada. |
 
-| MEL-102 | Alta | Claude Code Setup; R21-06 | Setup inteligente: adaptar abordagem read-only de claude-automation-recommender na sdd-setup/doctor; recomendar MCPs, hooks, skills, subagents e plugins somente pertinentes, verificar origem/compatibilidade e separar recomendação/configuração/invocação. Testar aprovação por diff, preservação, idempotência e recarga nos dois agentes. Sem ampliar permissões Git, executar testes fora do Docker, instalar por rotina ou alterar settings pessoais. | Proposta v0.7.22; não implementada |
-| MEL-103 | Alta | R21-06, MEL-030/063, F-07 | Benchmark: baseline v0.7.21, A/B por ferramenta e combinação em cenários equivalentes, cache frio/quente e custo de preparação/recuperação. Medir tokens de entrada/saída/cache, custo total, tempo, comandos, chamadas e intervenções quando disponíveis. CA, TDD, revisão, G4 e C9 não podem regredir. Não converter estimativas em economia real. | Proposta v0.7.23; baseline comportamental primeiro |
-| MEL-104 | Alta | Headroom; MEL-103 | Compressão opcional: headroom-ai isolado, modo conservador/cache, primeiro payload sintético não crítico. Conferir roteamento/provedor, termos, modelo, restauração de configuração, cache e exclusões. Preservar integralmente instruções/skills, aprovações, CA, regras, journal, Red/Green, pareceres e achados de segurança; testar conteúdo raro, negativo, erros e recuperação do original. Se proteção insuficiente, não rotear fluxo crítico; fallback direto. Desligar beacon, memória, learn/apply, output shaping e serviços persistentes inicialmente; proteger cache/logs/credenciais. Validar economia sem regressão C9. | Proposta v0.7.23; não implementada |
+| MEL-102 | Alta | Claude Code Setup; R21-06 | Setup inteligente: adaptar abordagem read-only de claude-automation-recommender na sdd-setup/doctor; recomendar MCPs, hooks, skills, subagents e plugins somente pertinentes, verificar origem/compatibilidade e separar recomendação/configuração/invocação. Testar aprovação por diff, preservação, idempotência e recarga nos dois agentes. Sem ampliar permissões Git, executar testes fora do Docker, instalar por rotina ou alterar settings pessoais. | Não implementada; incluída no I5 da v0.7.23 |
+| MEL-103 | Alta | R21-06, MEL-030/063, F-07 | Benchmark: baseline v0.7.21, A/B por ferramenta e combinação em cenários equivalentes, cache frio/quente e custo de preparação/recuperação. Medir tokens de entrada/saída/cache, custo total, tempo, comandos, chamadas e intervenções quando disponíveis. CA, TDD, revisão, G4 e C9 não podem regredir. Não converter estimativas em economia real. | Baseline registrada no I1 da v0.7.23 (seção v0.7.23); comparação no I6 e no I7 |
+| MEL-104 | Alta | Headroom; MEL-103 | Compressão opcional: headroom-ai isolado, modo conservador/cache, primeiro payload sintético não crítico. Conferir roteamento/provedor, termos, modelo, restauração de configuração, cache e exclusões. Preservar integralmente instruções/skills, aprovações, CA, regras, journal, Red/Green, pareceres e achados de segurança; testar conteúdo raro, negativo, erros e recuperação do original. Se proteção insuficiente, não rotear fluxo crítico; fallback direto. Desligar beacon, memória, learn/apply, output shaping e serviços persistentes inicialmente; proteger cache/logs/credenciais. Validar economia sem regressão C9. | Proposta sem marco; fora do escopo aprovado da v0.7.23 |
 | MEL-105 | Alta | Graphify; análise Brownfield/MEL-041 | graphifyy isolado, AST local e consultas restritas em G0/G1/G3; conferir relações extraídas/inferidas na fonte, frescor/escopo em Laravel e Spring Boot/React. Grafo não é verdade arquitetural; fallback nativo e Untangle por finalidade. Sem geração global no Light, hooks de bloqueio, watch, rede ou semântica externa por padrão. Grafo como cache derivado privado, sem ocultar mudanças de código do fingerprint. | Proposta v0.7.24; não implementada |
 | MEL-106 | Alta | Cloudflare Security Audit; MEL-092 | Threat model validado por responsáveis quando aplicável, invariantes G0–G3 e diff review em G4 para alterações sensíveis. Evidência vinculada ao alvo, política SDD de bloqueio/aceitação de risco; sem substituir Standards/Spec, EGM ou TDD. Baseline de achados conhecidos não implica risco aceito. Auditoria abrangente/sandbox apenas com autorização de escopo, custo, agentes e rede; ambiente descartável, fonte read-only, relatórios privados, sem teste em produção. Validar achados, limites e ausência de bypass; preservar replay legado se contrato evoluir. | Proposta v0.7.25; não implementada |
 | MEL-107 | Média | Task Observer; F-01–08 | sdd-observer experimental: retrospectiva por evento relevante, journal/trace/feedback autorizado como dados; distinguir falha metodológica, desvio do agente e ambiente; deduplicar MEL, propor causa, menor correção e regressão com fonte. Não gravar regras duráveis, skills ou gates automaticamente; separar observação de decisão humana. Sem checkpoint a cada três tarefas, hook permanente ou burocracia Light. Medir overhead e proteger dados. | Proposta v0.7.26; não implementada |
@@ -286,3 +286,88 @@ A baseline `ba48b41` permanece congelada; CI 50409438847 com 3/3 ambientes aprov
 | A16 | Baixa | MEL-117 | Cálculo do "hash da versão revisada" não definido. |
 
 Os IDs MEL-109/110 existentes permanecem inalterados. O novo ciclo prioriza o fluxo do produto, não novas integrações ou expansão indiscriminada do journal. Outras sugestões de qualidade e documentação permanecem proporcionais e não bloqueantes até avaliação.
+
+## v0.7.23 — diagnóstico do I1 (2026-12-30)
+
+Os oito incrementos estão no ROADMAP.md. Nenhum ID novo: as pendências abaixo pertencem a itens já registrados. Fontes, fora do repositório: transcrições e razão de custos do I6 ao reteste, e a rodada de integrações de 2026-12-30 (US$ 1,34 equivalentes, 8 sessões distintas).
+
+### Integrações: o que os dados mostram
+
+- **MCPDoc:** 1 pergunta respondida por ele, correta. Nas outras quatro sessões, o servidor constava como `failed` na abertura e o Context7 respondeu. A causa da queda não foi isolada; o ambiente de teste, que intercepta o Docker, é a hipótese principal. A falha aparece na abertura da sessão, mas só 2 das 4 respostas a citaram.
+- **Context7:** 4 respostas corretas em 4, todas como alternativa. Ressalvas: em 2 perguntas de Vue a primeira busca trouxe o Vue 2; na q1 a fonte foi o código, não a página oficial; na q4 a sintaxe de `PRIMARY KEY` ficou sem confirmação.
+- **Contexto da mesma pergunta (q1), um par só:** MCPDoc +18,7 mil tokens em 4 páginas; Context7 +7,7 mil. Custo igual, US$ 0,01.
+- **EGM 0.2.0, validação parcial:** revisão da spec nas etapas 5 a 8, com revisores isolados, em duas rodadas (I6 e 2026-12-30), uma execução e um modelo (Sonnet) em cada. Nas duas a spec ficou intacta. Na segunda, os 6 defeitos plantados aparecem no relatório.
+  - Carregamento: no I6, plugin instalado pelo caminho oficial em configuração isolada; na segunda rodada, só por `--plugin-dir`.
+  - Descoberta: chegou ao Concepts Brief, ainda rascunho; a revisão dele não foi feita.
+  - Sem execução: etapa 9, por falta de plano detalhado na spec; ciclo de correção e nova revisão na spec da segunda rodada; OpenCode.
+  - `EGM_VALIDATED_VERSION` continua 0.1.1. Esta evidência não autoriza a troca.
+
+### Classificação das pendências
+
+Defeito comprovado: contradiz o texto ou o comportamento esperado, com reprodução ou leitura direta. Limitação conhecida: funciona como projetado, com restrição. Validação faltante: ainda sem evidência para concluir.
+
+| Classe | Pendência | Evidência | Item | Incremento |
+| --- | --- | --- | --- | --- |
+| Defeito comprovado | O setup afirma, sem ressalva, que `docker compose -p` separa volumes; não separa volume de nome fixo ou externo, `container_name` nem portas (A13) | Confirmado no I6; texto atual conferido | MEL-015, MEL-120 | I4 |
+| Defeito comprovado | "CA01 a CA03" é recusado, por faltar o CA02, e "CA01: pendente" é aceito como evidência (A14) | Regra do verificador executada com os dois textos | MEL-119 | I4 |
+| Defeito comprovado | A aprovação de arquitetura pede o "hash da versão revisada" sem dizer como calculá-lo (A16) | Texto atual conferido | MEL-117 | I4 |
+| Defeito comprovado | O README cita só a 0.1.1 como última revisão completa do EGM em sessão, no mesmo escopo (etapas 5 a 8) já exercitado com a 0.2.0 | README e transcrições | MEL-032 | I3 |
+| Limitação conhecida | A política não pede que a falha do provedor de documentação seja declarada; 2 de 4 respostas a omitiram | Transcrições q1 a q4 | MEL-115 | I2 |
+| Limitação conhecida | mcpdoc arquivado pelo autor; dependências transitivas e imagem sem versão exata; busca só nos domínios da lista, sem seguir redirecionamento | Teste direto do servidor | MEL-115 | I2 |
+| Limitação conhecida | Páginas longas do Laravel chegam como sumário e pedem uma segunda busca | Teste direto do servidor | MEL-115 | I2 |
+| Limitação conhecida | As skills do EGM só abrem por comando da pessoa; o adaptador do OpenCode é experimental | Contrato da versão instalada | MEL-032 | I3 |
+| Limitação conhecida | No EGM, o padrão de spec trata falta de alternativas como bloqueador; a etapa 8 aceita 2 ou 3 linhas | Relatório da segunda rodada | MEL-032 | I3 |
+| Limitação conhecida | O guard não cobre shell; origem do parecer e autoria humana não são comprováveis | I6 a I6-R8 | MEL-054, MEL-124 | Sem correção prevista |
+| Validação faltante | Causa da queda do MCPDoc e uso dele em mais de uma pergunta | Uma resposta só | MEL-115 | I2 |
+| Validação faltante | Fonte do MCPDoc fora do ar durante uma sessão (q5 do roteiro) | Não executada | MEL-115 | I2 |
+| Validação faltante | EGM 0.2.0: etapa 9 e ciclo completo de correção até o G2; falta também definir o critério para mudar `EGM_VALIDATED_VERSION` | Não executada | MEL-032 | I3 |
+| Validação faltante | OpenCode com modelo, sessão real depois de atualizar, WSL | Não executada | MEL-023, MEL-039 | I7 |
+| Validação faltante | Demais restos do MEL-127 e do MEL-129; aviso que `report --resume` omite após `tool-update` | Só registro anterior; reproduzir antes de corrigir | MEL-127, MEL-129 | I4 |
+
+Fora da lista: o problema original do MEL-129. No reteste em projeto temporário, com um journal de outra demanda, `active` mostrou o trabalho, pediu confirmação e saiu com 3.
+
+### Onde o contexto é gasto
+
+Termos: **contexto** é tudo o que o modelo recebe em uma chamada. **Entrada nova** é a parte sem cache; **gravação** e **leitura de cache** são o resto da entrada, somado em todas as chamadas. **Saída** é o que o modelo escreve. Leitura de cache alta não é texto novo: é o mesmo contexto relido a cada chamada.
+
+Valores em milhares de tokens, salvo a entrada nova. O contexto é o do agente principal; as somas incluem os revisores.
+
+| Sessões | Modelo e perfil | Contexto inicial → máximo | Entrada nova (tokens) | Gravação de cache | Leitura de cache | Saída |
+| --- | --- | --- | --- | --- | --- | --- |
+| `rt-cod-1-1` | Haiku, parou e perguntou | 27,9 → 88,5 | 32 | 77 | 1.108 | 10 |
+| `rt-des-2-1` | Haiku, parou e perguntou | 27,8 → 76,8 | 32 | 66 | 950 | 10 |
+| `rt-cod-2-1` a `-3` | Haiku, Standard, até o G4 | 27,9 → 160,0 | 134 | 223 | 6.649 | 55 |
+| `r8-c1-t001-1` a `-3` | Sonnet, Strict, até o G4 | 27,6 → 209,5 | 146 | 364 | 7.747 | 71 |
+| `r8-c1-t002-1` a `-3` | Sonnet, Strict, até o G4 | 27,6 → 261,5 | 194 | 495 | 11.873 | 106 |
+| `e1-q1` (Context7) | Haiku, consulta | 32,1 → 39,9 | 8 | 40 | 102 | 2 |
+| `e1b-mcpdoc-q1` (MCPDoc) | Haiku, consulta | 32,2 → 50,8 | 16 | 31 | 292 | 2 |
+| `egm-g2-full` | Sonnet, revisão EGM | 35,6 → 81,4 | 52 | 115 | 679 | 36 |
+
+Quanto o contexto cresceu após cada leitura, nas cinco tarefas de implementação da tabela. São diferenças entre chamadas e podem incluir outra saída da mesma chamada.
+
+| Leitura | Crescimento observado (mil tokens) | Sessões |
+| --- | --- | --- |
+| `sdd-workflow/SKILL.md` | 16 a 18 | as cinco |
+| `sdd-implement/SKILL.md` | 6 a 9 | as cinco |
+| `evidencias.md` | 13 a 14 | as cinco |
+| `revisao.md` | 9 a 12 | `cod-2`, T001, T002 |
+| `verificacao.md` | 4 a 5 | `cod-2`, T001 |
+
+- Nessas sessões, as três primeiras leituras somaram de 35 a 39 mil tokens de contexto antes da implementação; com as duas últimas, 49 mil na T001 e 52 mil na `cod-2`. **Não é custo universal:** são cinco tarefas em modo completo, no Claude Code. Core-only, OpenCode, consultas e outros projetos não estão nessa conta, e o valor em dinheiro depende do cache e do modelo.
+- No passo principal da T002 (`r8-c1-t002-2`), os quatro revisores responderam por 61% da gravação de cache, 11% da leitura de cache e 24% da saída.
+- Tamanho do material: `check-execution.py` tem 238 KB em um arquivo; `evidencias.md` e `evidencias-casos.md` somam 81 KB. Docker aparece em 6 dos 11 `SKILL.md`, autorização em 10 e "não simular" em 6: cabe ao I4 separar repetição de regra necessária.
+
+### Benchmark proposto
+
+Mesmos pedidos, projetos-base e modelos das rodadas anteriores. A baseline não precisa de sessão nova.
+
+| ID | Tarefa real | Baseline existente | Comparável com a v0.7.22? |
+| --- | --- | --- | --- |
+| B1 | Mudança pequena em código existente até o G4 (`cod-2`, Haiku) | US$ 0,41; 200 s; 69 turnos | Sim: entre `57a155a` e a tag só mudam marcadores de versão nas skills |
+| B2 | Parada correta em trabalho pela metade (`cod-1` e `des-2`, Haiku) | US$ 0,03 cada; código preservado em 2 de 2 | Sim, pelo mesmo motivo |
+| B3 | Feature Strict com banco (T002, Sonnet) | US$ 3,86; 996 s; 207 turnos; 2 rodadas de revisão | Com ressalva: `61e2168` é anterior ao último ajuste de texto e verificador |
+| B4 | Perguntas q1 a q5 de documentação (Haiku) | q1 a q4: US$ 0,006 a 0,010 cada | Context7 sim; MCPDoc só q1; q5 sem baseline |
+| B5 | Revisão EGM da spec com defeitos plantados (Sonnet) | US$ 0,82; 193 s; 6 de 6 defeitos | Sim, etapas 5 a 8; etapa 9 sem baseline |
+| B6 | Tamanho em bytes das leituras obrigatórias, sem modelo | Arquivos da tag `v0.7.22` | Sim |
+
+Medir: custo, tempo, turnos, contexto inicial e máximo, entrada nova, gravação e leitura de cache, saída, rodadas de revisão e resultado do G4. Qualidade vem antes: um ganho com perda de Red, revisão, G4 ou código preservado conta como reprovação. Uma sessão por caso não sustenta percentual de ganho; B1 e B2 pedem 3 repetições nos dois lados. As respostas humanas das rodadas anteriores foram simuladas.

@@ -1,5 +1,22 @@
 # Roadmap — SDD Forge
 
+## Ciclo v0.7.23 — Efficiency, Simplicity & Integration Stability
+
+Autorizado em 2026-12-30, na branch `feature/v0.7.23`, a partir da `main` em `60a945f` (código idêntico ao da tag `v0.7.22`). Objetivo: metodologia simples, confiável e produtiva, com limitações transparentes. Só o I1 está autorizado; cada incremento seguinte pede autorização própria.
+
+| ID | Incremento | Backlog | Critério de avanço | Estado |
+| --- | --- | --- | --- | --- |
+| I1 | Diagnóstico e baseline de produtividade | MEL-103, MEL-063 | Pendências classificadas com evidência; baseline medida em sessões reais já gravadas; benchmark e orçamento aprovados | Concluído em 2026-12-30; diagnóstico no BACKLOG |
+| I2 | Estabilização do MCPDoc e documentação sob demanda | MEL-115, MEL-116 | Mesmas perguntas com os dois provedores, resposta correta e contexto medido; fonte fora do ar exercitada; decisão de manter, reduzir ou retirar o MCPDoc | Não iniciado |
+| I3 | Estabilização do EGM 0.2.0 | MEL-032 | Critério de versão validada escrito antes da rodada; etapa 9 exercitada com spec que tenha plano detalhado; G2 fechado pelo SDD após a correção dos achados | Não iniciado |
+| I4 | Simplificação das skills e da governança | MEL-030, MEL-008 | Menos tokens obrigatórios por tarefa, sem perder regra nem teste; 11 skills, três perfis e G0–G4 preservados | Não iniciado |
+| I5 | Setup inteligente | MEL-102 | Recomendações contextuais somente leitura, aprovação por diff, nada instalado por rotina | Não iniciado |
+| I6 | Eficiência de contexto e economia de tokens | MEL-030, MEL-103 | Ganho medido contra a baseline do I1, sem regressão de TDD, revisão, G4 ou C9 | Não iniciado |
+| I7 | Validação prática e regressão | MEL-039 | Benchmark repetido no candidato final; suíte completa no CI | Não iniciado |
+| I8 | Migração, versionamento e publicação Stable | MEL-023, MEL-024 | CI verde no commit exato, ensaio de atualização da v0.7.22 e autorização específica de publicação | Não iniciado |
+
+Durante o ciclo não mudam a tag nem a release `v0.7.22`. `VERSION` e `migration/` só mudam no I8; `EGM_VALIDATED_VERSION`, só com a evidência do I3 e autorização. Classificação das pendências, medições e benchmark: BACKLOG.md, seção v0.7.23.
+
 ## Ciclo v0.7.21 — candidata em estabilização
 
 Baseline: release estável v0.7.20, commit `0df5dd71af4bc8567e2616228240aaa29ade332b`, Claude Code supervisionado. Objetivo: confiabilidade, simplicidade e eficiência, sem ampliar a metodologia. A auditoria StockFlow motivou os incrementos registrados no BACKLOG.md; VERSION identifica a candidata de migração. A matriz de validação e os limites estão em VALIDATION.md. A implementação em branch não autoriza merge, tag ou publicação.
@@ -55,13 +72,14 @@ Decisão de escopo: encerrar o desenvolvimento funcional da v0.7.21 para uso sup
 
 ## Evolução pós v0.7.21 — propostas de capacidades opcionais
 
-As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 e a v0.7.22 foram publicadas, e o MEL-102 segue como proposta.
+As propostas abaixo não são integrações aprovadas, instaladas ou validadas. Versões são marcos indicativos, não obrigação de uma release por ferramenta. Implementação somente em ciclo/branch posterior mediante autorização, com versões fixadas, licença conferida, reversão e regressões. A v0.7.21 e a v0.7.22 foram publicadas. O escopo da v0.7.23 é o do ciclo no início deste documento e inclui o MEL-102 (I5) e o MEL-103 (I1 e I6); o MEL-104 segue como proposta.
 
 | Marco proposto | Capacidade | Backlog | Critério de avanço |
 | --- | --- | --- | --- |
 | v0.7.22 | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-114–126, MEL-109, MEL-130, MEL-131; MEL-095, MEL-015, MEL-054, MEL-123, MEL-127 e MEL-129 parciais | Publicados na v0.7.22, em 2026-12-29. I6 com agentes reais: NO-GO para a Stable; correções no I6-R1, no I6-R3 e no I6-R5; I6-R4 inconclusivo; I6-R6 NO-GO, corrigido no I6-R7; I6-R8 com NO-GO mantido; correção mínima feita e reteste dos três casos aprovado, com uma observação (VALIDATION.md). MCPDoc (MEL-115/116) experimental. |
-| Pendente | Setup inteligente | MEL-102 | Não implementado. Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
-| v0.7.23 | Eficiência de contexto | MEL-103, MEL-104 | Baseline sem novas integrações; Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
+| v0.7.23 | Setup inteligente | MEL-102 | I5 do ciclo v0.7.23. Não implementado. Evoluir sdd-setup/doctor com abordagem Claude Automation Recommender; recomendações contextuais sem instalação automática; aprovação por diff e preservação de configurações nos dois agentes. |
+| v0.7.23 | Eficiência de contexto | MEL-103 | I1 e I6 do ciclo v0.7.23. Baseline sem novas integrações. |
+| A definir | Compressão opcional | MEL-104 | Fora do escopo aprovado da v0.7.23. Headroom isolado, preservação das fontes canônicas, custo real e regressão C9. Integrar apenas se benefício demonstrado. |
 | v0.7.24 | Inteligência estrutural | MEL-105 | Graphify opcional, AST local e consultas focalizadas em Brownfield; validar cobertura/frescor em PHP/Laravel e Java/TypeScript; fallback nativo. |
 | v0.7.25 | Security by Design | MEL-106 | Cloudflare Security Audit opcional, threat model proporcional, diff review por risco; não substituir Standards/Spec, EGM ou TDD. |
 | v0.7.26 | Melhoria contínua | MEL-107 | Adaptar Task Observer em sdd-observer experimental sob demanda; reaproveitar evidências, sem autoalteração de skills ou aprovação de gates. |
@@ -166,7 +184,8 @@ Baseline: v0.7.17 publicada como pre-release. SDD Forge é a distribuição; Mod
 | v0.7.20 (estável publicada) | Claude Code supervisionado | Publicada; C9 e OpenCode com ressalvas em VALIDATION.md |
 | v0.7.21 (estável publicada) | Confiabilidade, eficiência e experiência de uso | Publicada em 2026-12-19 (tag v0.7.21); baseline ba48b41, CI 487 testes por ambiente, 3/3; escopo supervisionado, validações com ressalvas e pendências registradas |
 | v0.7.22 (estável publicada) | Fluxo de ponta a ponta, aplicações e documentação de dependências | MEL-111 (A01–A08), MEL-112, MEL-109, MEL-114–126, MEL-130 e MEL-131 implementados; publicada em 2026-12-29 (tag `v0.7.22`), CI com 945 testes por job, 5/5; escopo supervisionado no Claude Code; validação com agentes reais parcial (I6 a I6-R8 e reteste) |
-| v0.7.23–v0.7.27 (propostas) | Setup, eficiência, estrutura, segurança, observação e memória | Ver plano de evolução e MEL-102–108; nenhuma implementação ou release autorizada por esta tabela |
+| v0.7.23 (em desenvolvimento) | Eficiência, simplicidade e estabilidade das integrações | I1 a I8 no início deste documento; só o I1 autorizado |
+| v0.7.24–v0.7.27 (propostas) | Estrutura, segurança, observação e memória | Ver plano de evolução e MEL-104–108; nenhuma implementação ou release autorizada por esta tabela |
 | v0.8.0 (proposta) | Estabilização multiplataforma e consolidação das capacidades opcionais úteis | Depende da validação real de Claude Code/OpenCode e Docker, benefício e compatibilidade das integrações |
 | v0.9.0 (proposta) | Candidata estável | Regressões e exemplos reproduzíveis |
 | v1.0.0 (proposta) | Estável | Skills e perfis comprovados; sem bloqueios críticos conhecidos |
