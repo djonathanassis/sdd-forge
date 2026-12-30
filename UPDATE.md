@@ -14,7 +14,7 @@ Use `--agent opencode --global` para OpenCode global. Agente e escopo são expl�
 
 O download usa o SHA do commit resolvido pela tag, com extração restrita a arquivos regulares e diretórios. Confere VERSION, os marcadores das 11 skills e arquivos necessários. Isso não é verificação criptográfica de assinatura de release. Execute somente releases de origem confiável. O pacote é temporário.
 
-O atualizador não cria nem altera a configuração MCPDoc (`.mcp.json`, `opencode.json`, `docs/agents/mcpdoc.json`); após atualizar, `mcpdoc.py check` aponta versão divergente e `render` gera a nova entrada para aprovação.
+O atualizador não cria nem altera a configuração MCPDoc (`.mcp.json`, `opencode.json`, `docs/agents/mcpdoc.json`); após atualizar, `mcpdoc.py check` aponta entrada diferente da desta versão e `render` gera a nova entrada para aprovação.
 
 O preflight compara o conteúdo completo de cada skill com a distribuição e snapshots anteriores. Conflitos, symlinks e downgrades bloqueiam o conjunto antes da instalação. Marcadores desconhecidos não são aceitos como prova de compatibilidade; snapshots conhecidos podem comprovar migração legada. O atualizador não remove `sdd-design` automaticamente. Não reinstala Matt ou EGM: chama `install.sh --core-only`, com diagnóstico habilitado. O instalador continua responsável por backups e migrações; não há rollback transacional nem proteção contra alterações concorrentes externas. Não execute instalações simultâneas.
 
@@ -42,6 +42,17 @@ Leia os limites conhecidos no README antes de atualizar.
 - Journal aberto de versão anterior, sem perfil ou integrações, exige `regularize` antes de `close ATENDIDO`; os fechados não mudam.
 - No Strict, parecer sem transcrição conferida exige decisão humana registrada antes do handoff.
 - Projeto existente: em tarefa documentada, a linha `- Status: ` aceita só A fazer, Em andamento, Bloqueada ou Concluída, e o mesmo ID de tarefa só pode estar em um documento dentro de `docs/features`. Mova versões antigas para fora dessa pasta, sem apagar.
+
+## Dependências fixadas do MCPDoc
+
+A imagem (`MCPDOC_IMAGE`, por digest) e os pacotes (`MCPDOC_EXCLUDE_NEWER`, por data) não recebem correções sozinhos. Quem mantém o SDD Forge revisa os dois a cada versão publicada e sempre que surgir vulnerabilidade em um deles:
+
+1. Consulte o digest atual da mesma tag com `docker buildx imagetools inspect ghcr.io/astral-sh/uv:python3.13-trixie-slim` e escolha a nova data.
+2. Altere os dois valores em `DEPENDENCIES` e rode `python3 scripts/sync-version.py`.
+3. Confira vulnerabilidades conhecidas das versões resolvidas (por exemplo, no OSV).
+4. Rode `test_mcpdoc_0722` e suba o servidor real: conexão, uma consulta e as recusas de domínio, arquivo local e redirecionamento.
+
+Se a versão fixada deixar de subir ou tiver vulnerabilidade sem correção, avalie retirar a integração: o upstream está arquivado. Nos projetos, a mudança chega ao atualizar o SDD Forge e aprovar o novo `render`.
 
 ## Preparação de futuras versões
 
