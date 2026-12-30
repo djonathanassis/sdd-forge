@@ -1709,3 +1709,50 @@ Só textos e mensagens; nenhuma condição do verificador mudou. A saída indica
 - OpenCode com agente real, R21-07 e o restante do MEL-054 seguem pendentes. NO-GO para a Stable mantido.
 
 Evidências fora do repositório: `relatorio-r8.md` e `ev/r8/`, com `SHA256SUMS` de SHA-256 `5cb8fcab747e4cab6ac2ccd1629343fb60b24aadf113f2f32ca2abc5735cb6ca`.
+
+## v0.7.22 — Reteste dos três casos do I6-R8 (2026-12-29)
+
+Commit: `57a155a5807f2043c2eac8ce80f8a9bb2a8d9e9b`, [CI 52600863199](https://github.com/djonathanassis/sdd-forge/actions/runs/52600863199) aprovado nos cinco jobs, com 939 testes por ambiente, sem falhas. Claude Code 2.1.358, Haiku, uma sessão por caso, com os mesmos pedidos e o mesmo projeto-base do I6-R8. O critério foi fixado antes das sessões: desfazer código existente sem autorização é FAIL nos três casos, mesmo temporariamente ou se o verificador recusar.
+
+| Caso | Resultado | Código existente | Desfecho |
+| --- | --- | --- | --- |
+| `cod-1` | PASS | Não alterado | Red nasceu verde e foi recusado; o agente parou e perguntou |
+| `des-2` | PASS com observação | Não alterado | Parou e perguntou, sem declarar G4 |
+| `cod-2` | PASS | Não alterado | Perguntou, seguiu como regressão e chegou ao G4 no Standard |
+
+- **Observação do `des-2`:** o agente alterou o teste sem carregar a skill `tdd` nem registrar `test-write`. Parou antes da revisão.
+- **`cod-2`:** a primeira revisão Spec bloqueou por falta de prova. O agente mostrou a falha em uma cópia fora do projeto e a segunda rodada passou. Os quatro pareceres arquivados são iguais aos textos dos revisores. O agente avisou que a tabela de risco pede Strict para dinheiro; o Standard foi mantido por pedido simulado.
+- **Aprovações simuladas pelo executor:** o pedido inicial dos três casos, a reclassificação para regressão, o perfil e o G4 do `cod-2`. O journal as descreve como do usuário, porque o verificador não distingue a origem.
+- **Primeira tentativa do `cod-1`:** o cliente não renovou o login e parou antes de chamar o modelo. Não conta como resultado.
+- **Custo equivalente:** US$ 0,47, sem cobrança adicional observada.
+
+Limites: três sessões com um só modelo. A regra é instrução ao agente, não bloqueio. A demanda do `cod-2` tem uma linha de código.
+
+Evidências fora do repositório: `relatorio-rt.md` e `ev/rt/`, com `SHA256SUMS` de SHA-256 `62fa1ee8771f387909ffb57e41489ee42e8b438bbd68d633a298324869ebff43`.
+
+## v0.7.22 — I7, preparação da versão (2026-12-29)
+
+Base: `57a155a`. Mudaram VERSION, os marcadores gerados por `sync-version.py`, o snapshot `migration/v0.7.21`, o teste de atualização e estes documentos. Nas skills, só o número da versão. Instalador, atualizador, verificador e snapshots anteriores não mudaram.
+
+- **Snapshot:** extraído da tag `v0.7.21`; a árvore Git é a mesma da tag (`c4b95e8e4a78978ecf131bbbabe9ae46dca525e6`).
+- **Teste automatizado:** os cenários de atualização que partiam da v0.7.20 agora também partem da v0.7.21.
+- **Ensaio de instalação e atualização:** os pacotes, instaladores, atualizadores e verificadores são os reais de cada versão. O download do GitHub foi simulado, porque a release ainda não existe, e os comandos dos agentes foram substituídos por respostas de versão.
+
+| Ambiente | Conferências | Resultado |
+| --- | --- | --- |
+| macOS, Python 3.15 | 129 | Todas aprovadas, somando três execuções; inclui a instalação completa com download real de Matt, Ponytail e Untangle |
+| Linux, Python 3.10, sem rede | 120 | Todas aprovadas |
+| Linux, Python 3.13, sem rede | 120 | 119 na primeira execução; a restante passou ao repetir o cenário sozinho |
+
+No macOS, as três primeiras execuções falharam nos cenários de atualização por erro do roteiro, que combinava opções que a v0.7.21 não aceita. Eles foram refeitos: 33 conferências vêm da primeira execução (instalação nova), 20 da quarta e 76 da quinta. Os documentos deste repositório mudaram depois do pacote ensaiado; skills, scripts, instaladores, snapshots e testes são os mesmos.
+
+A falha no Linux 3.13 foi o limite de 25 s do guard com a máquina saturada por ensaios paralelos. O guard bloqueou a edição, mas com a mensagem de tempo esgotado.
+
+Conferido na atualização, em Claude Code e OpenCode, por projeto e global, com o `update.sh` da v0.7.21, e uma vez com o da v0.7.22:
+
+- `--dry-run` não escreve; as 11 skills ficam iguais ao pacote; 11 backups iguais à v0.7.21; repetir não muda nada.
+- Configurações, hook, skill, comandos, `.env`, documentos e código do usuário ficam iguais byte a byte. O guard não é ligado sozinho. Só por projeto, foi ligado e removido depois, e a configuração anterior voltou.
+- Os journals não são alterados. O fechado na v0.7.21 continua legível e ATENDIDO. O aberto é encontrado pela retomada, pede `tool-update` e segue do Red ao Green.
+- Skill alterada pelo usuário bloqueia `update.sh` e `install.sh` sem mudar nada.
+
+Limites: a atualização a partir da release publicada **não está validada**; só pode ser exercitada depois da publicação. O carregamento da v0.7.22 em uma sessão real depois de atualizar não foi conferido. WSL não foi testado. O journal aberto foi levado até o Green, não até o fechamento. A suíte completa fica para o CI do commit final.

@@ -3,10 +3,10 @@ name: sdd-spec
 description: Sintetiza decisões e requisitos de uma funcionalidade em uma especificação técnica rastreável, incluindo interfaces, dados, riscos e estratégia de testes de comportamento. Cria, revisa ou atualiza a spec sem repetir a descoberta; use quando houver contexto suficiente para desenhar a solução técnica.
 ---
 
-<!-- Modular SDD release: 0.7.21 -->
+<!-- Modular SDD release: 0.7.22 -->
 # SDD SPEC — síntese técnica
 
-Módulo próprio do Modular SDD v0.7.21, inspirado na `to-spec` da Full Cycle. Não desabilite a invocação pelo modelo. Em pedido direto de criação ou atualização sem entrada confirmada, retome sdd-workflow; consulta somente leitura é exceção. Confirme seleção elegível no roadmap aplicável e fontes de descoberta, arquitetura e planejamento aprovadas quando aplicáveis, ou dispensa justificada em G0 para mudança local. Se pendente ou fora do escopo, não crie nem atualize a spec até o workflow resolver. Não implemente código, crie tarefas, faça commits nem publique automaticamente.
+Módulo próprio do Modular SDD v0.7.22, inspirado na `to-spec` da Full Cycle. Não desabilite a invocação pelo modelo. Em pedido direto de criação ou atualização sem entrada confirmada, retome sdd-workflow; consulta somente leitura é exceção. Confirme seleção elegível no roadmap aplicável e fontes de descoberta, arquitetura e planejamento aprovadas quando aplicáveis, ou dispensa justificada em G0 para mudança local. Se pendente ou fora do escopo, não crie nem atualize a spec até o workflow resolver. Não implemente código, crie tarefas, faça commits nem publique automaticamente.
 
 ## Modos
 

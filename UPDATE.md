@@ -1,13 +1,13 @@
 # Atualizador de versões (MEL-023/024)
 
-A v0.7.21 é a versão estável publicada, no escopo Claude Code supervisionado. Não há registro de atualização por update.sh contra as releases v0.7.20 e v0.7.21 em ambiente real; migração do núcleo por install.sh em macOS e regressão offline foram validadas. OpenCode permanece experimental. Na anterior, v0.7.18, a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
+A v0.7.22 está preparada para publicação; os comandos abaixo só funcionam depois que a tag `v0.7.22` aparecer em releases. A última publicada antes dela é a v0.7.21, no escopo Claude Code supervisionado. Não há registro de atualização por update.sh contra as releases v0.7.20 e v0.7.21 em ambiente real. Da v0.7.21 para a v0.7.22, o ensaio usou os pacotes, instaladores e atualizadores reais, com o download do GitHub simulado: a atualização pela release real não está validada. Nas versões anteriores, foram validadas a migração do núcleo por install.sh em macOS e a regressão offline. OpenCode permanece experimental. Na anterior, v0.7.18, a atualização real no escopo de projeto Claude Code foi aprovada em TEST-UPD-01. O comando update não cria releases nem modifica o checkout da distribuição. Requer Bash, Python 3.10+ e GitHub CLI autenticado (`gh auth login`). As releases vêm de `djonathanassis/sdd-forge`. Não requer sudo. Execute a partir do repositório da distribuição.
 
 ```bash
 gh auth status
 ./update.sh --agent claude-code --project "$HOME/code/sdd-test-hello-world" --check --prerelease
 # Use uma cópia isolada:
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.21 --dry-run
-./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.21
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.22 --dry-run
+./update.sh --agent claude-code --project /caminho/copia-isolada --version v0.7.22
 ```
 
 Use `--agent opencode --global` para OpenCode global. Agente e escopo são explícitos. `--latest` seleciona a maior versão numérica estável; `--prerelease` inclui pré-releases; uma tag explícita também autoriza selecionar a pré-release correspondente. Releases em rascunho são excluídas. `--check` apenas consulta e compara marcadores instalados; `--dry-run` baixa e valida a distribuição e verifica o conteúdo local, sem executar o instalador.
@@ -22,17 +22,17 @@ Códigos: 0 sucesso da operação solicitada; 1 erro; 2 conflito/instalação ou
 
 ## Validação e pendências
 
-v0.7.19: atualização real v0.7.18 → v0.7.19 **aprovada** em projeto Claude Code no macOS, com o `update.sh` da tag v0.7.18 e a release publicada: 11 skills e 11 backups íntegros, preservação, repetição sem alterações e, diante de um conflito, nenhum arquivo alterado. Detalhes em VALIDATION.md. A migração por `install.sh` v0.7.19 em projeto Claude Code foi exercitada no TEST-0719-05; nela, um conflito deixou o `sdd-workflow` na versão antiga. Na candidata v0.7.20, o preflight do núcleo recusa conflitos detectáveis antes de escrever; não é rollback transacional. OpenCode, escopo global, Linux e WSL permanecem sem validação.
+v0.7.19: atualização real v0.7.18 → v0.7.19 **aprovada** em projeto Claude Code no macOS, com o `update.sh` da tag v0.7.18 e a release publicada: 11 skills e 11 backups íntegros, preservação, repetição sem alterações e, diante de um conflito, nenhum arquivo alterado. Detalhes em VALIDATION.md. A migração por `install.sh` v0.7.19 em projeto Claude Code foi exercitada no TEST-0719-05; nela, um conflito deixou o `sdd-workflow` na versão antiga. Na candidata v0.7.20, o preflight do núcleo recusa conflitos detectáveis antes de escrever; não é rollback transacional. Com release publicada, OpenCode, escopo global, Linux e WSL permanecem sem validação.
 
 Histórico da v0.7.18:
 
 UPD-03: 86/86 casos offline aprovados em duas execuções reportadas pelo autor antes da sincronização final (16 do atualizador, 8 de descoberta, 3 de integração isolada com instalador real e 59 regressões). CLIs e rede simulados; doctor desativado na integração focalizada. UPD-04: revalidação da candidata sincronizada aprovada (86/86, 100,396 s, commit 57b69c4). TEST-UPD-01: migração real v0.7.17 → v0.7.18 aprovada por projeto Claude Code, 11 skills e 11 backups íntegros, dry-run reproduzido duas vezes sem alterações, Doctor core-only sem erros/avisos, preservação da skill externa e configuração, repetição idempotente e Doctor carregado na sessão. OpenCode, escopo global e carregamento efetivo das demais skills permanecem pendentes. Para outros ambientes, valide primeiro em cópia isolada. Consulte VALIDATION.md e TEST-RESULTS.txt.
 
-## Ao passar para a v0.7.22 (em desenvolvimento)
+## Ao passar para a v0.7.22
 
-Ainda sem release: NO-GO para a Stable. No I6-R8, duas tarefas reais chegaram ao G4, mas em 3 de 7 sessões curtas o agente desfez código existente sem autorização (2 FAIL e 1 PASS com observação); a instrução foi corrigida e falta repetir os três casos. Leia os limites conhecidos no README antes de atualizar.
+Leia os limites conhecidos no README antes de atualizar.
 
-- Encerre as tarefas abertas antes de atualizar; journals antigos continuam legíveis e seguem as próprias regras.
+- Encerre as tarefas abertas antes de atualizar; journals antigos continuam legíveis e seguem as próprias regras. Se um ficar aberto e tiver sido criado com `--tool-evidence`, ele avisa que a skill mudou: autorize e registre `tool-update` para continuar.
 - `init` passa a exigir `--integrations`, `--profile`, `--observe-writes`, `--review-verdicts` e `--target-evidence`, e lê o `AGENTS.md`: deixe um valor só em cada linha (`- Perfil padrão: strict.`, `- Modo de integrações: completo.`).
 - O parecer de revisão termina com `SDD-TARGET` e `SDD-REVIEW`, e `review-result` pede a origem de cada revisor.
 - O guard de edição vem ligado só na primeira instalação de um projeto. O atualizador não o instala nem o remove; em projeto existente, use `install.sh --with-guard`, também depois de atualizar.

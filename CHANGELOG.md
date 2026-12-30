@@ -1,6 +1,6 @@
 # Changelog — SDD Forge
 
-## v0.7.22 — em desenvolvimento, não publicada
+## v0.7.22 — preparada para publicação; é release só com a tag `v0.7.22`
 
 - MEL-112 (Ponytail/Untangle): instalação completa fixa e copia a skill oficial Ponytail, sem instalar plugins/hooks, e preserva Untangle manual-only, ambos no mesmo escopo do núcleo. Ponytail é obrigatório para implementar; Untangle para refatoração estrutural Brownfield autorizada. Core-only preservado; diagnóstico G0 somente leitura, nenhum gate/journal alterado. Doctor diferencia presença e invocação. CI aprovado (cumulativo em 51868564713, `d5f7703`, 3/3); validação em agentes reais parcial, no Claude Code (I6).
 
@@ -78,6 +78,9 @@
   - Menos repetição (MEL-127): um `change` por fatia, suíte uma vez no `verify` depois da revisão, e sugestão opcional não abre nova rodada depois de PASS nos dois eixos.
   - Links simbólicos e submódulos: continuam recusados; agora a recusa diz o caminho, a causa e a saída.
   - README: limites conhecidos da v0.7.22.
+  - Reteste dos três casos em que o agente desfez código no I6-R8: não se repetiu (três sessões, um só modelo). Uma demanda Standard chegou ao G4, com respostas humanas simuladas.
+
+- Distribuição (I7): VERSION e marcadores 0.7.22; snapshot integral da tag v0.7.21 em `migration/v0.7.21`; ensaio de instalação nova e de atualização da v0.7.21, com configurações, arquivos do usuário e journals preservados. O download foi simulado: a atualização pela release real não está validada. O instalador, o atualizador e os snapshots anteriores não mudaram nesta etapa.
 
 ## v0.7.21 — publicada (Stable Release, tag `v0.7.21`, 2026-12-19)
 

@@ -1,0 +1,14 @@
+# Retomada proporcional (R21-04/06, MEL-030)
+
+Use quando houver interrupção, compactação, troca de agente ou perda de contexto. Não acrescente arquivo de checkpoint obrigatório ao projeto nem reinicie G0–G3 por rotina.
+
+1. Identifique a demanda, tarefa elegível, plano/revisão e escopo reais nas fontes canônicas, mais o estado Git e o delta relevante. Confirme a autorização já registrada; solicite somente o que mudou ou falta. Preserve trabalho alheio.
+2. Se houver journal da tarefa, execute uma vez `python3 "$S" report "$J" --resume` (se indisponível, report normal). O resultado deriva a triagem do replay íntegro e verifica o alvo quando há revisão/entrega registrada; não autentica aprovação nem comprova invocação. Não crie journal novo para simular continuidade.
+3. Priorize comando interrompido ou recibos pendentes, falhas de comandos e delta após revisão. Para rodada aberta, recupere os retornos originais quando existirem; preserve interrupção sem PASS fictício. Revalide somente critérios/gates afetados. Se estiver fechado, confira alvo/entrega e autorização antes de qualquer próxima tarefa. Nunca reexecute um comando somente para reproduzir log perdido. Se faltar evidência obrigatória, execute a etapa real aplicável ou solicite alternativa autorizada.
+4. Leia apenas referências e artefatos pertinentes à pendência. Referência marcada como lida não prova que seu conteúdo sobreviveu à compactação; releia a parte necessária se faltante. Não repita skill já executada na mesma etapa só porque o contexto mudou; se contrato, alvo ou evidência material mudou, reinvoque conforme exigido. Não dispense revisão independente nem verificação final. Use relatório integral no handoff e confira as provas originais.
+
+## Medição proporcional
+
+Em validações da metodologia solicitadas, compare tarefas de escopo, risco, agente, modelo, configuração e disponibilidade de integração equivalentes. Separe cenário limpo de retomada e registre contexto disponível, intervenções humanas, invocações e leituras redundantes observadas, número de comandos/rejeições e tempo de sessão quando mensurável. `report --resume` fornece número de comandos e duração acumulada de resultados com duração registrada; isso exclui raciocínio, chamadas de agentes, espera fora dos comandos e etapas fora do journal. Não derive tokens ou custo monetário dessa soma. Use telemetria real da interface se exposta e autorizada; caso contrário, NÃO VERIFICADO. Não publique dados privados.
+
+Compare antes/depois com os mesmos critérios e gates. Uma execução mais curta por falta de revisão ou falha de provedor não é melhoria. Não estabeleça meta percentual ou alegue economia até medir casos comparáveis. Não faça consultas pagas nem reexecute testes só para coletar métricas. Em tarefas normais, não exija benchmark.

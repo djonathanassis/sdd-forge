@@ -3,11 +3,11 @@ name: sdd-roadmap
 description: Cria, revisa e atualiza um roadmap de produto a partir do Concepts Brief, por meio de uma entrevista por seção. Organiza fases, prioridades, dependências, objetivos e critérios de avanço. Use quando o usuário pedir um roadmap de produto, fases de entrega ou uma ordem de evolução do produto.
 ---
 
-<!-- Modular SDD release: 0.7.21 -->
+<!-- Modular SDD release: 0.7.22 -->
 
 # Roadmap de produto por entrevista
 
-Módulo Modular SDD v0.7.21. A criação, revisão com escrita ou atualização segue a entrada obrigatória por sdd-workflow; um pedido direto deve passar pelo mesmo fluxo, exceto consulta somente leitura. Roadmap (ou equivalente aprovado) é obrigatório para produto novo, inclusive MVP único, e para evolução relevante em Brownfield que necessite planejamento de entregas. Justifique a dispensa em G0 para mudança localizada sem necessidade desse planejamento; não duplique backlog suficiente. Respeite os perfis Light, Standard e Strict; esta etapa não cria novo gate. Não implemente código nem avance automaticamente para a próxima etapa.
+Módulo Modular SDD v0.7.22. A criação, revisão com escrita ou atualização segue a entrada obrigatória por sdd-workflow; um pedido direto deve passar pelo mesmo fluxo, exceto consulta somente leitura. Roadmap (ou equivalente aprovado) é obrigatório para produto novo, inclusive MVP único, e para evolução relevante em Brownfield que necessite planejamento de entregas. Justifique a dispensa em G0 para mudança localizada sem necessidade desse planejamento; não duplique backlog suficiente. Respeite os perfis Light, Standard e Strict; esta etapa não cria novo gate. Não implemente código nem avance automaticamente para a próxima etapa.
 
 Esta skill transforma o Concepts Brief em um roadmap de entregas. O molde está em `templates/roadmap.md`. Cada seção contém comentários HTML com a orientação do que escrever.
 

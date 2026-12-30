@@ -12,20 +12,22 @@ import test_distribution as baseline
 import test_migration_integration as migration
 
 ROOT = baseline.ROOT
-OLD = ROOT / 'migration/v0.7.20'
 VERSION = baseline.VERSION
 u = migration.u
 
 
 class CandidateUpdate(unittest.TestCase):
     run_cmd = baseline.Distribution.run_cmd
+    previous = 'v0.7.20'
 
     def setUp(self):
         baseline.Distribution.setUp(self)
+        self.old = ROOT / 'migration' / self.previous
+        self.assertTrue(self.old.is_dir(), 'snapshot ausente: ' + self.previous)
         self.archive = self.root / 'candidate.tar.gz'
         with tarfile.open(self.archive, 'w:gz') as tar:
             for name in ('VERSION', 'DEPENDENCIES', 'install.sh', 'scripts/migrations.sh',
-                         'skills', 'migration/v0.7.20'):
+                         'skills', 'migration/' + self.previous):
                 tar.add(ROOT / name, arcname='candidate/' + name)
         gh = self.bin / 'gh'
         gh.write_text("""#!/bin/sh
@@ -50,7 +52,7 @@ esac
         else:
             base = Path(self.env['XDG_CONFIG_HOME']) / 'opencode'
         dest = base / 'skills'
-        shutil.copytree(OLD, dest)
+        shutil.copytree(self.old, dest)
         for name in ('tdd', 'code-review', 'untangle-codebase', 'custom-skill'):
             (dest / name).mkdir()
             (dest / name / 'SKILL.md').write_text('---\nname: ' + name + '\n---\nexternal')
@@ -77,10 +79,10 @@ esac
         for name in u.OWN:
             self.assertEqual(u.tree(dest / name), u.tree(ROOT / 'skills' / name))
             self.assertEqual(u.release_of(dest / name), VERSION)
-        backups = list((dest.parent / 'modular-sdd-backups').glob('v0.7.20.*/*'))
+        backups = list((dest.parent / 'modular-sdd-backups').glob(self.previous + '.*/*'))
         self.assertEqual(len(backups), 11)
         for archived in backups:
-            self.assertEqual(u.tree(archived), u.tree(OLD / archived.name))
+            self.assertEqual(u.tree(archived), u.tree(self.old / archived.name))
         for name, snapshot in before_external.items():
             self.assertEqual(u.tree(dest / name), snapshot)
         for name in ('settings.json', 'opencode.json', 'modular-sdd-matt-ref',
@@ -130,6 +132,10 @@ esac
         self.assertEqual(u.tree(dest), before)
         self.assertTrue(link.is_symlink())
         self.assertEqual(u.tree(external), {'keep': b'preserve'})
+
+
+class UpdateFromLastStable(CandidateUpdate):
+    previous = 'v0.7.21'
 
 
 if __name__ == '__main__':
