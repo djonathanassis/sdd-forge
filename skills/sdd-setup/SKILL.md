@@ -45,13 +45,13 @@ Não crie documentos de produto antecipadamente. Setup não aprova G0–G4.
 ## 1. Diagnosticar e inspecionar (somente leitura)
 
 Invoque `sdd-doctor` se não houver diagnóstico contextual atual suficiente; confira
-se o agente realmente carregou as skills e o arquivo canônico de instruções. Após atualização, ou release solicitado, confirme marcador da skill efetivamente carregada e origem, distinguindo instalação em disco de sessão. Se não comprovável, indique como verificar ou recarregar; não declare a sessão atualizada por inferência.
-
+se o agente realmente carregou as skills e o arquivo canônico de instruções. Após atualização, ou release solicitado, confirme marcador e origem da skill carregada na sessão, não só no disco. Se não comprovável, indique como verificar ou recarregar.
 
 - Identifique raiz, agente e skills efetivamente disponíveis (não confunda arquivo no disco com invocação disponível), escopos local/global, colisões e restrições de invocação. Inspecione Git, estado de trabalho e remotes sem expor credenciais.
 - Leia AGENTS.md, CLAUDE.md, README e `docs/agents/` existentes, incluindo instruções relevantes da área. Localize CONTEXT.md, GLOSSARY.md, GLOSSARY-MAP.md, ADRs, brief, HLD, LLD, roadmap/backlog, features e tickets existentes; respeite os caminhos reais. Identifique configuração anterior e conflitos. Não execute bootstrap, não faça inventário completo do código.
 - Diferencie Greenfield (preparação mínima) de Brownfield (reutilização de instruções, documentos e comandos reais). Um módulo novo em produto existente é Brownfield. Não crie documentos vazios ou convenções de arquitetura. Se houver ou for criar aplicações (Greenfield: sempre em `apps/<nome>/`), leia `references/apps.md`; gere um AGENTS.md por aplicação a partir da stack detectada ou aprovada, sem inventar comandos, e preserve instruções existentes (Brownfield sem mover código).
-- Mostre o que existe, lacunas, riscos e o que precisa de decisão. Não repita perguntas já respondidas.
+- Recomendações de skills, hooks, agentes, MCPs e ferramentas de qualidade: `references/recomendacoes.md` (opcional).
+- Mostre o que existe, lacunas, riscos e o que precisa de decisão.
 
 ## Política de ambiente e estrutura
 

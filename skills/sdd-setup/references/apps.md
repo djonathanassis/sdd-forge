@@ -25,7 +25,7 @@ O HLD é a fonte da lista; atualize a seção quando decisão arquitetural aprov
 ## Divisão de conteúdo
 
 - AGENTS.md raiz (dono): SDD, perfil, gates G0–G4, Git, TDD/Ponytail, revisões, journals, regras compartilhadas, Docker/Compose global.
-- `apps/<nome>/AGENTS.md` (dono): linguagem, framework e versões, arquitetura interna, convenções, comandos de build/teste/lint, ferramentas de qualidade, restrições e skills da stack. Só o que foi detectado ou aprovado.
+- `apps/<nome>/AGENTS.md` (dono): linguagem, framework e versões, arquitetura interna, convenções, comandos de build/teste/lint, ferramentas de qualidade, restrições, skills da stack e recomendações recusadas (recomendacoes.md). Só o que foi detectado ou aprovado.
 - O local complementa o global e não redefine nem relaxa gates, perfil, Git ou journals. Cada informação tem um dono; o outro arquivo aponta, sem copiar.
 - Brownfield: AGENTS.md existente é preservado; mudanças só por diff aprovado.
 

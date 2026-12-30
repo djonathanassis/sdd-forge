@@ -117,7 +117,7 @@ UB Mode e ferramentas associadas fora do escopo. IDs novos agrupam melhorias rel
 | MEL-100 | Alta | TEST-0719-02 achados 1 e 2 | Múltiplos ciclos Red–Green por CA (fatias), com referências distintas, red-reject para Red que nasce verde e ciclo incompleto bloqueando o handoff; schema 3. | Implementado; 1ª revisão independente não aprovou; 2ª aprovou com ressalvas, sem bloqueadores; validada em sessão real no TEST-0719-03 (dois ciclos Red–Green), o que resolve o bloqueio desta melhoria; caminhos negativos cobertos só offline. A publicação ainda depende da matriz em VALIDATION.md. red-reject descarta um Red aceito por vez. Não bloqueantes, sem implementação na v0.7.19 (avaliar depois): novo test-write após red-reject; referências comparadas como texto, por Red e Green; Red que falha ao executar só se resolve pela mesma referência; estado redundante e muitos conjuntos em check(); cobertura de mutação parcial; com Red que falhou ao executar pendente em ciclo reaberto, red-reject descarta o Red aceito (recuperável por regression, test-write e a mesma referência). |
 | MEL-101 | Média | TEST-0719-02 achados 3 e 10 | Validação integrada de features e releases, incluindo quando repetir a instalação limpa. | Candidata para versão futura; não implementada. |
 
-| MEL-102 | Alta | Claude Code Setup; R21-06 | Setup inteligente: adaptar abordagem read-only de claude-automation-recommender na sdd-setup/doctor; recomendar MCPs, hooks, skills, subagents e plugins somente pertinentes, verificar origem/compatibilidade e separar recomendação/configuração/invocação. Testar aprovação por diff, preservação, idempotência e recarga nos dois agentes. Sem ampliar permissões Git, executar testes fora do Docker, instalar por rotina ou alterar settings pessoais. | Não implementada; incluída no I5 da v0.7.23 |
+| MEL-102 | Alta | Claude Code Setup; R21-06 | Setup inteligente: adaptar abordagem read-only de claude-automation-recommender na sdd-setup/doctor; recomendar MCPs, hooks, skills, subagents e plugins somente pertinentes, verificar origem/compatibilidade e separar recomendação/configuração/invocação. Testar aprovação por diff, preservação, idempotência e recarga nos dois agentes. Sem ampliar permissões Git, executar testes fora do Docker, instalar por rotina ou alterar settings pessoais. | Implementada no I5 da v0.7.23 (seção própria); recarga nos dois agentes e comportamento do agente não validados |
 | MEL-103 | Alta | R21-06, MEL-030/063, F-07 | Benchmark: baseline v0.7.21, A/B por ferramenta e combinação em cenários equivalentes, cache frio/quente e custo de preparação/recuperação. Medir tokens de entrada/saída/cache, custo total, tempo, comandos, chamadas e intervenções quando disponíveis. CA, TDD, revisão, G4 e C9 não podem regredir. Não converter estimativas em economia real. | Baseline registrada no I1 da v0.7.23 (seção v0.7.23); comparação no I6 e no I7 |
 | MEL-104 | Alta | Headroom; MEL-103 | Compressão opcional: headroom-ai isolado, modo conservador/cache, primeiro payload sintético não crítico. Conferir roteamento/provedor, termos, modelo, restauração de configuração, cache e exclusões. Preservar integralmente instruções/skills, aprovações, CA, regras, journal, Red/Green, pareceres e achados de segurança; testar conteúdo raro, negativo, erros e recuperação do original. Se proteção insuficiente, não rotear fluxo crítico; fallback direto. Desligar beacon, memória, learn/apply, output shaping e serviços persistentes inicialmente; proteger cache/logs/credenciais. Validar economia sem regressão C9. | Proposta; avaliação opcional no I6 da v0.7.23, sem autorização de instalação ou integração |
 | MEL-105 | Alta | Graphify; análise Brownfield/MEL-041 | graphifyy isolado, AST local e consultas restritas em G0/G1/G3; conferir relações extraídas/inferidas na fonte, frescor/escopo em Laravel e Spring Boot/React. Grafo não é verdade arquitetural; fallback nativo e Untangle por finalidade. Sem geração global no Light, hooks de bloqueio, watch, rede ou semântica externa por padrão. Grafo como cache derivado privado, sem ocultar mudanças de código do fingerprint. | Proposta v0.7.24; não implementada |
@@ -377,6 +377,8 @@ Mesmos pedidos, projetos-base e modelos das rodadas anteriores. A baseline não 
 | B5 | Revisão EGM da spec com defeitos plantados (Sonnet) | US$ 0,82; 193 s; 6 de 6 defeitos | Sim, etapas 5 a 8; etapa 9 sem baseline |
 | B6 | Tamanho em bytes das leituras obrigatórias, sem modelo | Arquivos da tag `v0.7.22` | Sim |
 
+B1 e B2 não foram executadas no I4. Quando autorizadas, são medidas em uma única rodada, no I6, com as repetições previstas abaixo, e o resultado serve para avaliar o I4 e o I6. Limite: medem I4, I5 e I6 juntos, sem mostrar quanto veio de cada um.
+
 Medir: custo, tempo, turnos, contexto inicial e máximo, entrada nova, gravação e leitura de cache, saída, rodadas de revisão e resultado do G4. Qualidade vem antes: um ganho com perda de Red, revisão, G4 ou código preservado conta como reprovação. Uma sessão por caso não sustenta percentual de ganho; B1 e B2 pedem 3 repetições nos dois lados. As respostas humanas das rodadas anteriores foram simuladas.
 
 ## v0.7.23 — I4: simplificação (2026-12-30)
@@ -430,3 +432,18 @@ Conferência: as 1.334 sentenças antigas foram comparadas por vocabulário com 
 - Remover os modos antigos do journal: pode tornar journals de usuários ilegíveis.
 - Um só revisor no Light: enfraquece a revisão; exige comparação.
 - Restos do MEL-127 e do MEL-129, e o aviso omitido em `report --resume`: faltam reproduções. A10 continua aberto.
+
+## v0.7.23 — I5: setup inteligente (2026-12-30)
+
+MEL-102. Baseline `8e70171`. Sem sessão com agente e sem instalação.
+
+- **Lacuna medida:** em um monorepo de exemplo (PHP, Next.js, Python e Go), o doctor não citava skill, agente, hook nem MCPs do projeto, e o `mcpdoc.py detect` ignora dependências de desenvolvimento. Sem `## Aplicações`, só a raiz era lida.
+- **Inventário:** `sdd-doctor/scripts/inventory.py`, somente leitura e offline, reutiliza `check-apps.py` e os leitores de `mcpdoc.py`. Lista só nomes, por aplicação, para Claude Code e OpenCode.
+- **Regra:** `sdd-setup/references/recomendacoes.md`, lida só nessa etapa: sinal concreto, essencial ou opcional (até três por aplicação), aprovação item por item e recusa registrada. `sdd-setup/SKILL.md` não cresceu.
+- **Claude Automation Recommender 1.0.1:** serviu de referência, sem cópia nem dependência. Ficaram de fora os hooks a cada edição e os revisores e geradores de testes, que conflitam com Docker e journal ou duplicam `tdd` e `code-review`.
+
+Limites:
+
+- Composer, npm e pyproject são interpretados (pyproject exige Python 3.11+); outras linguagens são apontadas para leitura manual. Aplicação não declarada só é procurada até quatro níveis de pasta. `opencode.json` com comentários aparece como inválido.
+- O inventário reduz a exposição de segredos, sem garanti-la: mostra só nomes e esconde os que parecem URL, mas uma credencial usada como nome (por exemplo, de um MCP) aparece na saída. Por decisão do mantenedor, sem detecção de segredos: a limitação fica documentada na regra, no doctor e no script.
+- Recursos pessoais e da sessão dependem da conferência do agente. Que ele siga a regra só se prova em sessão real (I7).
